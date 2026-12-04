@@ -98,6 +98,43 @@ def validate_subject(sub: dict) -> None:
             dfs(u, [])
 
 
+def outline_topics(sub: dict) -> list[dict]:
+    """Chủ đề dạng đề cương trong bậc chưa soạn (`locked: true`): phần tử của `topics` là dict thay vì chuỗi."""
+    return [t for tier in sub["tiers"] if tier.get("locked") for t in tier.get("topics", []) if isinstance(t, dict)]
+
+
+def validate_outlines(subjects: dict, codes: dict) -> None:
+    """Đề cương: id duy nhất, tiên quyết tồn tại. Tiên quyết khác môn viết 'T1·la-eigen' (mã môn · id)."""
+    by_code = {codes[sid]: sid for sid in subjects if sid in codes}
+    ids_of = {sid: {t["id"] for t in sub["topics"]} | {t.get("id") for t in outline_topics(sub)} for sid, sub in subjects.items()}
+    for sid, sub in subjects.items():
+        outl = outline_topics(sub)
+        ids = [t.get("id") for t in outl] + [t["id"] for t in sub["topics"]]
+        dup = {i for i in ids if ids.count(i) > 1}
+        if dup:
+            err(f"[{sid}] id chủ đề (đề cương) trùng: {sorted(dup)}")
+        for t in outl:
+            tag = f"[{sid}/{t.get('id')}]"
+            for f in ("id", "title", "stars"):
+                if t.get(f) in (None, ""):
+                    err(f"{tag} đề cương thiếu trường '{f}'")
+            for p in t.get("prereq", []):
+                if "·" in p:
+                    code, pid = p.split("·", 1)
+                    other = by_code.get(code)
+                    if other is None or pid not in ids_of[other]:
+                        err(f"{tag} tiên quyết khác môn '{p}' không tồn tại")
+                elif p not in ids_of[sid]:
+                    err(f"{tag} tiên quyết '{p}' không tồn tại")
+    # id chủ đề là khoá lưu tiến độ chung (state.topics), nên không được trùng giữa các môn
+    seen: dict[str, str] = {}
+    for sid, ids in ids_of.items():
+        for i in ids:
+            if i in seen:
+                err(f"id chủ đề '{i}' dùng ở cả [{seen[i]}] và [{sid}]")
+            seen[i] = sid
+
+
 def main() -> int:
     subjects_meta = yaml.safe_load((SRC / "subjects.yaml").read_text(encoding="utf-8"))
     schedule = yaml.safe_load((SRC / "schedule.yaml").read_text(encoding="utf-8"))
@@ -109,6 +146,7 @@ def main() -> int:
             sub = load_subject(SRC / s["source"])
             validate_subject(sub)
             subjects[s["id"]] = sub
+    validate_outlines(subjects, {s["id"]: s["code"] for s in subjects_meta})
     ref_ids = [r["id"] for r in refs]
     if len(ref_ids) != len(set(ref_ids)):
         err("references.yaml có id trùng")
@@ -150,7 +188,8 @@ def main() -> int:
     n_topics = sum(len(s["topics"]) for s in subjects.values())
     n_probs = sum(len(t["problems"]) for s in subjects.values() for t in s["topics"])
     n_hours = sum(t["hours"] for s in subjects.values() for t in s["topics"])
-    print(f"OK: {len(subjects)} môn có nội dung, {n_topics} chủ đề, {n_probs} bài tập, {n_hours} giờ ước tính, {len(links)} link.")
+    n_outline = sum(len(outline_topics(s)) for s in subjects.values())
+    print(f"OK: {len(subjects)} môn có nội dung hoặc đề cương, {n_topics} chủ đề, {n_outline} chủ đề đề cương, {n_probs} bài tập, {n_hours} giờ ước tính, {len(links)} link.")
     for w in warnings:
         print("  cảnh báo:", w)
     return 0

@@ -1,0 +1,195 @@
+# Roadmap T1 · Đại số tuyến tính (dạng đề cương). Sinh lần đầu từ docs/math-roadmaps.md ngày 2026-12-04; từ nay sửa trực tiếp file này.
+# Mỗi bậc `locked: true` + `topics` là dict: id, title, stars, src, prereq (khác môn: 'T1·la-eigen'), practice (Làm), understand (Hiểu).
+# Khi soạn nội dung chi tiết cho một bậc: bỏ `locked`/`note`/`topics`, thêm `file: <tên>.yaml` và giữ nguyên `id` chủ đề.
+id: 't1'
+code: 'T1'
+title: 'Đại số tuyến tính'
+title_en: 'Linear algebra'
+summary: |
+  Roadmap **mức đích L3**, học theo phụ thuộc, không gắn lịch. Nội dung chi tiết (lý thuyết, bài tập, checkpoint) chưa soạn: mỗi chủ đề dưới đây mới có nguồn, độ khó, tiên quyết, dòng **Làm** (đầu ra kiểm chứng được) và dòng **Hiểu** (câu hỏi tự kiểm).
+
+  Chia theo ghi chú trong `references.yaml` (Strang = "phần tính toán", Axler = "phần chứng minh") và theo tên T1a trong tài liệu thiết kế. Việc chia T1a = 5 chủ đề đầu, T1b = phần còn lại là **suy luận của mình**, bạn đổi được. Tầng Chiều sâu dùng Treil làm góc nhìn thứ hai cho Axler: Treil đi từ ma trận sang toán tử và có đủ Jordan, đối ngẫu, tensor.
+
+  **Nguồn chính**
+
+  - Strang, *Introduction to Linear Algebra* + MIT 18.06 / 18.06SC: Trục T1a: 34 buổi, bài giải, bài thi có đáp án (18.06SC)
+  - Hefferon, *Linear Algebra*: Nguồn bài tập **có đáp án đầy đủ** để tự chấm
+  - 3Blue1Brown, *Essence of linear algebra*: Xem trước lấy hình dung hình học
+  - Axler, *Linear Algebra Done Right* 4e: Trục T1b: chứng minh
+  - MIT 18.065 (Strang, 2018): Cầu nối ML: SVD, hạng thấp, tối ưu; 36 buổi, buổi 28–29 không có video
+  - Deisenroth, Faisal, Ong, *MML* ch.2–4: Bản tóm tắt hướng ML
+  - Treil, *Linear Algebra Done Wrong* (2026-08-31): Chiều sâu: ch.6 Schur/phổ/SVD, ch.7 Sylvester, ch.8 đối ngẫu/tensor, ch.9 Jordan
+
+  Loại bài: giải hệ và đọc nghiệm tổng quát; tìm cơ sở 4 không gian con; chiếu và bình phương tối thiểu; chéo hoá và tính Aᵏ; chứng minh với span, độc lập, số chiều; chứng minh qua định lý phổ; chuẩn tắc hoá bằng Jordan.
+
+  Lưu ý: Trang syllabus của 18.06 ghi tiên quyết là 18.02 (giải tích nhiều biến), trong khi T1 đứng trước T2 trong mạch này. Danh sách mục tiêu cùng trang (khử Gauss, không gian con, bình phương tối thiểu, định thức, trị riêng, SVD) không đòi giải tích nhiều biến, trừ phần exp(At) cần phương trình vi phân cơ bản. Đó là nhận định của mình từ danh sách mục tiêu chứ không phải khẳng định của MIT; nếu vướng ở buổi 23 thì ôn nhanh.
+
+  Nhãn **Tầng A–E** là thứ tự theo phụ thuộc giữa các module Toán (xem `docs/math-roadmaps.md`, mục 4.0): học xong tầng A của mọi module trước khi cần tầng B, v.v. Tầng E (Chiều sâu) mở từng chủ đề khi đủ tiên quyết.
+tiers:
+- key: 't1a'
+  name: 'T1a · Tính toán'
+  rank: 'Tầng A'
+  rating: '5 chủ đề'
+  color: 'gray'
+  locked: true
+  note: 'đề cương — chưa soạn nội dung'
+  topics:
+  - id: 'la-geometry'
+    title: 'Hình học của hệ tuyến tính, vector và ma trận'
+    stars: 1
+    src: '18.06 buổi 1; Strang ch.1; trước đó xem 3Blue1Brown (tuỳ chọn)'
+    prereq: []
+    practice: 'Vẽ nghiệm hệ 2×2 và 3×3 theo hàng và theo cột; nhân ma trận bằng 4 cách.'
+    understand: 'Hệ Ax = b nhìn theo hàng (giao các siêu phẳng) và theo cột (tổ hợp các cột) cho cùng nghiệm. Vì sao có nghiệm ⟺ b nằm trong không gian cột?'
+  - id: 'la-elimination'
+    title: 'Khử Gauss, phân rã LU, nghịch đảo, hoán vị'
+    stars: 2
+    src: '18.06 buổi 2–5; Strang ch.2'
+    prereq:
+    - 'la-geometry'
+    practice: 'Tự cài LU (có và không có pivot) bằng NumPy, kiểm bằng `scipy.linalg.lu`; giải đúng bài lẻ ch.2.'
+    understand: 'LU không hoán vị thất bại với ma trận khả nghịch nào? Vì sao pivot nhỏ làm sai số bùng nổ và pivot từng phần khắc phục thế nào?'
+  - id: 'la-subspaces'
+    title: 'Không gian con, hạng và 4 không gian con cơ bản'
+    stars: 3
+    src: '18.06 buổi 5–11; Strang ch.3'
+    prereq:
+    - 'la-elimination'
+    practice: 'Tìm cơ sở và số chiều của 4 không gian con cho ma trận 4×5 bằng tay và NumPy; chứng minh rank–nullity ở dạng ma trận.'
+    understand: 'Giải thích bằng lời vì sao hạng hàng = hạng cột (đừng chỉ nói "khử Gauss cho thấy"). Bốn không gian con liên hệ với nhau thế nào (trực giao bù)?'
+  - id: 'la-orthogonality'
+    title: 'Trực giao, chiếu, bình phương tối thiểu, Gram–Schmidt và QR'
+    stars: 3
+    src: '18.06 buổi 14–17; Strang ch.4'
+    prereq:
+    - 'la-subspaces'
+    practice: 'Suy ra phương trình chuẩn AᵀAx̂ = Aᵀb; cài QR bằng Gram–Schmidt; khớp một đường thẳng bằng 3 cách.'
+    understand: 'Nghiệm bình phương tối thiểu là chiếu của b lên C(A): chứng minh bằng hình học (phần dư ⟂ C(A)) và bằng giải tích (gradient = 0), rồi so sánh. Khi nào AᵀA không khả nghịch và nghiệm khi đó thế nào?'
+  - id: 'la-determinants'
+    title: 'Định thức'
+    stars: 2
+    src: '18.06 buổi 18–20; Strang ch.5'
+    prereq:
+    - 'la-elimination'
+    practice: 'Dùng 3 tính chất định nghĩa suy ra công thức cofactor; tính diện tích và thể tích bằng định thức.'
+    understand: 'Vì sao det là hàm duy nhất thoả ba tính chất định nghĩa? Giải thích hình học vì sao |det| là hệ số co giãn thể tích.'
+- key: 't1b-pho'
+  name: 'T1b · Phổ và SVD'
+  rank: 'Tầng B'
+  rating: '3 chủ đề'
+  color: 'green'
+  locked: true
+  note: 'đề cương — chưa soạn nội dung'
+  topics:
+  - id: 'la-eigen'
+    title: 'Trị riêng, chéo hoá, lũy thừa Aᵏ, exp(At)'
+    stars: 3
+    src: '18.06 buổi 21–23; Strang ch.6 (6.1–6.3)'
+    prereq:
+    - 'la-determinants'
+    - 'la-subspaces'
+    practice: 'Chéo hoá ma trận Fibonacci ra công thức đóng; tìm trạng thái dừng của một ma trận Markov. Nối với `number-theory-advanced` ở Thuật toán.'
+    understand: 'Vì sao Aᵏx = λᵏx giải thích hành vi dài hạn của xₖ₊₁ = Axₖ? Khi A không chéo hoá được, hành vi thay đổi thế nào (xuất hiện thừa số k)?'
+  - id: 'la-symmetric-pd'
+    title: 'Ma trận đối xứng và xác định dương'
+    stars: 3
+    src: '18.06 buổi 25; Strang ch.6 (6.4–6.5)'
+    prereq:
+    - 'la-eigen'
+    practice: 'Chứng minh trị riêng thực và vector riêng trực giao; nêu và dùng 4 cách kiểm tra xác định dương.'
+    understand: 'Vì sao ma trận đối xứng thực luôn có trị riêng thực? Vì sao "xác định dương" ⟺ "xᵀAx có đúng một cực tiểu", và nối với Hessian thế nào?'
+  - id: 'la-svd'
+    title: 'SVD, xấp xỉ hạng thấp, giả nghịch đảo, PCA'
+    stars: 3
+    src: 'Strang ch.7; 18.065 buổi 6–7'
+    prereq:
+    - 'la-symmetric-pd'
+    practice: 'Suy ra SVD từ AᵀA; phác thảo chứng minh Eckart–Young; cài PCA bằng SVD và so với scikit-learn.'
+    understand: 'SVD khác chéo hoá ở đâu, và vì sao tồn tại với mọi ma trận (kể cả không vuông)? Vì sao xấp xỉ hạng k tốt nhất giữ k giá trị kỳ dị lớn nhất (Eckart–Young)?'
+- key: 't1b-axler'
+  name: 'T1b · Chứng minh (Axler)'
+  rank: 'Tầng C'
+  rating: '5 chủ đề'
+  color: 'cyan'
+  locked: true
+  note: 'đề cương — chưa soạn nội dung'
+  topics:
+  - id: 'la-vector-spaces'
+    title: 'Không gian vector trừu tượng, span, độc lập, cơ sở, số chiều'
+    stars: 3
+    src: 'Axler ch.1–2'
+    prereq:
+    - 'la-subspaces'
+    - 'T0·induction'
+    practice: 'Chứng minh: độ dài tập độc lập tuyến tính ≤ độ dài tập span; dim(U+W) = dim U + dim W − dim(U∩W).'
+    understand: 'Nêu một không gian vector không phải ℝⁿ (đa thức, hàm) và chứng minh nó có hay không hữu hạn chiều. Cơ sở luôn tồn tại, nhưng vì sao "cơ sở đẹp" thì không duy nhất?'
+  - id: 'la-linear-maps'
+    title: 'Ánh xạ tuyến tính, null/range, rank–nullity, ma trận của ánh xạ'
+    stars: 3
+    src: 'Axler ch.3'
+    prereq:
+    - 'la-vector-spaces'
+    practice: 'Chứng minh định lý cơ bản của ánh xạ tuyến tính; đổi cơ sở; chứng minh hạng hàng bằng hạng cột.'
+    understand: 'Ma trận của ánh xạ phụ thuộc cơ sở còn ánh xạ thì không: minh hoạ bằng ví dụ. rank–nullity nói gì về "thông tin bị mất" khi áp dụng ánh xạ?'
+  - id: 'la-eigen-proof'
+    title: 'Không gian bất biến, trị riêng, chéo hoá (chứng minh)'
+    stars: 3
+    src: 'Axler ch.5; đọc lướt ch.4 (đa thức)'
+    prereq:
+    - 'la-linear-maps'
+    - 'la-eigen'
+    practice: 'Chứng minh mọi toán tử trên không gian phức hữu hạn chiều có trị riêng; chứng minh điều kiện cần và đủ để chéo hoá.'
+    understand: 'Vì sao toán tử trên ℝ có thể không có trị riêng (phép quay) còn trên ℂ luôn có? Cách chứng minh kiểu Axler (không dùng định thức) dựa vào sự kiện nào?'
+  - id: 'la-inner-product'
+    title: 'Không gian tích trong, Gram–Schmidt, chiếu trực giao'
+    stars: 3
+    src: 'Axler ch.6'
+    prereq:
+    - 'la-linear-maps'
+    - 'la-orthogonality'
+    practice: 'Chứng minh Cauchy–Schwarz và bất đẳng thức tam giác; chứng minh chiếu trực giao cho khoảng cách nhỏ nhất.'
+    understand: 'Cauchy–Schwarz là hệ quả của tính chất nào (phép chiếu, hay tính xác định dương)? Cho một tích trong trên không gian hàm và kiểm các tiên đề.'
+  - id: 'la-spectral'
+    title: 'Toán tử tự liên hợp, định lý phổ, SVD (chứng minh)'
+    stars: 3
+    src: 'Axler ch.7'
+    prereq:
+    - 'la-inner-product'
+    - 'la-eigen-proof'
+    - 'la-svd'
+    practice: 'Chứng minh định lý phổ (thực và phức); suy ra SVD cho toán tử bất kỳ và đối chiếu với `la-svd`.'
+    understand: 'Vì sao tự liên hợp ⟹ có cơ sở trực chuẩn gồm vector riêng, còn ma trận chéo hoá được thì chưa chắc trực chuẩn? Cho phản ví dụ khi bỏ tính chuẩn tắc.'
+- key: 'chieu-sau'
+  name: 'Chiều sâu'
+  rank: 'Tầng E'
+  rating: '3 chủ đề'
+  color: 'violet'
+  locked: true
+  note: 'đề cương — chưa soạn nội dung'
+  topics:
+  - id: 'la-numerical'
+    title: 'Chuẩn, số điều kiện, tính trị riêng và SVD bằng số'
+    stars: 2
+    src: '18.065 buổi 8–12'
+    prereq:
+    - 'la-svd'
+    practice: 'Giải bình phương tối thiểu bằng 4 cách và so độ ổn định trên ma trận Hilbert bằng NumPy.'
+    understand: 'Khi nào giải bằng phương trình chuẩn mất độ chính xác mà QR thì không? Giải thích bằng κ(AᵀA) = κ(A)².'
+  - id: 'la-jordan'
+    title: 'Cayley–Hamilton, không gian riêng suy rộng, dạng Jordan'
+    stars: 4
+    src: 'Treil ch.9 (§1–5); Axler ch.8'
+    prereq:
+    - 'la-eigen-proof'
+    - 'la-spectral'
+    practice: 'Chứng minh Cayley–Hamilton; phân rã không gian thành các không gian riêng suy rộng; tính Aᵏ và exp(At) cho một khối Jordan 3×3.'
+    understand: 'Chỉ ra một toán tử lũy linh không chéo hoá được và mô tả cấu trúc của nó qua các chuỗi vector. Số khối Jordan cho biết điều gì về hạng của (A − λI)?'
+  - id: 'la-dual-tensors'
+    title: 'Dạng song tuyến tính, không gian đối ngẫu, tensor'
+    stars: 4
+    src: 'Treil ch.7 (§1–4: dạng toàn phương, luật quán tính Sylvester), ch.8 (§1, 4, 5: đối ngẫu, tensor); Axler ch.3 (3.F) và ch.9'
+    prereq:
+    - 'la-linear-maps'
+    - 'la-inner-product'
+    practice: 'Chứng minh dim V* = dim V và dựng cơ sở đối ngẫu; chứng minh luật quán tính Sylvester; viết một dạng toàn phương ở hai cơ sở và so ma trận.'
+    understand: 'V* khác V ở chỗ nào khi chưa có tích trong, và vì sao toạ độ "biến đổi ngược" khi đổi cơ sở? Gradient là vector hay covector?'

@@ -1,0 +1,227 @@
+# Roadmap T3 · Xác suất (dạng đề cương). Sinh lần đầu từ docs/math-roadmaps.md ngày 2026-12-04; từ nay sửa trực tiếp file này.
+# Mỗi bậc `locked: true` + `topics` là dict: id, title, stars, src, prereq (khác môn: 'T1·la-eigen'), practice (Làm), understand (Hiểu).
+# Khi soạn nội dung chi tiết cho một bậc: bỏ `locked`/`note`/`topics`, thêm `file: <tên>.yaml` và giữ nguyên `id` chủ đề.
+id: 't3'
+code: 'T3'
+title: 'Xác suất'
+title_en: 'Probability'
+summary: |
+  Roadmap **mức đích L3**, học theo phụ thuộc, không gắn lịch. Nội dung chi tiết (lý thuyết, bài tập, checkpoint) chưa soạn: mỗi chủ đề dưới đây mới có nguồn, độ khó, tiên quyết, dòng **Làm** (đầu ra kiểm chứng được) và dòng **Hiểu** (câu hỏi tự kiểm).
+
+  Trục: Blitzstein & Hwang (bản 2, miễn phí) kèm Stat 110. Stat 110 có Strategic Practice 11 bộ, mỗi bộ có lời giải, cộng lời giải các bài đánh dấu "s" trong sách (theo kết quả tìm kiếm, trang chặn bot nên mình chưa mở trực tiếp ◐). MIT RES.6-012 và MIT 18.600 là nguồn thứ hai khi cần góc nhìn khác. Tầng Chiều sâu có ba hướng: **thông tin** (entropy, KL), **độ chặt chẽ** (độ đo, xác suất theo độ đo, martingale), và **tập trung và trộn** (sub-Gaussian, thời gian trộn).
+
+  **Nguồn chính**
+
+  - Blitzstein & Hwang, *Introduction to Probability* 2e: Trục: 13 chương
+  - Harvard Stat 110: Video, Strategic Practice có lời giải
+  - MIT RES.6-012 (Tsitsiklis, Jaillet): Nguồn thứ hai
+  - MIT 18.600 (Fall 2019, Sheffield): Nguồn thứ hai: 40 buổi, có entropy (33) và martingale (34–36); trang liệt kê lời giải bài thi
+  - Seeing Theory (Brown): Trực giác tương tác trước khi đọc
+  - Grinstead & Snell, *Introduction to Probability*: Phụ trợ, hợp để đọc chuỗi Markov
+  - MML ch.6: Gauss nhiều chiều, họ mũ
+  - MacKay, *Information Theory, Inference, and Learning Algorithms*: Chiều sâu: entropy, KL, thông tin tương hỗ
+  - Vershynin, *High-Dimensional Probability* (bản 2): Chiều sâu: ch.2 sub-Gaussian/Hoeffding/Bernstein, ch.3 vector nhiều chiều
+  - Levin & Peres, *Markov Chains and Mixing Times* (bản 2): Chiều sâu: ch.1, 4, 5, 12; Phụ lục D lời giải chọn lọc
+  - Axler, *Measure, Integration & Real Analysis*: Chiều sâu: ch.2–3, 5, 7–8, 12
+  - Durrett, *Probability: Theory and Examples* 5e: Chiều sâu: ch.1 độ đo, ch.2 luật số lớn (Borel–Cantelli §2.3), ch.4 martingale (§4.8 định lý dừng)
+
+  Loại bài: dựng phân phối từ "câu chuyện"; kỳ vọng bằng biến chỉ thị; điều kiện hoá; đổi biến Jacobi; bất đẳng thức đuôi; chuỗi Markov bằng đại số tuyến tính; chứng minh với độ đo.
+
+  Lưu ý: Chương 11 (chuỗi Markov) nằm trong tầng chính vì `number-theory-advanced` ở Thuật toán đã tham chiếu "T3, chương 11 Blitzstein". Phiên bản chặt chẽ của `martingales` cần `prob-measure`; phiên bản ở MIT 18.600 chỉ cần `conditional-expectation`.
+
+  Nhãn **Tầng A–E** là thứ tự theo phụ thuộc giữa các module Toán (xem `docs/math-roadmaps.md`, mục 4.0): học xong tầng A của mọi module trước khi cần tầng B, v.v. Tầng E (Chiều sâu) mở từng chủ đề khi đủ tiên quyết.
+tiers:
+- key: 'roi-rac'
+  name: 'Rời rạc'
+  rank: 'Tầng C'
+  rating: '4 chủ đề'
+  color: 'cyan'
+  locked: true
+  note: 'đề cương — chưa soạn nội dung'
+  topics:
+  - id: 'prob-counting'
+    title: 'Không gian mẫu, định nghĩa ngây thơ, đếm'
+    stars: 2
+    src: 'B&H ch.1 + bài giảng Stat 110 tương ứng'
+    prereq:
+    - 'T0·sets'
+    practice: 'Giải đúng 8 bài (ngày sinh, bao hàm–loại trừ, đếm bằng song ánh). Phần đếm trùng `combinatorics` ở Thuật toán: chỉ làm nhanh.'
+    understand: 'Định nghĩa "đếm đều" hỏng khi nào? Cho ví dụ hai cách chọn "ngẫu nhiên" khác nhau cho cùng một câu hỏi (kiểu dây cung của Bertrand) và nói điều cần chỉ rõ.'
+  - id: 'cond-prob'
+    title: 'Xác suất có điều kiện, Bayes, độc lập'
+    stars: 3
+    src: 'B&H ch.2'
+    prereq:
+    - 'prob-counting'
+    practice: 'Suy ra Bayes và công thức xác suất toàn phần; giải Monty Hall và bài xét nghiệm dương tính giả; phân biệt độc lập đôi một và độc lập toàn phần.'
+    understand: 'Giải thích Monty Hall bằng thông tin mà người dẫn chương trình tiết lộ. Giả định nào về hành vi của anh ta nếu đổi thì đáp án đổi?'
+  - id: 'rv-discrete'
+    title: 'Biến ngẫu nhiên rời rạc và các phân phối chuẩn'
+    stars: 2
+    src: 'B&H ch.3'
+    prereq:
+    - 'cond-prob'
+    practice: 'Suy ra Binomial, Geometric, Poisson từ câu chuyện; chứng minh xấp xỉ Poisson.'
+    understand: 'Biến ngẫu nhiên là hàm trên không gian mẫu. Nếu X, Y độc lập và cùng phân phối, vì sao X + Y và 2X khác phân phối (so phương sai của hai biến)? Điều đó cho thấy gì về sự khác nhau giữa "hai bản sao độc lập" và "cùng một biến nhân đôi"?'
+  - id: 'expectation'
+    title: 'Kỳ vọng, tính tuyến tính, phương sai'
+    stars: 3
+    src: 'B&H ch.4'
+    prereq:
+    - 'rv-discrete'
+    practice: 'Dùng biến chỉ thị và tuyến tính của kỳ vọng cho 5 bài (coupon collector, số điểm cố định của hoán vị…).'
+    understand: 'Kỳ vọng của tổng bằng tổng kỳ vọng kể cả khi phụ thuộc. Dùng điều đó tính số điểm cố định kỳ vọng của hoán vị ngẫu nhiên, và giải thích vì sao phương sai thì không cộng được.'
+- key: 'lien-tuc'
+  name: 'Liên tục'
+  rank: 'Tầng C'
+  rating: '4 chủ đề'
+  color: 'cyan'
+  locked: true
+  note: 'đề cương — chưa soạn nội dung'
+  topics:
+  - id: 'continuous-rv'
+    title: 'Biến ngẫu nhiên liên tục: PDF, CDF, Uniform, Normal, Exponential'
+    stars: 3
+    src: 'B&H ch.5'
+    prereq:
+    - 'expectation'
+    practice: 'Chứng minh tính không nhớ của Exponential; dùng phổ quát của Uniform (universality) để mô phỏng một phân phối.'
+    understand: 'Vì sao P(X = x) = 0 với biến liên tục mà pdf vẫn có thể lớn hơn 1? Giải thích ý nghĩa và đơn vị của mật độ.'
+  - id: 'moments-mgf'
+    title: 'Moment và hàm sinh moment'
+    stars: 3
+    src: 'B&H ch.6'
+    prereq:
+    - 'continuous-rv'
+    practice: 'Dùng MGF suy ra tổng hai Poisson độc lập là Poisson; tính moment của Normal.'
+    understand: 'MGF xác định phân phối khi nào? Phân phối lognormal có mọi moment hữu hạn nhưng không được xác định bởi moment: bài học là gì?'
+  - id: 'joint-distributions'
+    title: 'Phân phối đồng thời, biên, điều kiện, hiệp phương sai'
+    stars: 3
+    src: 'B&H ch.7'
+    prereq:
+    - 'moments-mgf'
+    - 'T2·mv-integration'
+    practice: 'Tính biên và điều kiện cho một mật độ đồng thời; chứng minh không tương quan chưa chắc độc lập (có phản ví dụ).'
+    understand: 'Dựng phản ví dụ "không tương quan nhưng phụ thuộc" và nêu điều kiện (ví dụ Gauss đồng thời) khiến hai khái niệm trùng nhau. Vì sao hiệp phương sai chỉ đo quan hệ tuyến tính?'
+  - id: 'transformations'
+    title: 'Đổi biến, tổng, tích chập, thống kê thứ tự'
+    stars: 3
+    src: 'B&H ch.8'
+    prereq:
+    - 'joint-distributions'
+    - 'T2·mv-integration'
+    practice: 'Đổi biến bằng Jacobi cho (X,Y) → (X+Y, X/(X+Y)); suy ra quan hệ Beta–Gamma.'
+    understand: 'Vì sao phân phối của tổng độc lập là tích chập, và MGF biến tích chập thành tích? Dùng điều đó giải thích vì sao tổng Gauss độc lập vẫn là Gauss.'
+- key: 'dieu-kien-gioi-han'
+  name: 'Điều kiện và giới hạn'
+  rank: 'Tầng C'
+  rating: '3 chủ đề'
+  color: 'cyan'
+  locked: true
+  note: 'đề cương — chưa soạn nội dung'
+  topics:
+  - id: 'conditional-expectation'
+    title: 'Kỳ vọng có điều kiện'
+    stars: 3
+    src: 'B&H ch.9'
+    prereq:
+    - 'joint-distributions'
+    practice: 'Chứng minh luật Adam và Eve; chứng minh E[Y ∣ X] là dự đoán tối ưu theo sai số bình phương.'
+    understand: 'E[Y ∣ X] là một biến ngẫu nhiên (hàm của X), không phải một số. Chứng minh luật tháp, và giải thích vì sao nó là phép chiếu trực giao của Y lên các hàm của X (nối với `T1·la-orthogonality`).'
+  - id: 'inequalities-limits'
+    title: 'Bất đẳng thức và định lý giới hạn'
+    stars: 3
+    src: 'B&H ch.10'
+    prereq:
+    - 'conditional-expectation'
+    - 'moments-mgf'
+    practice: 'Chứng minh Markov, Chebyshev, Chernoff cho tổng Bernoulli; phát biểu LLN và CLT và kiểm bằng mô phỏng NumPy.'
+    understand: 'Chebyshev đúng với mọi phân phối có phương sai hữu hạn nhưng yếu; Chernoff mạnh hơn nhờ giả thiết gì? Vì sao CLT không nói gì về đuôi xa, và điều đó quan trọng thế nào với kiểm định?'
+  - id: 'markov-chains'
+    title: 'Chuỗi Markov'
+    stars: 3
+    src: 'B&H ch.11; Grinstead & Snell (chương Markov)'
+    prereq:
+    - 'conditional-expectation'
+    - 'T1·la-eigen'
+    practice: 'Tìm phân phối dừng bằng đại số tuyến tính; liên hệ lũy thừa ma trận ở `number-theory-advanced`.'
+    understand: 'Phân phối dừng là vector riêng trái ứng với trị riêng 1: vì sao luôn tồn tại với chuỗi hữu hạn, và điều kiện nào (bất khả quy, không tuần hoàn) đảm bảo chuỗi hội tụ về nó? Cho một ví dụ vô hạn không có phân phối dừng.'
+- key: 'chieu-sau'
+  name: 'Chiều sâu'
+  rank: 'Tầng E'
+  rating: '8 chủ đề'
+  color: 'violet'
+  locked: true
+  note: 'đề cương — chưa soạn nội dung'
+  topics:
+  - id: 'mcmc-poisson'
+    title: 'MCMC và quá trình Poisson'
+    stars: 3
+    src: 'B&H ch.12–13'
+    prereq:
+    - 'markov-chains'
+    practice: 'Cài Metropolis–Hastings cho một phân phối 2 chiều và kiểm phân phối dừng.'
+    understand: 'Vì sao Metropolis–Hastings chỉ cần biết mật độ đích "đến một hằng số"? Chứng minh cân bằng chi tiết ⟹ phân phối đích là dừng.'
+  - id: 'prob-ml-bridge'
+    title: 'Phân phối cho ML: Gauss nhiều chiều, họ mũ'
+    stars: 3
+    src: 'MML ch.6'
+    prereq:
+    - 'joint-distributions'
+    - 'T1·la-symmetric-pd'
+    practice: 'Suy ra phân phối biên và điều kiện của Gauss nhiều chiều.'
+    understand: 'Vì sao biên và điều kiện của Gauss nhiều chiều đều là Gauss, và kỳ vọng điều kiện là hàm tuyến tính của biến điều kiện? Hồi quy tuyến tính là gì trong ngôn ngữ đó?'
+  - id: 'entropy-kl'
+    title: 'Entropy, KL và thông tin tương hỗ'
+    stars: 3
+    src: 'MacKay ch.2, ch.4, ch.8; MIT 18.600 buổi 33'
+    prereq:
+    - 'inequalities-limits'
+    practice: 'Chứng minh KL ≥ 0 và H(X) ≤ log|X|; chứng minh MLE = cực tiểu KL(p̂ ‖ p_θ); tính thông tin tương hỗ của kênh nhị phân đối xứng bằng số.'
+    understand: 'Vì sao KL ≥ 0 (qua Jensen) và không đối xứng? Giải thích vì sao cực đại likelihood, cực tiểu KL và cực tiểu cross-entropy là cùng một việc.'
+  - id: 'concentration-hdp'
+    title: 'Tập trung của đại lượng ngẫu nhiên: sub-Gaussian, Hoeffding, Bernstein'
+    stars: 4
+    src: 'Vershynin HDP ch.2 (§2.1–2.9), ch.3 (§3.1)'
+    prereq:
+    - 'inequalities-limits'
+    - 'moments-mgf'
+    practice: 'Chứng minh Hoeffding bằng MGF; dùng Bernstein để cận xác suất sai của trung bình mẫu; mô phỏng chuẩn của vector Gauss n chiều tập trung quanh √n.'
+    understand: 'Vì sao "sub-Gaussian" là lớp phân phối đúng cho bất đẳng thức kiểu Hoeffding? Giải thích bằng hình học vì sao trong chiều cao chuẩn của vector Gauss gần như không ngẫu nhiên.'
+  - id: 'markov-mixing'
+    title: 'Thời gian trộn của chuỗi Markov: coupling và khe phổ'
+    stars: 4
+    src: 'Levin–Peres ch.1, ch.4, ch.5, ch.12; lời giải bài chọn lọc ở Phụ lục D'
+    prereq:
+    - 'markov-chains'
+    - 'T1·la-spectral'
+    practice: 'Chứng minh cận trên thời gian trộn của bước ngẫu nhiên trên chu trình bằng coupling; tính khe phổ của nó và so với cận trên.'
+    understand: 'Thời gian trộn đo gì, và vì sao đo khoảng cách đến phân phối dừng bằng total variation? Nối khe phổ của ma trận chuyển với tốc độ hội tụ.'
+  - id: 'measure-integration'
+    title: 'Độ đo và tích phân Lebesgue'
+    stars: 4
+    src: 'Axler MIRA ch.2, ch.3, ch.5 (và ch.7–8 khi cần L² và Hilbert)'
+    prereq:
+    - 'T2·analysis-rigor'
+    - 'T2·metric-spaces'
+    practice: 'Chứng minh định lý hội tụ đơn điệu từ định nghĩa tích phân; dùng hội tụ trội để tính lim ∫fₙ cho một dãy cụ thể, và chỉ ra một dãy mà tích phân Riemann không hoán đổi được lim và ∫.'
+    understand: 'Vì sao cần σ-đại số và không thể đo mọi tập con của ℝ (tập Vitali)? Tích phân Lebesgue khác Riemann ở chỗ nào, và vì sao định lý hội tụ cho phép đổi lim với ∫?'
+  - id: 'prob-measure'
+    title: 'Xác suất theo độ đo'
+    stars: 4
+    src: 'Durrett ch.1 (§1.1–1.7), ch.2 (§2.3 Borel–Cantelli, §2.4 luật mạnh); Axler MIRA ch.12'
+    prereq:
+    - 'measure-integration'
+    - 'inequalities-limits'
+    practice: 'Chứng minh bổ đề Borel–Cantelli thứ nhất; phát biểu chính xác hội tụ hầu chắc chắn và hội tụ theo xác suất và dựng một dãy hội tụ theo xác suất mà không hội tụ hầu chắc chắn.'
+    understand: 'Không gian xác suất (Ω, F, P) tách "ngẫu nhiên" khỏi "thông tin": giải thích vì sao F mô hình hoá thông tin. Vì sao hai kiểu hội tụ ở trên khác nhau?'
+  - id: 'martingales'
+    title: 'Martingale và định lý dừng'
+    stars: 4
+    src: 'MIT 18.600 buổi 34–36; Durrett ch.4 (§4.1–4.2, §4.8)'
+    prereq:
+    - 'conditional-expectation'
+    - 'inequalities-limits'
+    practice: 'Dùng định lý dừng tính xác suất phá sản của bước ngẫu nhiên đối xứng khi dừng lúc chạm −a hoặc b; chỉ ra điều kiện nào của định lý dừng bị vi phạm bởi chiến lược gấp đôi tiền cược.'
+    understand: 'Martingale là "trò chơi công bằng". Vì sao chiến lược gấp đôi không thắng được khi vốn hữu hạn, và điều kiện kỹ thuật nào của định lý dừng mã hoá điều đó?'

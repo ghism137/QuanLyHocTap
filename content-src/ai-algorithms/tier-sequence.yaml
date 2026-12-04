@@ -1,0 +1,146 @@
+# A3 · Tầng B — Mô hình chuỗi và giải mã (SLP3 phụ lục A, §7.6, §13.4)
+- id: hmm-viterbi
+  title: Mô hình Markov ẩn — thuật toán forward và Viterbi
+  title_en: Hidden Markov models — forward and Viterbi algorithms
+  stars: 3
+  hours: 8
+  goals:
+    - 'Định nghĩa HMM $\lambda = (A, B, \pi)$ và phân biệt ba bài toán: tính likelihood, giải mã, học tham số.'
+    - 'Viết công thức truy hồi của forward và Viterbi, cài cả hai trong không gian log với độ phức tạp $O(TN^2)$.'
+    - 'Giải thích forward (tổng) và Viterbi (max) trả lời hai câu hỏi khác nhau, và khi nào đường Viterbi khác giải mã theo từng vị trí.'
+  knowledge: |
+    **HMM.** $N$ trạng thái ẩn $q_1..q_N$; xác suất chuyển $a_{ij} = P(q_{t+1}=j \mid q_t=i)$; xác suất phát $b_j(o) = P(o_t = o \mid q_t = j)$; phân phối đầu $\pi_j$. Hai giả thiết: **Markov** (trạng thái chỉ phụ thuộc trạng thái trước) và **độc lập đầu ra** (quan sát chỉ phụ thuộc trạng thái hiện tại). Cho chuỗi quan sát $O = o_1..o_T$.
+
+    **Ba bài toán** (theo SLP3 phụ lục A): (1) likelihood $P(O \mid \lambda)$ — thuật toán forward; (2) giải mã: chuỗi trạng thái có khả năng nhất — Viterbi; (3) học $A, B$ từ dữ liệu — forward–backward (Baum–Welch). Liệt kê hết có $N^T$ chuỗi trạng thái; quy hoạch động đưa về $O(TN^2)$ nhờ giả thiết Markov.
+
+    **Forward.** $\alpha_t(j) = P(o_1..o_t, q_t = j)$:
+    $$\alpha_1(j) = \pi_j\, b_j(o_1), \qquad \alpha_t(j) = \Big[\sum_{i=1}^N \alpha_{t-1}(i)\, a_{ij}\Big]\, b_j(o_t), \qquad P(O) = \sum_j \alpha_T(j).$$
+
+    **Viterbi.** $v_t(j) = \max_{q_1..q_{t-1}} P(q_1..q_{t-1}, o_1..o_t, q_t = j)$:
+    $$v_1(j) = \pi_j\, b_j(o_1), \qquad v_t(j) = \max_{i} v_{t-1}(i)\, a_{ij}\, b_j(o_t), \qquad bt_t(j) = \arg\max_i v_{t-1}(i)\, a_{ij}.$$
+    Kết thúc: $q_T^* = \arg\max_j v_T(j)$, rồi lần ngược $q_{t-1}^* = bt_t(q_t^*)$. Thời gian $O(TN^2)$, bộ nhớ $O(TN)$ cho con trỏ ngược.
+
+    **Không gian log.** Tích của $T$ xác suất nhỏ tràn số dưới (ví dụ $0.1^{400} = 10^{-400}$ nhỏ hơn số `float64` nhỏ nhất). Viterbi chỉ cần max nên lấy log thẳng: $\log v_t(j) = \max_i[\log v_{t-1}(i) + \log a_{ij}] + \log b_j(o_t)$. Forward có tổng nên cần **logsumexp**: $\log\sum_i e^{x_i} = m + \log\sum_i e^{x_i - m}$ với $m = \max_i x_i$.
+
+    **Cùng một khung, khác phép toán.** Forward dùng $(+, \times)$, Viterbi dùng $(\max, \times)$ trên cùng một lưới (trellis). Viterbi chính là đường đi dài nhất trên DAG có $TN$ đỉnh với trọng số $\log a_{ij} + \log b_j(o_t)$ (hay đường ngắn nhất với $-\log$).
+
+    **Hai kiểu "giải mã".** Viterbi trả lời *chuỗi trạng thái nào có xác suất đồng thời lớn nhất*. Giải mã theo từng vị trí (posterior decoding) chọn $\arg\max_j P(q_t = j \mid O)$ cho từng $t$, tính bằng forward–backward: $P(q_t = j \mid O) = \alpha_t(j)\beta_t(j) / P(O)$. Hai kết quả có thể khác nhau, và chuỗi posterior có thể chứa một chuyển tiếp có xác suất 0, tức chuỗi không thể xảy ra.
+  patterns:
+    - id: P1
+      name: Likelihood / forward
+      signs: 'Hỏi xác suất của chuỗi quan sát, hoặc so sánh hai mô hình trên cùng dữ liệu.'
+      approach: 'Forward với tổng; trong log dùng logsumexp.'
+    - id: P2
+      name: Giải mã Viterbi
+      signs: 'Hỏi chuỗi trạng thái ẩn tốt nhất (gán nhãn từ loại, tách gen, nhận dạng).'
+      approach: 'Max + con trỏ ngược; log để tránh tràn số; lần ngược từ $\arg\max_j v_T(j)$.'
+    - id: P3
+      name: Xác suất hậu nghiệm từng vị trí
+      signs: 'Hỏi $P(q_t = j \mid O)$ hoặc "giải mã mềm".'
+      approach: 'Forward và backward rồi chuẩn hoá $\alpha_t(j)\beta_t(j)/P(O)$.'
+  problems:
+    - {name: 'Compute the Probability of a Hidden Path', src: Rosalind, url: 'https://rosalind.info/problems/ba10a/', stars: 1, pattern: P1, core: false}
+    - {name: 'Compute the Probability of an Outcome Given a Hidden Path', src: Rosalind, url: 'https://rosalind.info/problems/ba10b/', stars: 1, pattern: P1, core: false}
+    - {name: 'Implement the Viterbi Algorithm', src: Rosalind, url: 'https://rosalind.info/problems/ba10c/', stars: 2, pattern: P2, core: true}
+    - {name: 'Compute the Probability of a String Emitted by an HMM', src: Rosalind, url: 'https://rosalind.info/problems/ba10d/', stars: 2, pattern: P1, core: true}
+    - {name: 'Solve the Soft Decoding Problem', src: Rosalind, url: 'https://rosalind.info/problems/ba10j/', stars: 3, pattern: P3, core: true}
+  implement:
+    - 'Forward và Viterbi bằng NumPy trong không gian log (vector hoá theo $i$, chỉ lặp theo $t$).'
+    - 'Kiểm thử với vét cạn: với $N \le 3$, $T \le 8$ ngẫu nhiên, liệt kê $N^T$ chuỗi để so $P(O)$ và chuỗi tốt nhất.'
+    - 'Chạy với $T = 10^4$ để chứng tỏ bản log không tràn số còn bản thường cho 0.'
+    - 'Dựng một HMM nhỏ mà đường Viterbi khác chuỗi giải mã theo từng vị trí; in cả hai.'
+  lang:
+    py: |
+      - `scipy.special.logsumexp(x, axis=0)` cho forward trong log; tự viết thì trừ max trước khi `exp`.
+      - Viterbi vector hoá: `scores = v[:, None] + logA` (ma trận $N \times N$), `bt[t] = scores.argmax(0)`, `v = scores.max(0) + logB[:, o[t]]`.
+      - `np.log(0)` cho `-inf` kèm cảnh báo; dùng `with np.errstate(divide="ignore")` và để `-inf` lan tự nhiên qua phép max.
+  checkpoints:
+    - {id: CP1, text: 'Viết công thức truy hồi Viterbi và cài đặt trong không gian log, nêu độ phức tạp $O(TN^2)$ (câu 2 đề A3, mức L2).', evidence: 'Notebook + ghi chú'}
+    - {id: CP2, text: 'Bộ kiểm thử so với vét cạn chạy qua; bản log chạy được $T = 10^4$.', evidence: 'Notebook'}
+    - {id: CP3, text: 'So sánh forward với Viterbi (tổng thay vì max), nêu mỗi thuật toán trả lời câu hỏi gì, kèm ví dụ posterior decoding khác Viterbi (mức L3).', evidence: 'Ghi chú + ví dụ chạy được'}
+    - {id: CP4, text: 'Giải đúng 3 bài Rosalind cốt lõi.', evidence: 'Ảnh trang Rosalind đã giải'}
+  tips:
+    - 'Đọc SLP3 phụ lục A bằng ví dụ ăn kem (ice cream) của Eisner và chạy tay bảng Viterbi $T = 3$ trước khi code.'
+    - 'Rosalind dùng định dạng nhập riêng; viết hàm đọc đề tách khỏi thuật toán để dùng lại cho cả bộ BA10.'
+  insights:
+    - 'Viterbi là DP trên DAG giống các bài đường đi trên lưới ở môn Thuật toán; khác biệt duy nhất là trọng số là log xác suất.'
+    - 'Lỗi hay gặp: quên nhân $b_j(o_1)$ ở bước khởi tạo, hoặc lần ngược lệch một chỉ số thời gian.'
+    - 'CRF và lớp giải mã CTC trong nhận dạng tiếng nói dùng lại cùng cặp forward (tổng) / Viterbi (max).'
+  refs:
+    - {title: 'Jurafsky & Martin — SLP3, Appendix A: Hidden Markov Models', url: 'https://web.stanford.edu/~jurafsky/slp3/A.pdf'}
+    - {title: 'AIMA (4th ed.) §14.2–14.3 — Inference in temporal models, HMMs', url: 'https://aima.cs.berkeley.edu/'}
+
+- id: llm-decoding
+  title: Giải mã mô hình ngôn ngữ — greedy, beam search, sampling
+  title_en: Decoding language models — greedy, beam search, sampling
+  stars: 3
+  hours: 7
+  prereq: [hmm-viterbi]
+  goals:
+    - 'Giải thích vì sao tìm chuỗi xác suất cao nhất của mô hình ngôn ngữ là bài toán không giải chính xác được, khác với Viterbi.'
+    - 'Cài beam search có length normalization và chỉ ra bằng phản ví dụ vì sao nó không đảm bảo tối ưu.'
+    - 'Cài temperature, top-k, top-p từ logits và nói được khi nào dùng tìm kiếm, khi nào dùng sampling.'
+  knowledge: |
+    **Bài toán.** Mô hình cho $p(y_t \mid y_{<t}, x)$ trên từ vựng cỡ $V$. Mục tiêu tìm kiếm:
+    $$\hat y = \arg\max_y \log p(y \mid x) = \arg\max_y \sum_{t=1}^{|y|} \log p(y_t \mid y_{<t}, x).$$
+    Khác HMM, "trạng thái" ở bước $t$ là **toàn bộ tiền tố** $y_{<t}$ chứ không phải một trong $N$ trạng thái, nên không gộp được đường đi như Viterbi; số chuỗi là $V^T$.
+
+    **Greedy.** Mỗi bước chọn $\arg\max$. Nhanh, nhưng cam kết sớm.
+
+    **Beam search** (SLP3 §13.4). Giữ $k$ tiền tố có tổng log-xác suất cao nhất (beam width $k$). Mỗi bước mở rộng thành $k \times V$ ứng viên, giữ lại $k$ tốt nhất; giả thuyết sinh EOS được cất riêng; dừng khi đủ $k$ giả thuyết hoàn chỉnh hoặc tới độ dài tối đa. $k = 1$ chính là greedy.
+
+    **Vì sao không tối ưu.** Beam cắt bỏ tiền tố đang kém dù phần tiếp theo của nó có thể rất tốt. Ví dụ hai bước: bước 1, $p(A) = 0.6$, $p(B) = 0.4$; sau $A$, xác suất trải đều nên token tốt nhất chỉ $0.3$; sau $B$, token tốt nhất $0.9$. Greedy cho $0.6 \times 0.3 = 0.18$, còn $B$ rồi token đó cho $0.4 \times 0.9 = 0.36$. Với $k$ bất kỳ, dựng $k+1$ tiền tố đầu tốt hơn tiền tố "đúng" là có phản ví dụ tương tự.
+
+    **Thiên lệch về chuỗi ngắn.** Mỗi token thêm vào cộng một số hạng $\log p \le 0$, nên chuỗi dài luôn bị phạt; beam lớn càng dễ tìm ra EOS sớm. **Length normalization:** so sánh $\frac{1}{|y|^\alpha}\log p(y \mid x)$ (chia theo độ dài, $\alpha \in [0,1]$); GNMT dùng $lp(y) = (5 + |y|)^\alpha / 6^\alpha$. Thực tế, beam lớn hơn đôi khi cho kết quả **tệ hơn**: chuỗi xác suất cao nhất của mô hình không phải lúc nào cũng là câu tốt nhất.
+
+    **Sampling** (SLP3 §7.6). Lấy mẫu $y_t \sim p(\cdot \mid y_{<t})$. Các bộ lọc:
+    - *Temperature* $\tau$: $p_i \propto \exp(z_i / \tau)$. $\tau \to 0$ tiến tới greedy, $\tau = 1$ giữ nguyên, $\tau > 1$ làm phẳng.
+    - *Top-k:* chỉ giữ $k$ token xác suất cao nhất rồi chuẩn hoá lại. $k$ cố định nên không thích nghi với hình dạng phân phối.
+    - *Top-p (nucleus, Holtzman et al. 2019):* giữ tập nhỏ nhất có tổng xác suất $\ge p$; tập co lại khi phân phối nhọn, nở ra khi phân phối phẳng.
+
+    **Khi nào dùng gì.** Tác vụ "đóng" có một đáp án gần đúng (dịch máy, tóm tắt) hợp với beam search. Sinh văn bản mở hợp với sampling: tìm cực đại ở đây thường cho văn lặp, nhạt (degeneration).
+  patterns:
+    - id: P1
+      name: k-best chính xác bằng heap
+      signs: 'Điểm là tổng các lựa chọn độc lập, mỗi danh sách đã sắp; hỏi $k$ tổ hợp tốt nhất.'
+      approach: 'Heap trên "biên" các tổ hợp, mỗi lần lấy ra thì đẩy các láng giềng; chính xác vì điểm tách được, khác LM nơi phân phối bước sau phụ thuộc tiền tố.'
+    - id: P2
+      name: Beam search trên mô hình thật
+      signs: 'Có mô hình trả về logits theo tiền tố.'
+      approach: 'Giữ $k$ giả thuyết (tokens, tổng log-prob), mở rộng theo lô, `topk` trên $k \times V$; cất giả thuyết kết thúc; chuẩn hoá độ dài khi so sánh.'
+    - id: P3
+      name: Bộ lọc sampling
+      signs: 'Cần sinh đa dạng có kiểm soát.'
+      approach: 'Chia logits cho $\tau$ → lọc top-k → lọc top-p trên xác suất đã sắp → softmax → lấy mẫu.'
+  problems:
+    - {name: 'Find K Pairs with Smallest Sums', src: LeetCode, url: 'https://leetcode.com/problems/find-k-pairs-with-smallest-sums/', stars: 2, pattern: P1, core: true}
+    - {name: 'Find the Kth Smallest Sum of a Matrix With Sorted Rows', src: LeetCode, url: 'https://leetcode.com/problems/find-the-kth-smallest-sum-of-a-matrix-with-sorted-rows/', stars: 3, pattern: P1, core: true}
+    - {name: 'Tự cài: beam search trên GPT-2 khớp generate(num_beams) của Hugging Face', src: 'Tự cài', url: 'https://huggingface.co/docs/transformers/generation_strategies', stars: 3, pattern: P2, core: true}
+    - {name: 'Tự cài: temperature, top-k, top-p từ logits', src: 'Tự cài', url: 'https://arxiv.org/abs/1904.09751', stars: 2, pattern: P3, core: true}
+  implement:
+    - 'Beam search tự viết trên GPT-2 (`transformers`, chỉ dùng forward lấy logits) với $k \in \{1, 2, 5, 10\}$; so với `model.generate(num_beams=k, do_sample=False)` cùng cấu hình độ dài.'
+    - 'Đo log-xác suất và độ dài của kết quả khi tăng $k$, có và không có length normalization.'
+    - 'Hàm `sample(logits, tau, top_k, top_p)`; kiểm tra bằng thực nghiệm: tần suất lấy mẫu 10⁵ lần khớp phân phối sau lọc.'
+  lang:
+    py: |
+      - Với PyTorch: `log_softmax` rồi cộng điểm tiền tố dạng cột `scores[:, None] + logp`, làm phẳng và `torch.topk` lấy $k$; chỉ số chia nguyên cho $V$ ra giả thuyết cha, lấy dư ra token.
+      - Top-p: `torch.sort` giảm dần, `cumsum`, bỏ token có tổng tích luỹ **trước nó** đã $\ge p$ (luôn giữ token đầu).
+      - Đặt `torch.manual_seed` và `model.eval()`; tắt dropout để so khớp với `generate`.
+  checkpoints:
+    - {id: CP1, text: 'Mô tả beam search và giải thích bằng phản ví dụ vì sao nó không đảm bảo tìm chuỗi xác suất cao nhất (câu 3 đề A3, mức L2).', evidence: 'Ghi chú'}
+    - {id: CP2, text: 'Beam search tự viết cho cùng kết quả với `generate(num_beams=k)` trên 5 prompt.', evidence: 'Notebook'}
+    - {id: CP3, text: 'Giải thích thiên lệch về chuỗi ngắn, length normalization, và so sánh với top-k/top-p bằng kết quả chạy (mức L3).', evidence: 'Notebook + ghi chú'}
+    - {id: CP4, text: 'AC 2 bài LeetCode cốt lõi và viết một câu vì sao k-best ở đó chính xác còn beam search thì không.', evidence: 'Link submission + ghi chú'}
+  tips:
+    - 'Làm phần này cùng lúc với M3 (GPT nhỏ): checklist A3.4 dùng beam search cho chính mô hình đó.'
+    - 'Hugging Face có nhiều tham số mặc định (`length_penalty`, `early_stopping`); in `generation_config` trước khi so khớp.'
+  insights:
+    - 'Viterbi tìm được tối ưu chính xác vì trạng thái gộp lại được; beam search là "Viterbi cắt bớt" khi trạng thái là cả tiền tố. Đây cũng là local beam search của AIMA §4.1.3.'
+    - 'Lỗi hay gặp: so sánh giả thuyết đã kết thúc với giả thuyết đang dở bằng tổng log-prob thô, nên luôn chọn câu ngắn.'
+    - 'Greedy decoding là thuật toán tham lam (môn Thuật toán); beam search nới lỏng nó, sampling bỏ hẳn mục tiêu tìm cực đại.'
+  refs:
+    - {title: 'Jurafsky & Martin — SLP3 §13.4 Decoding in MT: Beam Search', url: 'https://web.stanford.edu/~jurafsky/slp3/13.pdf'}
+    - {title: 'Jurafsky & Martin — SLP3 §7.6 Decoding (greedy, temperature, top-k, top-p)', url: 'https://web.stanford.edu/~jurafsky/slp3/7.pdf'}
+    - {title: 'Holtzman et al. 2019 — The Curious Case of Neural Text Degeneration', url: 'https://arxiv.org/abs/1904.09751'}
+    - {title: 'Wu et al. 2016 — Google''s Neural Machine Translation System (length penalty)', url: 'https://arxiv.org/abs/1609.08144'}
+    - {title: 'Meister, Cotterell, Vieira 2020 — If beam search is the answer, what was the question?', url: 'https://arxiv.org/abs/2010.02650'}

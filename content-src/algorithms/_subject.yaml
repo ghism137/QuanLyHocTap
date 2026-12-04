@@ -39,6 +39,7 @@ tiers:
     rating: '1900 – 2099'
     color: violet
     locked: true
+    note: 'chưa mở — vượt mục tiêu 1900'
     topics:
       - 'Luồng cực đại và cặp ghép hai phía (Dinic, Hopcroft–Karp)'
       - 'Chia căn (sqrt decomposition) và thuật toán Mo'
@@ -54,6 +55,7 @@ tiers:
     rating: '2100 – 2399'
     color: orange
     locked: true
+    note: 'chưa mở — vượt mục tiêu 1900'
     topics:
       - 'Heavy-light decomposition'
       - 'Persistent segment tree'
@@ -67,6 +69,7 @@ tiers:
     rating: '≥ 2400'
     color: red
     locked: true
+    note: 'chưa mở — vượt mục tiêu 1900'
     topics:
       - 'Chuỗi lũy thừa hình thức (formal power series)'
       - 'Matroid intersection'

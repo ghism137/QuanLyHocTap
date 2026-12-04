@@ -1,0 +1,183 @@
+# Roadmap T4 · Thống kê suy diễn (dạng đề cương). Sinh lần đầu từ docs/math-roadmaps.md ngày 2026-12-04; từ nay sửa trực tiếp file này.
+# Mỗi bậc `locked: true` + `topics` là dict: id, title, stars, src, prereq (khác môn: 'T1·la-eigen'), practice (Làm), understand (Hiểu).
+# Khi soạn nội dung chi tiết cho một bậc: bỏ `locked`/`note`/`topics`, thêm `file: <tên>.yaml` và giữ nguyên `id` chủ đề.
+id: 't4'
+code: 'T4'
+title: 'Thống kê suy diễn'
+title_en: 'Statistical inference'
+summary: |
+  Roadmap **mức đích L3**, học theo phụ thuộc, không gắn lịch. Nội dung chi tiết (lý thuyết, bài tập, checkpoint) chưa soạn: mỗi chủ đề dưới đây mới có nguồn, độ khó, tiên quyết, dòng **Làm** (đầu ra kiểm chứng được) và dòng **Hiểu** (câu hỏi tự kiểm).
+
+  Trục: Wasserman, *All of Statistics* (Phần II, từ ch.6) song song với MIT 18.650. 18.650 ghi tiên quyết là xác suất mức 18.440, nên xếp sau T3 là đúng. Think Stats lo phần thực hành bằng Python. Tầng Chiều sâu có bốn hướng: **lý thuyết** (36-705), **phi tham số**, **Bayes** (BDA3, McElreath), **nhân quả** (Hernán–Robins, Shalizi), và **lý thuyết học** (Shalev-Shwartz & Ben-David).
+
+  **Nguồn chính**
+
+  - Wasserman, *All of Statistics*: Trục: 24 chương; lõi suy diễn là ch.6–13
+  - MIT 18.650 (Rigollet, Fall 2016): Trục thứ hai: khoảng 22 buổi có video, slide, bài tập
+  - Downey, *Think Stats* 3e: Thực hành Python: bootstrap, kiểm định hoán vị
+  - Kohavi, Tang, Xu, *Trustworthy Online Controlled Experiments*: Tuỳ chọn cho A/B test
+  - CMU 36-705 (Wasserman): Chiều sâu: lý thuyết, ghi chú cô đọng; khoá đi ch.1–12
+  - Shalizi, *Advanced Data Analysis from an Elementary Point of View*: Chiều sâu: ch.4, 7, 8, 14 phi tham số; ch.19–22 nhân quả
+  - Hernán & Robins, *Causal Inference: What If*: Chiều sâu: phần I ch.1–9
+  - Gelman và cộng sự, *Bayesian Data Analysis* 3e: Chiều sâu: ch.5, 6, 10–11
+  - McElreath, *Statistical Rethinking* 2e: Chiều sâu: bài giảng video và mã nguồn
+  - Shalev-Shwartz & Ben-David, *Understanding Machine Learning*: Chiều sâu: ch.2–6 và 26–28
+  - Bach, *Learning Theory from First Principles*: Chiều sâu: ch.4 ERM
+
+  Loại bài: ước lượng điểm và khoảng; chọn đúng thống kê kiểm định và diễn giải p-value; cập nhật Bayes; thiết kế thử nghiệm; mô hình phân cấp; DAG và định danh nhân quả; cận khái quát hoá.
+
+  Lưu ý: Mức đích của T4 đã được nâng từ L2 lên L3 (`subjects.yaml`, 2026-12-04). Với L3, dòng **Hiểu** của cả tầng chính, không chỉ tầng Chiều sâu, là điều kiện đạt: đạt L3 nghĩa là chặt chẽ, giải thích được vì sao, và trả lời được câu mở rộng. Các chủ đề như `stat-theory`, `learning-theory` đòi chứng minh đầy đủ.
+
+  Nhãn **Tầng A–E** là thứ tự theo phụ thuộc giữa các module Toán (xem `docs/math-roadmaps.md`, mục 4.0): học xong tầng A của mọi module trước khi cần tầng B, v.v. Tầng E (Chiều sâu) mở từng chủ đề khi đủ tiên quyết.
+tiers:
+- key: 'nen-thong-ke'
+  name: 'Nền thống kê'
+  rank: 'Tầng D'
+  rating: '2 chủ đề'
+  color: 'blue'
+  locked: true
+  note: 'đề cương — chưa soạn nội dung'
+  topics:
+  - id: 'stat-models'
+    title: 'Mô hình thống kê, CDF thực nghiệm, hàm thống kê'
+    stars: 2
+    src: 'AoS ch.6–7; 18.650 buổi 1–2'
+    prereq:
+    - 'T3·inequalities-limits'
+    practice: 'Tính kỳ vọng và phương sai của CDF thực nghiệm; mô phỏng hội tụ Glivenko–Cantelli bằng NumPy.'
+    understand: 'Phân biệt tham số, ước lượng (một biến ngẫu nhiên) và giá trị ước lượng (một số). Cho một ví dụ mà nhầm ba thứ này dẫn đến diễn giải sai khoảng tin cậy.'
+  - id: 'bootstrap'
+    title: 'Bootstrap và khoảng tin cậy'
+    stars: 2
+    src: 'AoS ch.8; Think Stats (phần ước lượng và bootstrap)'
+    prereq:
+    - 'stat-models'
+    practice: 'Cài bootstrap percentile cho trung vị và so với công thức; nêu một trường hợp bootstrap thất bại.'
+    understand: 'Bootstrap thay F bằng F̂ₙ: giả định ngầm là gì? Vì sao nó thất bại với max của mẫu Uniform(0, θ)?'
+- key: 'suy-dien'
+  name: 'Suy diễn'
+  rank: 'Tầng D'
+  rating: '3 chủ đề'
+  color: 'blue'
+  locked: true
+  note: 'đề cương — chưa soạn nội dung'
+  topics:
+  - id: 'estimation-mle'
+    title: 'Ước lượng điểm: moment, MLE, thông tin Fisher'
+    stars: 3
+    src: 'AoS ch.9; 18.650 buổi 3–6'
+    prereq:
+    - 'stat-models'
+    practice: 'Suy ra MLE cho Gauss, Bernoulli, Poisson; tính thông tin Fisher; phát biểu tính vững và chuẩn tiệm cận.'
+    understand: 'Vì sao MLE bất biến khi tham số hoá lại còn tính không chệch thì không? Giải thích thông tin Fisher như độ cong của log-likelihood và nối với phương sai tiệm cận.'
+  - id: 'hypothesis-testing'
+    title: 'Kiểm định giả thuyết và p-value'
+    stars: 2
+    src: 'AoS ch.10; 18.650 buổi 7–12'
+    prereq:
+    - 'estimation-mle'
+    practice: 'Làm kiểm định Wald, tỉ số hợp lý, χ²; hiệu chỉnh đa so sánh (Bonferroni, BH); nêu 5 hiểu lầm về p-value.'
+    understand: 'p-value là P(dữ liệu cực đoan như vậy ∣ H₀), không phải P(H₀ ∣ dữ liệu): minh hoạ bằng một xét nghiệm hiếm. Vì sao p-value bị thổi phồng khi xem kết quả nhiều lần?'
+  - id: 'bayesian-inference'
+    title: 'Suy diễn Bayes'
+    stars: 2
+    src: 'AoS ch.11; 18.650 buổi 17–18'
+    prereq:
+    - 'estimation-mle'
+    practice: 'Cập nhật Beta–Binomial bằng tay; phân biệt khoảng tin cậy và khoảng khả tín; liên hệ MAP với điều chuẩn hoá.'
+    understand: 'Prior là một phần của mô hình, không phải "thiên kiến". So khoảng tin cậy và khoảng khả tín trên cùng dữ liệu; khi dữ liệu nhiều, prior ảnh hưởng thế nào?'
+- key: 'ung-dung'
+  name: 'Ứng dụng'
+  rank: 'Tầng D'
+  rating: '2 chủ đề'
+  color: 'blue'
+  locked: true
+  note: 'đề cương — chưa soạn nội dung'
+  topics:
+  - id: 'regression-inference'
+    title: 'Hồi quy tuyến tính và logistic: suy diễn hệ số'
+    stars: 2
+    src: 'AoS ch.13; 18.650 buổi 13–15'
+    prereq:
+    - 'estimation-mle'
+    - 'T1·la-orthogonality'
+    practice: 'Suy ra OLS và phân phối của ước lượng hệ số; kiểm định hệ số; logistic bằng MLE (nối T5).'
+    understand: 'Giả thiết nào của mô hình tuyến tính Gauss cần cho phân phối t của hệ số, giả thiết nào chỉ cần cho tính không chệch? Mô phỏng hậu quả khi phương sai sai số không đồng nhất.'
+  - id: 'causal-ab'
+    title: 'Nhân quả và thử nghiệm A/B'
+    stars: 2
+    src: 'AoS ch.16; Kohavi, Tang, Xu (sách giấy, tuỳ chọn)'
+    prereq:
+    - 'hypothesis-testing'
+    practice: 'Tính cỡ mẫu và power cho một A/B test; giải thích rủi ro khi xem kết quả giữa chừng; phân biệt tương quan và nhân quả bằng ví dụ biến gây nhiễu.'
+    understand: 'Vì sao ngẫu nhiên hoá loại được cả những biến gây nhiễu ta không quan sát? Nêu hai cách một A/B test cho kết quả sai (xem giữa chừng, tương tác giữa các đơn vị).'
+- key: 'chieu-sau'
+  name: 'Chiều sâu'
+  rank: 'Tầng E'
+  rating: '7 chủ đề'
+  color: 'violet'
+  locked: true
+  note: 'đề cương — chưa soạn nội dung'
+  topics:
+  - id: 'decision-theory'
+    title: 'Lý thuyết quyết định thống kê'
+    stars: 3
+    src: 'AoS ch.12'
+    prereq:
+    - 'bayesian-inference'
+    practice: 'Tính rủi ro Bayes và minimax cho một bài hai trạng thái.'
+    understand: 'Ước lượng Bayes cực tiểu rủi ro trung bình theo prior, minimax cực tiểu rủi ro xấu nhất. Khi nào hai thứ trùng nhau (prior bất lợi nhất)?'
+  - id: 'pca-glm'
+    title: 'PCA thống kê và mô hình tuyến tính tổng quát'
+    stars: 2
+    src: '18.650 buổi 19–24'
+    prereq:
+    - 'regression-inference'
+    - 'T1·la-svd'
+    practice: 'Suy ra PCA như bài toán cực đại phương sai; dựng GLM cho Poisson.'
+    understand: 'PCA là cực đại phương sai hay cực tiểu sai số tái dựng? Chứng minh hai cách nhìn tương đương và nối với SVD. Hàm liên kết (link) của GLM làm được gì mà hồi quy tuyến tính không làm được?'
+  - id: 'stat-theory'
+    title: 'Lý thuyết thống kê: thống kê đủ, cận Cramér–Rao, minimax'
+    stars: 4
+    src: 'CMU 36-705 (ghi chú của Wasserman)'
+    prereq:
+    - 'estimation-mle'
+    - 'hypothesis-testing'
+    practice: 'Chứng minh cận Cramér–Rao; chứng minh một ước lượng là UMVUE.'
+    understand: 'Thống kê đủ nén dữ liệu mà không mất thông tin về θ: định nghĩa chính xác và nối với thông tin Fisher. Cận Cramér–Rao chứng minh bằng Cauchy–Schwarz: chỉ ra bước đó.'
+  - id: 'nonparametric-modeling'
+    title: 'Mô hình phi tham số: làm trơn, spline, mô hình cộng, ước lượng mật độ'
+    stars: 3
+    src: 'Shalizi ADAfaEPoV ch.4, ch.7, ch.8, ch.14'
+    prereq:
+    - 'regression-inference'
+    - 'bootstrap'
+    practice: 'Cài kernel regression và chọn băng thông bằng cross-validation; vẽ đường bias–variance theo băng thông bằng mô phỏng; so với hồi quy tuyến tính trên dữ liệu phi tuyến.'
+    understand: 'Băng thông nhỏ hay lớn gây ra gì cho bias và variance? Vì sao tốc độ hội tụ của ước lượng phi tham số chậm hơn n^(−1/2) và xấu đi theo số chiều?'
+  - id: 'bayesian-modeling'
+    title: 'Mô hình Bayes phân cấp và kiểm tra mô hình'
+    stars: 3
+    src: 'BDA3 ch.5, ch.6, ch.10–11; McElreath (video bài giảng)'
+    prereq:
+    - 'bayesian-inference'
+    - 'T3·mcmc-poisson'
+    practice: 'Dựng mô hình phân cấp (ví dụ "tám trường" của BDA3) bằng thư viện hoặc tự viết sampler; làm posterior predictive check; so với ước lượng gộp và không gộp.'
+    understand: 'Mô hình phân cấp "mượn sức" giữa các nhóm: giải thích co rút (shrinkage) về trung bình tổng thể, khi nào nó giúp và khi nào hại. Posterior predictive check nói được gì mà so sánh p-value không nói?'
+  - id: 'causal-potential-outcomes'
+    title: 'Suy diễn nhân quả: kết quả tiềm năng, đồ thị nhân quả, định danh'
+    stars: 3
+    src: 'Hernán–Robins ch.1–9 (phần I); Shalizi ch.19–22'
+    prereq:
+    - 'causal-ab'
+    - 'T3·cond-prob'
+    practice: 'Vẽ một DAG và nhận ra biến gây nhiễu, collider, biến trung gian; ước lượng hiệu ứng trung bình bằng chuẩn hoá và IP weighting trên dữ liệu mô phỏng có đáp án đã biết.'
+    understand: 'Phát biểu ba điều kiện định danh (hoán đổi được, positivity, consistency) và cho một ví dụ vi phạm từng điều kiện. Vì sao điều chỉnh theo collider làm hỏng ước lượng?'
+  - id: 'learning-theory'
+    title: 'Lý thuyết học thống kê: PAC, VC-dimension, Rademacher'
+    stars: 4
+    src: 'Shalev-Shwartz & Ben-David ch.2–6, ch.26–28; Bach ch.4'
+    prereq:
+    - 'estimation-mle'
+    - 'T3·inequalities-limits'
+    practice: 'Chứng minh cận khái quát hoá cho lớp giả thuyết hữu hạn bằng Hoeffding và union bound; tính VC-dimension của nửa không gian trong ℝ²; phát biểu định lý cơ bản của học PAC.'
+    understand: 'Vì sao ERM khái quát hoá khi lớp giả thuyết đủ "nhỏ" (hội tụ đều), và vì sao VC-dimension là đại lượng đúng cho phân loại nhị phân? Phát biểu bias–complexity như một định lý (no free lunch), không phải khẩu hiệu.'

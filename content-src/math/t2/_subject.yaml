@@ -1,0 +1,160 @@
+# Roadmap T2 · Giải tích nhiều biến và matrix calculus (dạng đề cương). Sinh lần đầu từ docs/math-roadmaps.md ngày 2026-12-04; từ nay sửa trực tiếp file này.
+# Mỗi bậc `locked: true` + `topics` là dict: id, title, stars, src, prereq (khác môn: 'T1·la-eigen'), practice (Làm), understand (Hiểu).
+# Khi soạn nội dung chi tiết cho một bậc: bỏ `locked`/`note`/`topics`, thêm `file: <tên>.yaml` và giữ nguyên `id` chủ đề.
+id: 't2'
+code: 'T2'
+title: 'Giải tích nhiều biến và matrix calculus'
+title_en: 'Multivariable calculus & matrix calculus'
+summary: |
+  Roadmap **mức đích L3**, học theo phụ thuộc, không gắn lịch. Nội dung chi tiết (lý thuyết, bài tập, checkpoint) chưa soạn: mỗi chủ đề dưới đây mới có nguồn, độ khó, tiên quyết, dòng **Làm** (đầu ra kiểm chứng được) và dòng **Hiểu** (câu hỏi tự kiểm).
+
+  Đây là module thiếu nguồn nhất ở tầng chính. 18.02SC (thiết kế cho tự học, 4 đơn vị, có bài thi từng đơn vị) lo giải tích nhiều biến; 18.S096 (Edelman & Johnson) lo matrix calculus theo cách "đạo hàm là ánh xạ tuyến tính" nên chứng minh được chứ không chỉ tra bảng. Tầng chính ở mức L3 nghĩa là chứng minh được các đồng nhất đạo hàm ma trận. Tầng Chiều sâu dựng giải tích thực chặt chẽ (số thực, giới hạn, không gian metric, đạo hàm và tích phân nhiều biến) làm nền cho độ đo ở T3 và chứng minh hội tụ ở T5.
+
+  **Nguồn chính**
+
+  - MIT 18.02SC Multivariable Calculus (Fall 2010): Trục: Unit 1–4, tiên quyết 18.01
+  - OpenStax *Calculus Volume 3*: Đọc song song, nhiều bài tập
+  - MIT 18.S096 Matrix Calculus (IAP 2023): Trục matrix calculus: 8 buổi, ghi chú đầy đủ (PDF), bài tập có đáp án
+  - Parr & Howard, arXiv 1802.01528: Tóm tắt ngắn cho deep learning
+  - MML ch.5: Gradient, backprop, Taylor
+  - Baydin và cộng sự, JMLR 2018: Autodiff xuôi/ngược
+  - The Matrix Cookbook: Chỉ để tra, không để học
+  - MIT 18.100A Real Analysis (Fall 2020): Chiều sâu: 25 buổi có video, bài tập, bài thi
+  - Lebl, *Basic Analysis* tập I (ch.1–7) và II (ch.8–10): Chiều sâu: giải tích, không gian metric, hàm ngược/hàm ẩn, tích phân bội, đổi biến
+  - MIT 18.01SC: Ôn giải tích một biến (chủ đề có điều kiện)
+
+  Loại bài: tính gradient/Hessian một hàm cụ thể; suy ra đạo hàm ma trận rồi kiểm bằng sai phân hữu hạn; đổi biến tích phân bằng Jacobi; Lagrange; viết autodiff; chứng minh trong không gian metric.
+
+  Lưu ý: `mv-integration` (đổi biến, Jacobi) là tiên quyết thật của T3 từ `joint-distributions` (B&H ch.7) trở đi.
+
+  Nhãn **Tầng A–E** là thứ tự theo phụ thuộc giữa các module Toán (xem `docs/math-roadmaps.md`, mục 4.0): học xong tầng A của mọi module trước khi cần tầng B, v.v. Tầng E (Chiều sâu) mở từng chủ đề khi đủ tiên quyết.
+tiers:
+- key: 'nhieu-bien'
+  name: 'Giải tích nhiều biến'
+  rank: 'Tầng B'
+  rating: '6 chủ đề'
+  color: 'green'
+  locked: true
+  note: 'đề cương — chưa soạn nội dung'
+  topics:
+  - id: 'calc-review'
+    title: 'Ôn giải tích một biến (có điều kiện)'
+    stars: 1
+    src: '18.01SC hoặc OpenStax Calculus Vol.1'
+    prereq: []
+    practice: 'Chỉ làm nếu bài kiểm tra đầu vào dưới L2; đạt khi tính đúng đạo hàm, tích phân, Taylor của 10 hàm mẫu.'
+    understand: 'Giải thích bằng hình, không bằng quy tắc, vì sao đạo hàm và tích phân là hai phép ngược nhau (định lý cơ bản).'
+  - id: 'mv-vectors-curves'
+    title: 'Vector, đường cong tham số, hình học trong ℝ³'
+    stars: 2
+    src: '18.02SC Unit 1 phần A, C (bỏ phần B, đã có ở T1); OpenStax Vol.3 ch.2–3'
+    prereq:
+    - 'T1·la-geometry'
+    practice: 'Giải đúng bài của 18.02SC Unit 1 và bài thi đơn vị; có đáp án trên OCW.'
+    understand: 'Tích vô hướng và tích có hướng đo những đại lượng hình học nào? Đổi tham số hoá của một đường cong thì độ dài cung có đổi không, vì sao?'
+  - id: 'mv-partial-derivatives'
+    title: 'Đạo hàm riêng, gradient, đạo hàm theo hướng, xấp xỉ tuyến tính'
+    stars: 2
+    src: '18.02SC Unit 2 phần A–B; OpenStax Vol.3 ch.4'
+    prereq:
+    - 'mv-vectors-curves'
+    practice: 'Tính gradient và mặt phẳng tiếp tuyến cho 8 hàm; giải thích vì sao gradient chỉ hướng tăng nhanh nhất.'
+    understand: 'Có đạo hàm theo mọi hướng tại một điểm có đủ để khả vi không? Dựng phản ví dụ (gợi ý: x²y/(x⁴+y²)) và nêu điều kiện đủ.'
+  - id: 'mv-chain-taylor'
+    title: 'Quy tắc dây chuyền nhiều biến, Taylor bậc hai, Hessian'
+    stars: 3
+    src: '18.02SC Unit 2 phần B; MML 5.2, 5.7–5.8'
+    prereq:
+    - 'mv-partial-derivatives'
+    practice: 'Chứng minh quy tắc dây chuyền dạng ma trận Jacobi; khai triển Taylor bậc 2 của log-sum-exp, kiểm bằng sai phân hữu hạn.'
+    understand: 'Hessian cho biết gì về hình dạng cục bộ của hàm? Vì sao Taylor bậc hai là xấp xỉ bậc hai tốt nhất, với sai số cỡ ‖h‖³?'
+  - id: 'mv-optimization'
+    title: 'Cực trị, điểm yên ngựa, nhân tử Lagrange'
+    stars: 3
+    src: '18.02SC Unit 2 phần A, C'
+    prereq:
+    - 'mv-chain-taylor'
+    practice: 'Phân loại điểm tới hạn bằng Hessian; giải bài cực đại entropy có ràng buộc bằng Lagrange (nối T5).'
+    understand: 'Vì sao tại cực trị có ràng buộc thì ∇f song song với ∇g? Giải thích ý nghĩa của λ như "giá bóng", tức độ nhạy của giá trị tối ưu theo ràng buộc.'
+  - id: 'mv-integration'
+    title: 'Tích phân bội và đổi biến bằng định thức Jacobi'
+    stars: 2
+    src: '18.02SC Unit 3 phần A, Unit 4 phần A'
+    prereq:
+    - 'mv-partial-derivatives'
+    practice: 'Tính ∫e^(−x²)dx bằng tọa độ cực; đổi biến (u,v) với Jacobi cho 2 miền. Chuẩn bị cho T3 ch.7–8.'
+    understand: 'Vì sao đổi biến cần |det J| chứ không phải det J hay J? Chứng minh cho phép biến đổi tuyến tính trước, rồi nêu ý tưởng cho phép biến đổi phi tuyến.'
+- key: 'matrix-calculus'
+  name: 'Matrix calculus'
+  rank: 'Tầng C'
+  rating: '3 chủ đề'
+  color: 'cyan'
+  locked: true
+  note: 'đề cương — chưa soạn nội dung'
+  topics:
+  - id: 'derivative-linear-operator'
+    title: 'Đạo hàm là ánh xạ tuyến tính, ma trận Jacobi'
+    stars: 3
+    src: '18.S096 buổi 1–2 (ghi chú ch.1–3)'
+    prereq:
+    - 'mv-chain-taylor'
+    - 'T1·la-linear-maps'
+    practice: 'Tính f′(A)[dA] cho f(A) = A³, A⁻¹, ‖A‖²_F; chuyển sang ma trận Jacobi bằng vec và Kronecker; kiểm bằng sai phân hữu hạn.'
+    understand: 'Định nghĩa "khả vi" bằng ánh xạ tuyến tính xấp xỉ khác gì gradient và Jacobi theo toạ độ? Vì sao định nghĩa trừu tượng dùng được cho hàm của ma trận?'
+  - id: 'matrix-calculus'
+    title: 'Gradient theo vector và ma trận; đạo hàm của det, vết, nghịch đảo'
+    stars: 3
+    src: '18.S096 buổi 3–5; MML 5.3–5.5; Parr & Howard; tra Matrix Cookbook'
+    prereq:
+    - 'derivative-linear-operator'
+    practice: 'Suy ra gradient của hàm mất mát hồi quy tuyến tính và logistic ở dạng ma trận, của log det X và tr(AXB); mỗi cái kèm kiểm sai phân.'
+    understand: 'Vì sao ∇ₓ(xᵀAx) = (A + Aᵀ)x chứ không phải 2Ax? Điều gì đổi khi A đối xứng? Dùng cùng ý tưởng để suy ra ∇ log det X.'
+  - id: 'autodiff-backprop'
+    title: 'Vi phân tự động chế độ xuôi và ngược, backprop'
+    stars: 3
+    src: '18.S096 buổi 2, 5, 8 (đồ thị tính toán); Baydin và cộng sự; MML 5.6'
+    prereq:
+    - 'matrix-calculus'
+    practice: 'Cài autodiff ngược cho +, ×, exp, log và kiểm bằng sai phân; giải thích vì sao chế độ ngược rẻ khi nhiều đầu vào, một đầu ra.'
+    understand: 'Vì sao chế độ ngược tính gradient của hàm vô hướng với chi phí cùng bậc với tính hàm, bất kể số tham số? Cái giá phải trả về bộ nhớ là gì? Liên hệ với phép chuyển vị.'
+- key: 'chieu-sau'
+  name: 'Chiều sâu'
+  rank: 'Tầng E'
+  rating: '4 chủ đề'
+  color: 'violet'
+  locked: true
+  note: 'đề cương — chưa soạn nội dung'
+  topics:
+  - id: 'vector-calculus'
+    title: 'Trường vector, tích phân đường và mặt, Green–Stokes–Gauss'
+    stars: 1
+    src: '18.02SC Unit 3 phần B–C, Unit 4 phần B–C'
+    prereq:
+    - 'mv-integration'
+    practice: 'Phát biểu 3 định lý kèm 1 ví dụ mỗi định lý.'
+    understand: 'Green, Stokes, Gauss là các trường hợp của một ý: tích phân của đạo hàm trên miền = tích phân trên biên. Phát biểu ý đó và kiểm một ví dụ cụ thể cho từng định lý.'
+  - id: 'analysis-rigor'
+    title: 'Giải tích chặt chẽ: số thực, dãy, liên tục, khả vi, tích phân Riemann'
+    stars: 4
+    src: 'MIT 18.100A buổi 1–25; Lebl tập I ch.1–6; nền: T0·calc-proofs'
+    prereq:
+    - 'T0·calc-proofs'
+    practice: 'Chứng minh giá trị trung gian và Bolzano–Weierstrass từ tiên đề cận trên đúng; chứng minh định lý cơ bản của giải tích cho hàm liên tục.'
+    understand: 'Vì sao tính đầy đủ của ℝ là điều ℚ thiếu? Dựng một dãy hữu tỉ Cauchy không hội tụ trong ℚ, rồi chỉ ra bước nào của Bolzano–Weierstrass dùng tiên đề cận trên đúng.'
+  - id: 'metric-spaces'
+    title: 'Không gian metric: mở, đóng, đầy đủ, compact, điểm bất động co'
+    stars: 4
+    src: 'Lebl tập I ch.7 (§7.1–7.6)'
+    prereq:
+    - 'analysis-rigor'
+    practice: 'Chứng minh compact ⟺ mọi dãy có dãy con hội tụ (trong không gian metric); chứng minh định lý điểm bất động co (Banach).'
+    understand: 'Vì sao "đóng và bị chặn" không đủ để compact trong không gian vô hạn chiều? Chỉ ra quả cầu đơn vị đóng của ℓ² không compact.'
+  - id: 'multivariable-analysis'
+    title: 'Giải tích nhiều biến chặt chẽ: đạo hàm, hàm ngược và hàm ẩn, đổi biến'
+    stars: 4
+    src: 'Lebl tập II ch.8 (§8.3–8.5), ch.10 (§10.7 đổi biến)'
+    prereq:
+    - 'metric-spaces'
+    - 'derivative-linear-operator'
+    practice: 'Chứng minh khả vi (theo nghĩa ánh xạ tuyến tính xấp xỉ) ⟹ đạo hàm riêng tồn tại và là ma trận Jacobi; phác thảo chứng minh định lý hàm ngược bằng ánh xạ co.'
+    understand: 'Định lý hàm ngược/hàm ẩn cho biết khi nào giải được cục bộ một hệ phương trình phi tuyến. Vì sao điều kiện đó là "tuyến tính hoá" của câu hỏi về khả nghịch?'

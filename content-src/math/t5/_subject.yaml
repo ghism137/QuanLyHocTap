@@ -1,0 +1,139 @@
+# Roadmap T5 · Tối ưu (dạng đề cương). Sinh lần đầu từ docs/math-roadmaps.md ngày 2026-12-04; từ nay sửa trực tiếp file này.
+# Mỗi bậc `locked: true` + `topics` là dict: id, title, stars, src, prereq (khác môn: 'T1·la-eigen'), practice (Làm), understand (Hiểu).
+# Khi soạn nội dung chi tiết cho một bậc: bỏ `locked`/`note`/`topics`, thêm `file: <tên>.yaml` và giữ nguyên `id` chủ đề.
+id: 't5'
+code: 'T5'
+title: 'Tối ưu'
+title_en: 'Optimization'
+summary: |
+  Roadmap **mức đích L3**, học theo phụ thuộc, không gắn lịch. Nội dung chi tiết (lý thuyết, bài tập, checkpoint) chưa soạn: mỗi chủ đề dưới đây mới có nguồn, độ khó, tiên quyết, dòng **Làm** (đầu ra kiểm chứng được) và dòng **Hiểu** (câu hỏi tự kiểm).
+
+  Trục: Boyd & Vandenberghe (miễn phí) cùng slide và CVXPY của Stanford EE364a. Phần thuật toán cho ML dùng MML ch.7, MIT 18.065 buổi 20–25 và Bottou–Curtis–Nocedal. Tầng Chiều sâu chứng minh hội tụ chặt với Bubeck, Bach ch.5 và Shalev-Shwartz & Ben-David ch.14.
+
+  **Nguồn chính**
+
+  - Boyd & Vandenberghe, *Convex Optimization*: Trục: 11 chương
+  - Stanford EE364a (slide, CVXPY tutorial): Slide toàn khoá (`bv_cvxslides.pdf`)
+  - `cvxbook_additional_exercises`: Bài tập bổ sung, **không đáp án**
+  - CVXPY: Cài đặt bằng Python (khối luyện tay)
+  - MML ch.7; MIT 18.065 buổi 20–25: Gradient descent, SGD, tối ưu cho ML
+  - Bottou, Curtis, Nocedal, SIAM Review 2018: Lý thuyết SGD
+  - CMU 10-725 (Tibshirani): Hướng ML, ghi chú tham khảo
+  - Bubeck, arXiv 1405.4980: Chiều sâu: chứng minh hội tụ
+  - Bach, *Learning Theory from First Principles* ch.5; Shalev-Shwartz & Ben-David ch.14: Chiều sâu: tối ưu cho ML, SGD
+
+  Loại bài: nhận dạng lồi; đưa về dạng chuẩn (LP/QP/SOCP); dựng đối ngẫu và KKT; chọn thuật toán và bước; chứng minh tốc độ hội tụ.
+
+  Lưu ý: Mức đích của T5 đã được nâng từ L2 lên L3 (`subjects.yaml`, 2026-12-04), nên dòng **Hiểu** của cả tầng chính là điều kiện đạt, và `convergence-proofs` đòi chứng minh đầy đủ. Vì Boyd không có đáp án cho bài bổ sung, checkpoint của T5 dựa nhiều vào việc cài bằng CVXPY/NumPy và so kết quả, thay vì so với đáp án in sẵn.
+
+  Nhãn **Tầng A–E** là thứ tự theo phụ thuộc giữa các module Toán (xem `docs/math-roadmaps.md`, mục 4.0): học xong tầng A của mọi module trước khi cần tầng B, v.v. Tầng E (Chiều sâu) mở từng chủ đề khi đủ tiên quyết.
+tiers:
+- key: 'loi'
+  name: 'Lồi'
+  rank: 'Tầng D'
+  rating: '4 chủ đề'
+  color: 'blue'
+  locked: true
+  note: 'đề cương — chưa soạn nội dung'
+  topics:
+  - id: 'convex-sets'
+    title: 'Tập lồi'
+    stars: 2
+    src: 'CVX ch.2 (+ slide EE364a phần đầu)'
+    prereq:
+    - 'T1·la-subspaces'
+    practice: 'Chứng minh giao của các tập lồi là lồi; nhận diện 5 tập lồi (nửa không gian, đa diện, bóng chuẩn, nón, nón nửa xác định dương).'
+    understand: 'Hai tập lồi rời nhau luôn tách được (không nhất thiết chặt) bằng một siêu phẳng: vì sao, và phản ví dụ khi bỏ tính lồi? Điều này sẽ quay lại ở đối ngẫu.'
+  - id: 'convex-functions'
+    title: 'Hàm lồi'
+    stars: 3
+    src: 'CVX ch.3'
+    prereq:
+    - 'convex-sets'
+    - 'T2·mv-chain-taylor'
+    practice: 'Chứng minh điều kiện bậc nhất và bậc hai (Hessian nửa xác định dương); kiểm tính lồi của log-sum-exp, chuẩn, mất mát logistic.'
+    understand: 'Chứng minh mọi cực tiểu địa phương của hàm lồi là cực tiểu toàn cục. Điều này sụp đổ ở đâu khi hàm không lồi, ví dụ mạng nơ-ron?'
+  - id: 'convex-problems'
+    title: 'Bài toán tối ưu lồi: LP, QP, SOCP, SDP'
+    stars: 2
+    src: 'CVX ch.4; CVXPY tutorial'
+    prereq:
+    - 'convex-functions'
+    practice: 'Đưa 3 bài về dạng LP/QP/SOCP; cài lasso và SVM bằng CVXPY ở khối luyện tay.'
+    understand: 'Vì sao ranh giới "dễ giải" nằm ở tính lồi chứ không ở tính tuyến tính? Sắp LP, QP, SOCP, SDP theo quan hệ bao hàm.'
+  - id: 'duality-kkt'
+    title: 'Đối ngẫu Lagrange và điều kiện KKT'
+    stars: 3
+    src: 'CVX ch.5'
+    prereq:
+    - 'convex-problems'
+    - 'T2·mv-optimization'
+    practice: 'Suy ra đối ngẫu của một LP; kiểm KKT cho một bài QP; giải thích đối ngẫu mạnh và điều kiện Slater.'
+    understand: 'Chứng minh đối ngẫu yếu. Đối ngẫu mạnh cần điều kiện gì và vì sao? Giải thích λ* như độ nhạy của giá trị tối ưu theo ràng buộc (nối `T2·mv-optimization`).'
+- key: 'thuat-toan'
+  name: 'Thuật toán'
+  rank: 'Tầng D'
+  rating: '2 chủ đề'
+  color: 'blue'
+  locked: true
+  note: 'đề cương — chưa soạn nội dung'
+  topics:
+  - id: 'gradient-methods'
+    title: 'Gradient descent và Newton'
+    stars: 3
+    src: 'CVX ch.9 (9.1–9.5); MML 7.1'
+    prereq:
+    - 'convex-functions'
+    practice: 'Giải thích tốc độ hội tụ của GD cho hàm L-trơn và lồi mạnh; so GD với Newton trên hồi quy logistic.'
+    understand: 'Vì sao bước 1/L là hợp lý với hàm L-trơn (cận trên bậc hai)? Vì sao số điều kiện κ = L/μ quyết định tốc độ của GD trên hàm lồi mạnh?'
+  - id: 'sgd-ml-optimization'
+    title: 'SGD, momentum, Adam và tối ưu cho ML'
+    stars: 2
+    src: 'Bottou–Curtis–Nocedal; 18.065 buổi 21–25; MML 7.1'
+    prereq:
+    - 'gradient-methods'
+    practice: 'Cài SGD, momentum, Adam bằng NumPy và so đường hội tụ trên hồi quy logistic; giải thích vai trò batch size và lịch learning rate.'
+    understand: 'Gradient ngẫu nhiên không chệch: vì sao nhiễu này vừa là cái giá vừa có thể có lợi? Vì sao learning rate phải giảm dần để SGD hội tụ nhưng GD thì không cần?'
+- key: 'chieu-sau'
+  name: 'Chiều sâu'
+  rank: 'Tầng E'
+  rating: '4 chủ đề'
+  color: 'violet'
+  locked: true
+  note: 'đề cương — chưa soạn nội dung'
+  topics:
+  - id: 'constrained-interior-point'
+    title: 'Tối ưu có ràng buộc và phương pháp điểm trong'
+    stars: 3
+    src: 'CVX ch.10–11'
+    prereq:
+    - 'duality-kkt'
+    - 'gradient-methods'
+    practice: 'Cài phương pháp rào (barrier) cho một LP nhỏ.'
+    understand: 'Phương pháp rào biến ràng buộc bất đẳng thức thành số hạng log: vì sao đường trung tâm hội tụ về nghiệm, và khoảng cách đối ngẫu liên hệ với tham số t thế nào?'
+  - id: 'convex-applications'
+    title: 'Ứng dụng: xấp xỉ, ước lượng thống kê, hình học'
+    stars: 2
+    src: 'CVX ch.6–8'
+    prereq:
+    - 'convex-problems'
+    - 'T4·estimation-mle'
+    practice: 'Dựng MLE và hồi quy ổn định thành bài toán lồi.'
+    understand: 'Chứng minh log-likelihood của họ mũ lõm theo tham số tự nhiên. Điều này giải thích vì sao hồi quy logistic "dễ" về mặt tối ưu.'
+  - id: 'nonconvex-landscape'
+    title: 'Cảnh quan phi lồi: điểm yên ngựa'
+    stars: 2
+    src: '18.065 buổi 18–19'
+    prereq:
+    - 'gradient-methods'
+    - 'T1·la-symmetric-pd'
+    practice: 'Phân loại điểm yên ngựa bằng Hessian cho 2 hàm phi lồi.'
+    understand: 'Điểm yên ngựa và cực tiểu địa phương khác nhau thế nào về Hessian? Nêu một hàm hai biến có điểm yên ngựa và mô tả GD xuất phát gần nó đi thế nào.'
+  - id: 'convergence-proofs'
+    title: 'Chứng minh hội tụ của các phương pháp bậc nhất'
+    stars: 4
+    src: 'Bubeck ch.3–4; Bach ch.5; Shalev-Shwartz & Ben-David ch.14'
+    prereq:
+    - 'gradient-methods'
+    practice: 'Chứng minh O(1/t) cho GD lồi trơn và O(1/√t) cho subgradient; chứng minh cận cho SGD với gradient ngẫu nhiên có phương sai bị chặn.'
+    understand: 'Chứng minh O(1/t) bằng một hàm Lyapunov. Một cận dưới (không thuật toán bậc nhất nào nhanh hơn trên cả lớp) cho biết gì về tính tối ưu của gia tốc Nesterov?'

@@ -1,0 +1,188 @@
+# Roadmap T0 · Tư duy chứng minh (dạng đề cương). Sinh lần đầu từ docs/math-roadmaps.md ngày 2026-12-04; từ nay sửa trực tiếp file này.
+# Mỗi bậc `locked: true` + `topics` là dict: id, title, stars, src, prereq (khác môn: 'T1·la-eigen'), practice (Làm), understand (Hiểu).
+# Khi soạn nội dung chi tiết cho một bậc: bỏ `locked`/`note`/`topics`, thêm `file: <tên>.yaml` và giữ nguyên `id` chủ đề.
+id: 't0'
+code: 'T0'
+title: 'Tư duy chứng minh'
+title_en: 'Proof-based thinking'
+summary: |
+  Roadmap **mức đích L3**, học theo phụ thuộc, không gắn lịch. Nội dung chi tiết (lý thuyết, bài tập, checkpoint) chưa soạn: mỗi chủ đề dưới đây mới có nguồn, độ khó, tiên quyết, dòng **Làm** (đầu ra kiểm chứng được) và dòng **Hiểu** (câu hỏi tự kiểm).
+
+  Book of Proof (miễn phí, đáp án bài lẻ) làm trục; Velleman đọc song song khi cần thủ tục có cấu trúc cho logic lượng từ; MIT 6.1200J cho phần chứng minh trong CS. Đã bỏ khỏi T0: số học (MCS buổi 8–10) và đếm (BoP ch.3, MCS buổi 15–17) vì đã có ở Thuật toán; xác suất (MCS buổi 18–24) sang T3. Tầng Chiều sâu biến "viết được chứng minh" thành "dùng chứng minh để hiểu cấu trúc": đệ quy và tiệm cận, đồ thị, giới hạn, hàm sinh.
+
+  **Nguồn chính**
+
+  - Hammack, *Book of Proof* 3.3: Trục: 14 chương, đáp án bài lẻ ở cuối sách
+  - MIT 6.1200J (Spring 2024) + sách MCS của Lehman–Leighton–Meyer: Bất biến, quy nạp mạnh, đồ thị, truy hồi. 24 buổi, 6 đơn vị
+  - Velleman, *How to Prove It* 3e (2019): Song song: logic và cấu trúc chứng minh
+  - Sundstrom, *Mathematical Reasoning*: Bài tập thêm nếu cần
+  - Wilf, *generatingfunctionology*: Chiều sâu: hàm sinh
+
+  Kỹ thuật chứng minh: trực tiếp, xét trường hợp, phản đảo, phản chứng, quy nạp (thường, mạnh, thứ tự tốt), tồn tại–duy nhất, song ánh, đường chéo, bất biến, phản ví dụ.
+
+  Lưu ý: Chủ đề thứ 7 là `induction`, khớp với tham chiếu "T0.7" đã có trong `content-src/algorithms/tier0.yaml` (chủ đề `recursion`).
+
+  Nhãn **Tầng A–E** là thứ tự theo phụ thuộc giữa các module Toán (xem `docs/math-roadmaps.md`, mục 4.0): học xong tầng A của mọi module trước khi cần tầng B, v.v. Tầng E (Chiều sâu) mở từng chủ đề khi đủ tiên quyết.
+tiers:
+- key: 'nen-tang'
+  name: 'Nền tảng'
+  rank: 'Tầng A'
+  rating: '2 chủ đề'
+  color: 'gray'
+  locked: true
+  note: 'đề cương — chưa soạn nội dung'
+  topics:
+  - id: 'logic'
+    title: 'Logic mệnh đề và lượng từ'
+    stars: 1
+    src: 'BoP ch.2 (tr.46–76); đọc song song Velleman ch.1–2'
+    prereq: []
+    practice: 'Lập bảng chân trị; viết đúng phủ định của 8 mệnh đề có ∀/∃, đối chiếu đáp án bài lẻ.'
+    understand: 'Vì sao ∀x∃y P khác ∃y∀x P? Cho một P mà một vế đúng, vế kia sai. Vì sao "mọi phần tử của ∅ đều thoả P" luôn đúng?'
+  - id: 'sets'
+    title: 'Tập hợp'
+    stars: 2
+    src: 'BoP ch.1 (tr.15–45)'
+    prereq:
+    - 'logic'
+    practice: 'Giải đúng bài lẻ ch.1 (tích Descartes, tập con, tập lũy thừa), đối chiếu đáp án.'
+    understand: 'Điều gì hỏng nếu cho phép "tập của mọi tập" (nghịch lý Russell)? Giải thích vì sao tập con phải được định nghĩa bằng một điều kiện trên tập đã có.'
+- key: 'phuong-phap'
+  name: 'Phương pháp chứng minh'
+  rank: 'Tầng A'
+  rating: '5 chủ đề'
+  color: 'gray'
+  locked: true
+  note: 'đề cương — chưa soạn nội dung'
+  topics:
+  - id: 'direct-proof'
+    title: 'Chứng minh trực tiếp và xét trường hợp'
+    stars: 2
+    src: 'BoP ch.4 (tr.125–139)'
+    prereq:
+    - 'logic'
+    - 'sets'
+    practice: 'Viết 6 chứng minh về chẵn lẻ, chia hết, bất đẳng thức, không nhìn sách.'
+    understand: 'Khi nào "không mất tính tổng quát" là hợp lệ? Lấy một chứng minh dùng nó và chỉ ra tính đối xứng nào cho phép.'
+  - id: 'contra-proof'
+    title: 'Phản đảo và phản chứng'
+    stars: 3
+    src: 'BoP ch.5–6 (tr.140–158); MCS buổi 2 (§1.8–1.9)'
+    prereq:
+    - 'direct-proof'
+    practice: 'Tự chứng minh √2 vô tỉ và có vô hạn số nguyên tố; nêu khi nào phản đảo gọn hơn phản chứng.'
+    understand: 'Phản đảo và phản chứng khác nhau thế nào về cấu trúc logic? Chứng minh một mệnh đề bằng cả hai cách và nói cách nào ít bước hơn, vì sao.'
+  - id: 'iff-sets'
+    title: 'Mệnh đề hai chiều, tồn tại–duy nhất, chứng minh về tập hợp'
+    stars: 2
+    src: 'BoP ch.7–8 (tr.159–183)'
+    prereq:
+    - 'contra-proof'
+    - 'sets'
+    practice: 'Chứng minh A⊆B ⟺ A∩B=A; chứng minh tồn tại và duy nhất nghiệm cho 2 phương trình.'
+    understand: 'Vì sao tồn tại và duy nhất phải chứng minh độc lập? Cho một ví dụ có tồn tại mà không duy nhất, và một ví dụ duy nhất mà không tồn tại.'
+  - id: 'disproof'
+    title: 'Bác bỏ và phản ví dụ'
+    stars: 2
+    src: 'BoP ch.9 (tr.184–191)'
+    prereq:
+    - 'direct-proof'
+    practice: '5 mệnh đề sai kèm phản ví dụ nhỏ nhất; nêu dạng phủ định của từng mệnh đề.'
+    understand: 'Một phản ví dụ chứng minh được gì, và việc đúng với nhiều trường hợp đầu chứng minh được gì? Thử n²+n+41 với n = 0, 1, 2, …'
+  - id: 'induction'
+    title: 'Quy nạp, quy nạp mạnh, thứ tự tốt'
+    stars: 3
+    src: 'BoP ch.10 (tr.192–212); MCS buổi 2–3 (§5.1–5.3)'
+    prereq:
+    - 'direct-proof'
+    practice: 'Chứng minh 6 mệnh đề bằng quy nạp (có 1 quy nạp mạnh); tìm lỗi trong 1 chứng minh quy nạp sai; chứng minh tính đúng của một vòng lặp đơn giản.'
+    understand: 'Quy nạp đúng nhờ tính chất nào của ℕ (thứ tự tốt)? Trong "chứng minh" mọi con ngựa cùng màu, bước nào hỏng và với n nào?'
+- key: 'cau-truc'
+  name: 'Cấu trúc'
+  rank: 'Tầng B'
+  rating: '3 chủ đề'
+  color: 'green'
+  locked: true
+  note: 'đề cương — chưa soạn nội dung'
+  topics:
+  - id: 'relations'
+    title: 'Quan hệ tương đương và thứ tự'
+    stars: 2
+    src: 'BoP ch.11 (tr.213–234)'
+    prereq:
+    - 'sets'
+    practice: 'Chứng minh một quan hệ là tương đương; mô tả các lớp tương đương của đồng dư mod n.'
+    understand: 'Chứng minh hai chiều: quan hệ tương đương ⟷ phân hoạch. Vì sao định nghĩa phép toán trên các lớp tương đương phải kiểm tra tính xác định (well-defined)?'
+  - id: 'functions'
+    title: 'Hàm, đơn ánh, toàn ánh, song ánh'
+    stars: 2
+    src: 'BoP ch.12 (tr.235–255)'
+    prereq:
+    - 'relations'
+    practice: 'Chứng minh một hàm là song ánh và tìm hàm ngược; dùng song ánh chứng minh một đẳng thức đếm.'
+    understand: 'Chứng minh: f đơn ánh ⟺ có g với g∘f = id (miền khác rỗng), và f toàn ánh ⟺ có g với f∘g = id. Chiều nào buộc phải chọn một phần tử từ mỗi tạo ảnh ngược, và vì sao đó là vấn đề với tập vô hạn?'
+  - id: 'cardinality'
+    title: 'Lực lượng tập hợp, đường chéo Cantor'
+    stars: 3
+    src: 'BoP ch.14 (tr.281–303)'
+    prereq:
+    - 'functions'
+    practice: 'Viết lại đường chéo Cantor; chứng minh ℚ đếm được và P(ℕ) không đếm được.'
+    understand: 'Chứng minh |A| < |P(A)| cho mọi tập A mà không giả sử A đếm được. Hệ quả gì về số "cỡ vô hạn"?'
+- key: 'chung-minh-cs'
+  name: 'Chứng minh trong CS'
+  rank: 'Tầng B'
+  rating: '1 chủ đề'
+  color: 'green'
+  locked: true
+  note: 'đề cương — chưa soạn nội dung'
+  topics:
+  - id: 'invariants'
+    title: 'Bất biến và máy trạng thái'
+    stars: 3
+    src: 'MCS buổi 4 (chương State Machines bản cập nhật); nền: BoP ch.10'
+    prereq:
+    - 'induction'
+    practice: 'Chứng minh bất biến cho 3 bài (Euclid, một trò chơi chuyển trạng thái, vòng lặp tìm max); viết bất biến cho một thuật toán ở Thuật toán (ví dụ hai con trỏ).'
+    understand: 'Bất biến khác "điều kiện đúng ở mỗi bước" ở chỗ nào? Vì sao bất biến + điều kiện dừng ⟹ đúng đắn, và điều kiện khởi tạo đóng vai trò gì?'
+- key: 'chieu-sau'
+  name: 'Chiều sâu'
+  rank: 'Tầng E'
+  rating: '4 chủ đề'
+  color: 'violet'
+  locked: true
+  note: 'đề cương — chưa soạn nội dung'
+  topics:
+  - id: 'asymptotics-recurrences'
+    title: 'Tổng, tiệm cận và truy hồi'
+    stars: 3
+    src: 'MCS buổi 5–7 (§14.1–14.7, §22.1–22.5 bỏ §22.4)'
+    prereq:
+    - 'induction'
+    practice: 'Giải 3 truy hồi (merge sort, Karatsuba, Fibonacci) và chứng minh cận bằng quy nạp. Trùng một phần với `complexity` ở Thuật toán.'
+    understand: 'Vì sao giả thuyết quy nạp thường phải mạnh hơn mục tiêu? Thử chứng minh T(n) ≤ cn cho T(n) = 2T(⌊n/2⌋) + 1 và xem nó hỏng ở đâu, rồi sửa.'
+  - id: 'graph-proofs'
+    title: 'Chứng minh về đồ thị: tô màu, ghép cặp, cây, DAG'
+    stars: 3
+    src: 'MCS buổi 11–14 (§12.1–12.3, 12.5–12.9, 12.11; §10.1–10.2, 10.5)'
+    prereq:
+    - 'induction'
+    practice: 'Chứng minh cây n đỉnh có n−1 cạnh bằng 2 cách; chứng minh điều kiện Hall. Trùng một phần với `graph-basic` ở Thuật toán.'
+    understand: 'Chứng minh quy nạp "bỏ một lá" cần bổ đề gì (cây luôn có lá)? Chứng minh bổ đề đó, và nói điều gì sai nếu đồ thị có chu trình.'
+  - id: 'calc-proofs'
+    title: 'Chứng minh giải tích ε–δ'
+    stars: 3
+    src: 'BoP ch.13 (tr.256–280)'
+    prereq:
+    - 'direct-proof'
+    - 'contra-proof'
+    practice: 'Chứng minh một giới hạn bằng định nghĩa ε–δ. Cầu nối sang T2 `analysis-rigor`.'
+    understand: 'Viết đúng phủ định của "f liên tục" bằng ∃/∀, rồi dùng nó chứng minh 1/x không liên tục đều trên (0, 1) dù liên tục tại mọi điểm.'
+  - id: 'generating-functions'
+    title: 'Hàm sinh'
+    stars: 3
+    src: 'Wilf ch.1 (§1.1–1.6), ch.2 (§2.1–2.3: chuỗi hình thức, hàm sinh thường và hàm sinh mũ)'
+    prereq:
+    - 'induction'
+    practice: 'Giải truy hồi Fibonacci và bài đếm cách đổi tiền bằng hàm sinh; chứng minh một đồng nhất tổ hợp bằng cách so sánh hệ số.'
+    understand: 'Hàm sinh là chuỗi hình thức chứ không phải hàm: khi nào không cần quan tâm hội tụ, khi nào phải? Suy ra công thức đóng của Fibonacci và chỉ ra bước nào dùng phân thức từng phần.'

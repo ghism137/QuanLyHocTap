@@ -1,13 +1,13 @@
-# 19 môn của lộ trình. status: ready (có nội dung chi tiết) | planned (chưa soạn)
+# 19 môn của lộ trình. status: ready (có nội dung chi tiết) | planned (chưa soạn; nếu có `source` thì đã có roadmap dạng đề cương)
 # target: mức L0–L3 cần đạt (lấy mức cao hơn giữa AI Eng và Data Eng)
 - {id: algo, code: 'A1+A2', name: 'Thuật toán & CP', group: 'Thuật toán', status: ready, target: 3, source: algorithms}
-- {id: t0, code: T0, name: 'Tư duy chứng minh', group: Toán, status: planned, target: 3}
-- {id: t1, code: T1, name: 'Đại số tuyến tính', group: Toán, status: planned, target: 3}
-- {id: t2, code: T2, name: 'Giải tích nhiều biến & matrix calculus', group: Toán, status: planned, target: 3}
-- {id: t3, code: T3, name: 'Xác suất', group: Toán, status: planned, target: 3}
-- {id: t4, code: T4, name: 'Thống kê suy diễn', group: Toán, status: planned, target: 2}
-- {id: t5, code: T5, name: 'Tối ưu', group: Toán, status: planned, target: 2}
-- {id: a3, code: A3, name: 'Thuật toán cho AI', group: 'Thuật toán', status: planned, target: 2}
+- {id: t0, code: T0, name: 'Tư duy chứng minh', group: Toán, status: planned, target: 3, source: math/t0}
+- {id: t1, code: T1, name: 'Đại số tuyến tính', group: Toán, status: planned, target: 3, source: math/t1}
+- {id: t2, code: T2, name: 'Giải tích nhiều biến & matrix calculus', group: Toán, status: planned, target: 3, source: math/t2}
+- {id: t3, code: T3, name: 'Xác suất', group: Toán, status: planned, target: 3, source: math/t3}
+- {id: t4, code: T4, name: 'Thống kê suy diễn', group: Toán, status: planned, target: 3, source: math/t4}
+- {id: t5, code: T5, name: 'Tối ưu', group: Toán, status: planned, target: 3, source: math/t5}
+- {id: a3, code: A3, name: 'Thuật toán cho AI', group: 'Thuật toán', status: ready, target: 2, source: ai-algorithms}
 - {id: p1, code: P1, name: 'Python chuyên sâu', group: 'Lập trình', status: planned, target: 3}
 - {id: p2, code: P2, name: 'Kỹ nghệ phần mềm', group: 'Lập trình', status: planned, target: 3}
 - {id: p3, code: P3, name: 'Hệ điều hành & mạng', group: 'Lập trình', status: planned, target: 2}

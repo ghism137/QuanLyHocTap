@@ -1,0 +1,86 @@
+# Metadata cho môn A3 — Thuật toán cho AI.
+# Phạm vi bám bộ đề kiểm tra A3 (6 câu) và checklist A3.1–A3.5. Mục tiêu L2; tầng Chiều sâu là phần mở rộng, dạng đề cương.
+# Cài đặt bằng Python (quyết định trong tài liệu thiết kế: C++ cho A2, Python cho A3).
+id: a3
+code: A3
+title: Thuật toán cho AI
+title_en: Algorithms for AI
+summary: |
+  Các thuật toán tìm kiếm, ra quyết định và suy luận nằm bên dưới hệ thống AI: **A\***, **minimax/alpha–beta**, **bandit và MCTS**, **HMM và Viterbi**, **giải mã mô hình ngôn ngữ** (beam search, sampling), **k-means**, **tìm láng giềng gần** (kd-tree, LSH, HNSW).
+
+  Giáo trình chính: Russell & Norvig, *AIMA* (bản 4) ch.3, ch.5, §19.7. Bổ trợ: Jurafsky & Martin, *SLP3* (phụ lục A về HMM, §7.6 và §13.4 về giải mã), Lattimore & Szepesvári, *Bandit Algorithms* ch.7, MMDS ch.3, bài báo HNSW.
+
+  Mỗi chủ đề có ba loại đầu ra: **chứng minh** (câu tương ứng trong đề A3), **cài đặt tay bằng Python** có kiểm tra với cách vét cạn, và **thí nghiệm đo** (số nút mở rộng, regret, recall). Bài tập lấy từ LeetCode, Rosalind (HMM, k-means), Codingame (bot); bài "Tự cài" không có judge, tự tick khi đạt tiêu chí ghi trong tên bài.
+
+  Nhiều chủ đề là bản tổng quát của thứ đã học ở môn Thuật toán: A\* là Dijkstra có heuristic, minimax là DP thắng/thua có điểm số, Viterbi là đường đi dài nhất trên DAG trellis.
+languages: [py]
+stars_note: 'Độ khó ước lượng theo thang ★ 1–5 của A3 (★★ ≈ LeetCode Medium, ★★★ ≈ Hard). Bài Rosalind và bài tự cài xếp theo khối lượng; link LeetCode chưa kiểm tự động được (LeetCode chặn bot).'
+tiers:
+  - key: a3-search
+    name: Tìm kiếm và trò chơi
+    rank: Tầng A
+    rating: 'AIMA ch.3, ch.5'
+    color: green
+    file: tier-search.yaml
+  - key: a3-sequence
+    name: Mô hình chuỗi và giải mã
+    rank: Tầng B
+    rating: 'SLP3 phụ lục A, §7.6, §13.4'
+    color: cyan
+    file: tier-sequence.yaml
+  - key: a3-vector
+    name: Phân cụm và tìm kiếm vector
+    rank: Tầng C
+    rating: 'AIMA §19.7, MMDS ch.3'
+    color: blue
+    file: tier-vector.yaml
+  - key: a3-depth
+    name: Chiều sâu
+    rank: Chiều sâu
+    rating: '6 chủ đề'
+    color: violet
+    locked: true
+    note: 'đề cương — vượt mục tiêu L2, chưa soạn nội dung'
+    topics:
+      - id: csp-backtracking
+        title: 'Bài toán thoả ràng buộc (CSP): backtracking, MRV, AC-3'
+        stars: 3
+        src: 'AIMA ch.6; CS188 textbook mục 2 (CSPs)'
+        prereq: [astar-search]
+        practice: 'Giải Sudoku bằng backtracking có MRV + forward checking + AC-3; đếm số nút với từng cải tiến bật/tắt trên 50 đề khó.'
+        understand: 'AC-3 chạy O(cd³) và chỉ đảm bảo arc consistency, không đảm bảo có lời giải: cho một CSP arc-consistent mà vô nghiệm. Vì sao CSP có cấu trúc cây giải được trong thời gian đa thức?'
+      - id: mdp-value-iteration
+        title: 'Quá trình quyết định Markov: value iteration, policy iteration'
+        stars: 3
+        src: 'AIMA §17.1–17.2; CS188 textbook mục 4 (MDPs)'
+        prereq: [mcts-bandits]
+        practice: 'Cài value iteration và policy iteration cho gridworld 4×3 của AIMA; vẽ số vòng lặp đến hội tụ theo γ.'
+        understand: 'Chứng minh toán tử Bellman là ánh xạ co với hệ số γ theo chuẩn max, nên value iteration hội tụ về nghiệm duy nhất. MCTS liên hệ thế nào với việc giải MDP bằng lập kế hoạch trực tuyến?'
+      - id: thompson-sampling
+        title: 'Thompson sampling và bandit Bayes'
+        stars: 3
+        src: 'Lattimore & Szepesvári, Bandit Algorithms ch.36'
+        prereq: [mcts-bandits]
+        practice: 'Thêm Thompson sampling (Beta–Bernoulli) vào thí nghiệm bandit của mcts-bandits; so regret với UCB1 trên 20 seed.'
+        understand: 'Thompson sampling không có số hạng khám phá tường minh: khám phá đến từ đâu? Khi nào nó tệ hơn UCB1?'
+      - id: baum-welch
+        title: 'Học tham số HMM: forward–backward và Baum–Welch (EM)'
+        stars: 4
+        src: 'SLP3 phụ lục A §A.5; AIMA §14.2.2'
+        prereq: [hmm-viterbi]
+        practice: 'Cài Baum–Welch trong không gian log; sinh dữ liệu từ một HMM đã biết rồi học lại, so ma trận chuyển (sai khác đến hoán vị trạng thái).'
+        understand: 'Vì sao log-likelihood không giảm sau mỗi vòng EM? Vì sao kết quả phụ thuộc khởi tạo và chỉ khớp đến một hoán vị trạng thái?'
+      - id: advanced-decoding
+        title: 'Giải mã nâng cao: MBR và speculative decoding'
+        stars: 4
+        src: 'SLP3 §13.4.1 (Minimum Bayes Risk); Leviathan, Kalman, Matias 2023 (arXiv 2211.17192)'
+        prereq: [llm-decoding]
+        practice: 'Cài speculative decoding với một mô hình nháp nhỏ và mô hình chính lớn hơn (ví dụ GPT-2 và GPT-2 medium); đo tỉ lệ token được chấp nhận và tốc độ.'
+        understand: 'Chứng minh bước chấp nhận/từ chối của speculative sampling cho đúng phân phối của mô hình chính. MBR chọn câu "trung tâm" của tập mẫu: khác gì với chọn câu xác suất cao nhất?'
+      - id: product-quantization
+        title: 'Lượng tử hoá tích (PQ) và chỉ mục IVF-PQ'
+        stars: 4
+        src: 'Jégou, Douze, Schmid 2011, Product Quantization for Nearest Neighbor Search (IEEE TPAMI); FAISS wiki'
+        prereq: [ann-search, kmeans-lloyd]
+        practice: 'Tự cài PQ (m nhóm con, mỗi nhóm k-means 256 tâm) và tính khoảng cách bất đối xứng (ADC); so recall và bộ nhớ với FAISS IndexIVFPQ.'
+        understand: 'PQ nén một vector d chiều còn m byte: sai số khoảng cách đến từ đâu, và vì sao ADC chính xác hơn so sánh mã với mã (SDC)?'

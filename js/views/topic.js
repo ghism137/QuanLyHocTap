@@ -35,12 +35,12 @@
       st.review ? h('td.dim', `ôn ${st.review.due}`) : h('td'));
   }
 
-  function problemsTab(t, refresh) {
+  function problemsTab(t, refresh, sub) {
     return h('div',
       h('p.dim', '● = bài cốt lõi (tính vào tiến độ). Trạng thái lưu theo bài: cùng một bài ở nhiều chủ đề dùng chung trạng thái. "AC nhờ gợi ý" và "Cần làm lại" tự vào hàng ôn sau 3 ngày.'),
       h('div.table-wrap', h('table', h('thead', h('tr', h('th', 'Bài'), h('th', 'Nguồn'), h('th', 'Dạng'), h('th', 'Độ khó'), h('th', 'Trạng thái'), h('th', 'WA'), h('th', 'Submission'), h('th', ''))),
         h('tbody', t.problems.map((p) => problemRow(p, refresh))))),
-      h('p.faint', 'Độ khó là ước lượng theo thang ★ của lộ trình (★★ ≈ 1200–1599, ★★★ ≈ 1600–1999).'));
+      h('p.faint', sub?.stars_note || 'Độ khó là ước lượng theo thang ★ của lộ trình (★★ ≈ 1200–1599, ★★★ ≈ 1600–1999).'));
   }
 
   function patternsTab(t) {
@@ -67,12 +67,17 @@
       }));
   }
 
-  function langTab(t) {
+  const LANG_NAME = { cpp: 'C++', py: 'Python' };
+  // Ngôn ngữ của môn lấy từ `languages` trong _subject.yaml (mặc định C++ và Python)
+  const langsOf = (sub) => (sub?.languages?.length ? sub.languages : ['cpp', 'py']).filter((l) => LANG_NAME[l]);
+  const langLabel = (sub) => langsOf(sub).map((l) => LANG_NAME[l]).join(' / ');
+
+  function langTab(t, sub) {
+    const langs = langsOf(sub);
     return h('div',
-      t.implement?.length ? [h('h2', 'Cài đặt tay (C++ và Python)'), h('ul.md', t.implement.map((x) => h('li', LT.mdInlineEl(x))))] : null,
-      h('div.grid.g2',
-        h('div.panel', h('h3', 'C++'), t.lang?.cpp ? LT.mdEl(t.lang.cpp) : h('div.dim', '—')),
-        h('div.panel', h('h3', 'Python'), t.lang?.py ? LT.mdEl(t.lang.py) : h('div.dim', '—'))));
+      t.implement?.length ? [h('h2', `Cài đặt tay (${langs.map((l) => LANG_NAME[l]).join(' và ')})`), h('ul.md', t.implement.map((x) => h('li', LT.mdInlineEl(x))))] : null,
+      h('div.grid' + (langs.length > 1 ? '.g2' : ''),
+        langs.map((l) => h('div.panel', h('h3', LANG_NAME[l]), t.lang?.[l] ? LT.mdEl(t.lang[l]) : h('div.dim', '—')))));
   }
 
   function notesTab(t) {
@@ -157,14 +162,14 @@
         progBar);
       if (st === 'none' && !P.isUnlocked(t)) root.append(h('p.amber', 'Chưa đủ tiên quyết — vẫn xem và học được, nhưng nên học các chủ đề tiên quyết trước.'));
 
-      const TABS = [['overview', 'Tổng quan'], ['patterns', 'Dạng bài'], ['problems', 'Bài tập'], ['checkpoints', 'Checkpoint'], ['lang', 'C++ / Python'], ['notes', 'Ghi chú'], ['ask', 'Hỏi Claude']];
+      const TABS = [['overview', 'Tổng quan'], ['patterns', 'Dạng bài'], ['problems', 'Bài tập'], ['checkpoints', 'Checkpoint'], ['lang', langLabel(sub)], ['notes', 'Ghi chú'], ['ask', 'Hỏi Claude']];
       const body = h('div');
       const tabBar = h('div.tabs');
       const show = (key) => {
         lastTab[t.id] = key;
         [...tabBar.children].forEach((b) => b.classList.toggle('active', b.dataset.k === key));
         const refresh = () => { refreshHead(); show(key); };
-        const builders = { overview: () => overview(t), patterns: () => patternsTab(t), problems: () => problemsTab(t, refresh), checkpoints: () => checkpointsTab(t, refresh), lang: () => langTab(t), notes: () => notesTab(t), ask: () => askTab(t) };
+        const builders = { overview: () => overview(t), patterns: () => patternsTab(t), problems: () => problemsTab(t, refresh, sub), checkpoints: () => checkpointsTab(t, refresh), lang: () => langTab(t, sub), notes: () => notesTab(t), ask: () => askTab(t) };
         body.replaceChildren(builders[key]());
       };
       TABS.forEach(([k, l]) => tabBar.append(h('button', { 'data-k': k, onclick: () => show(k) }, l)));

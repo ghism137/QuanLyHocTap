@@ -45,12 +45,23 @@
     },
   };
 
+  /** Chủ đề dạng đề cương trong các bậc chưa soạn (phần tử `topics` là object, không phải chuỗi). */
+  const outlineTopics = (content) => (content?.tiers || []).filter((t) => t.locked).flatMap((t) => (t.topics || []).filter((x) => x && typeof x === 'object'));
+
   function moduleCard(s) {
     const P = LT.progress;
-    const has = s.status === 'ready' && LT.data.content[s.id];
+    const content = LT.data.content[s.id];
+    const has = s.status === 'ready' && content;
     const last = P.latestTest(s.id);
     const lvl = h('span.tag', { title: 'Mức cần đạt' }, `mục tiêu ${LEVEL[s.target] || 'L' + s.target}`);
     const test = last ? h('span.tag', { title: `Kiểm tra gần nhất ${last.date}` }, `c = ${last.c}`) : null;
+    const outline = !has && content ? outlineTopics(content) : [];
+    if (outline.length) {
+      return h('a.mod', { href: `#module-${s.id}` }, h('div.row', h('span.code', s.code), h('span.spacer'), h('span.chip.planned', 'Roadmap')),
+        h('div.name', s.name),
+        h('div.dim', { style: { fontSize: '12px' } }, `${outline.length} chủ đề đề cương · ${content.tiers.length} tầng · chưa soạn nội dung`),
+        h('div.meta', lvl, test));
+    }
     if (!has) {
       return h('div.mod.planned', h('div.row', h('span.code', s.code), h('span.spacer'), h('span.chip.planned', 'Đang soạn')),
         h('div.name', s.name), h('div.meta', lvl, test, h('a', { href: '#tests' }, 'nhập điểm')));
@@ -79,6 +90,25 @@
       LT.bar(pr, st === 'learning' ? 'amber.thin' : 'thin'));
   }
 
+  /** Một dòng đề cương: bấm để xem nguồn, tiên quyết, Làm, Hiểu. */
+  function outlineItem(t, idx, sid, byId) {
+    const pre = (t.prereq || []).map((p) => {
+      const [code, pid] = p.includes('·') ? p.split('·') : [null, p];
+      const other = code ? LT.data.subjects.find((s) => s.code === code) : null;
+      const title = byId[pid]?.title || pid;
+      return other ? h('a.tag', { href: `#module-${other.id}`, title: pid }, `${code} · ${title}`) : h('span.tag', { title: pid }, title);
+    });
+    const row = (label, ...v) => h('div.ol-row', h('span.label', label), h('div', ...v));
+    return h('details.outline', { id: `ol-${sid}-${t.id}` },
+      h('summary', h('span.mono.dim', String(idx)), h('span.t', t.title), h('span.spacer'),
+        h('span.stars', { title: `Độ khó ${t.stars}/5` }, LT.stars(t.stars)), h('code.dim', t.id)),
+      h('div.ol-body',
+        t.src ? row('Nguồn', t.src) : null,
+        row('Tiên quyết', pre.length ? pre : h('span.dim', 'không')),
+        t.practice ? row('Làm', LT.mdEl(t.practice)) : null,
+        t.understand ? row('Hiểu', LT.mdEl(t.understand)) : null));
+  }
+
   LT.views.module = {
     title: 'Module',
     render(root, params) {
@@ -93,11 +123,22 @@
       const st = moduleStats(id);
       const pace = P.pace(id);
       const mstat = (l, v, cls = '') => h('div', h('div.label', l), h('div.mono' + (cls ? '.' + cls : ''), { style: { fontSize: '15px', fontWeight: 700 } }, v));
+      const outline = outlineTopics(content);
+      const outlineOnly = !st.topics.length && outline.length > 0;
+      // id → chủ đề (đề cương) của mọi môn, để hiện tên tiên quyết khác môn
+      const byId = {};
+      for (const c of Object.values(LT.data.content)) for (const t of [...c.topics, ...outlineTopics(c)]) byId[t.id] = byId[t.id] || t;
       root.append(crumbs,
         h('div.page-head', h('h1', content.title), h('span.dim', content.title_en)),
         h('div.panel', h('div.mod-hero',
           h('div', LT.mdEl(content.summary)),
-          h('div',
+          outlineOnly ? h('div',
+            h('div.row', h('span.label', { style: { margin: 0 } }, 'Roadmap dạng đề cương'), h('span.spacer'), h('span.chip.planned', 'Chưa soạn nội dung')),
+            h('div.mod-stats', { style: { marginTop: '12px' } },
+              mstat('Chủ đề', `${outline.length}`), mstat('Tầng', `${content.tiers.length}`),
+              mstat('Mức đích', LEVEL[subject?.target] || '—'), mstat('Tiên quyết khác môn', `${outline.reduce((a, t) => a + (t.prereq || []).filter((p) => p.includes('·')).length, 0)}`)),
+            h('p.dim', { style: { fontSize: '12.5px', margin: '12px 0 0' } }, 'Bấm từng chủ đề để xem nguồn, tiên quyết, dòng Làm (đầu ra kiểm chứng được) và Hiểu (câu hỏi tự kiểm). Tiến độ chỉ tính khi chủ đề đã có nội dung chi tiết.'))
+          : h('div',
             h('div.row', h('span.label', { style: { margin: 0 } }, 'Tiến độ P'), h('span.spacer'), h('span.stat', LT.pct(st.P))),
             h('div', { style: { margin: '6px 0 12px' } }, LT.bar(st.P)),
             h('div.mod-stats',
@@ -106,7 +147,9 @@
               mstat('Kỳ vọng E', LT.pct(pace.E)), mstat('Nhịp (rho)', pace.rho == null ? '—' : pace.rho.toFixed(2)))))));
 
       const draw = h('div');
-      const tierNav = h('div.row', content.tiers.map((tier) => h('button.btn.small.ghost', { type: 'button', onclick: () => root.querySelector(`#tier-${tier.key}`)?.scrollIntoView({ behavior: 'smooth' }) }, h('span.rank.' + tier.color, tier.rank))));
+      // Khi nhiều bậc chung một nhãn rank (Toán: "Tầng A"…), nút nhảy dùng tên bậc cho khỏi trùng
+      const rankDup = new Set(content.tiers.map((t) => t.rank)).size < content.tiers.length;
+      const tierNav = h('div.row', content.tiers.map((tier) => h('button.btn.small.ghost', { type: 'button', title: tier.name, onclick: () => root.querySelector(`#tier-${tier.key}`)?.scrollIntoView({ behavior: 'smooth' }) }, h('span.rank.' + tier.color, rankDup ? tier.name : tier.rank))));
       const seg = h('div.seg', [['', 'Tất cả'], ['learning', 'Đang học'], ['none', 'Chưa học'], ['done', 'Xong']].map(([k, l]) =>
         h('button' + (filt.status === k ? '.on' : ''), { type: 'button', onclick: (e) => { filt.status = k; [...seg.children].forEach((b) => b.classList.toggle('on', b === e.currentTarget)); paint(); } }, l)));
       function paint() {
@@ -116,18 +159,25 @@
             .filter((t) => !filt.status || (S.topic(t.id).status || 'none') === filt.status || (filt.status === 'done' && S.topic(t.id).status === 'skip'));
           const tp = P.tierProgress(id, tier.key);
           const head = h('div.tier-head', h('span.rank.' + tier.color, tier.rank), h('h3', tier.name), h('span.dim.mono', { style: { fontSize: '12px' } }, tier.rating),
-            h('span.spacer'), tier.locked ? h('span.faint', 'chưa mở — vượt mục tiêu 1900')
+            h('span.spacer'), tier.locked ? h('span.faint', tier.note || 'chưa soạn nội dung')
               : [h('span.dim.mono', { style: { fontSize: '12px' } }, `${LT.pct(tp)} · ${st.topics.filter((t) => t.tier === tier.key).reduce((a, t) => a + t.hours, 0)}h`), h('div.tier-bar', LT.bar(tp, 'thin'))]);
           let body;
-          if (tier.locked) { if (filt.status) continue; body = h('ul.locked-list', tier.topics.map((x) => h('li', x))); }
+          if (tier.locked) {
+            if (filt.status) continue;
+            const items = tier.topics || [];
+            body = items.some((x) => x && typeof x === 'object')
+              ? h('div.outline-list', items.map((x) => (typeof x === 'object' ? outlineItem(x, outline.indexOf(x) + 1, id, byId) : h('div.dim', x))))
+              : h('ul.locked-list', items.map((x) => h('li', x)));
+          }
           else if (!tTopics.length) { if (filt.status) continue; body = h('div.empty', 'Chưa có chủ đề.'); }
           else body = h('div.cards', tTopics.map(topicCard));
           draw.append(h('section.tier', { id: `tier-${tier.key}` }, head, body));
         }
         if (!draw.children.length) draw.append(h('div.empty', 'Không có chủ đề nào khớp bộ lọc.'));
       }
+      if (outlineOnly) filt.status = '';
       paint();
-      root.append(h('div.filters', seg, h('span.spacer'), tierNav), draw);
+      root.append(h('div.filters', outlineOnly ? null : seg, h('span.spacer'), tierNav), draw);
     },
   };
 })();

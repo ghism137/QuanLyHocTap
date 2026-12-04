@@ -1,0 +1,147 @@
+# A3 · Tầng C — Phân cụm và tìm kiếm vector (AIMA §19.7, MMDS ch.3, HNSW)
+- id: kmeans-lloyd
+  title: k-means — thuật toán Lloyd và k-means++
+  title_en: k-means — Lloyd's algorithm and k-means++
+  stars: 2
+  hours: 5
+  goals:
+    - 'Viết hàm mục tiêu của k-means và chứng minh thuật toán Lloyd dừng sau hữu hạn bước.'
+    - 'Giải thích vì sao Lloyd chỉ đạt cực tiểu địa phương và k-means++ cải thiện khởi tạo thế nào.'
+    - 'Cài Lloyd và k-means++ bằng NumPy (vector hoá) và đánh giá bằng thí nghiệm nhiều seed.'
+  knowledge: |
+    **Mục tiêu.** Cho $x_1..x_n \in \mathbb{R}^d$, tìm phân hoạch $C$ thành $k$ cụm và tâm $\mu_1..\mu_k$ cực tiểu
+    $$J(C, \mu) = \sum_{i=1}^n \lVert x_i - \mu_{c(i)} \rVert^2.$$
+
+    **Lloyd** lặp hai bước:
+    1. *Gán:* $c(i) \leftarrow \arg\min_j \lVert x_i - \mu_j \rVert^2$ (giữ cụm cũ nếu hoà).
+    2. *Cập nhật:* $\mu_j \leftarrow$ trung bình các điểm trong cụm $j$.
+
+    **Định lý.** Lloyd dừng sau hữu hạn bước.
+    Chứng minh: bước gán cực tiểu $J$ theo $C$ khi cố định $\mu$, nên $J$ không tăng. Bước cập nhật cực tiểu $J$ theo $\mu$ khi cố định $C$, nhờ đẳng thức
+    $$\sum_{x \in S} \lVert x - m \rVert^2 = \sum_{x \in S} \lVert x - \bar x \rVert^2 + |S|\,\lVert \bar x - m \rVert^2,$$
+    nên $J$ cũng không tăng. Mỗi phân hoạch xác định duy nhất các tâm (trung bình), nên $J$ sau bước cập nhật là hàm của phân hoạch. Với quy tắc giữ cụm cũ khi hoà, nếu phân hoạch đổi thì $J$ giảm **ngặt**, nên không phân hoạch nào lặp lại. Có không quá $k^n$ phân hoạch, vậy thuật toán dừng.
+    Cận $k^n$ rất lỏng; thực tế hội tụ nhanh, dù có ví dụ cần số vòng mũ. Mỗi vòng tốn $O(nkd)$.
+
+    **Chỉ là cực tiểu địa phương.** Điểm dừng chỉ là điểm mà không bước nào cải thiện được. Ví dụ: bốn điểm ở bốn góc hình chữ nhật rộng $2a$ cao $2b$ với $a \gg b$, $k = 2$. Chia thành hai cụm trên/dưới là điểm dừng có $J = 4a^2$, trong khi chia trái/phải cho $J = 4b^2$. Tìm cực tiểu toàn cục của k-means là NP-khó.
+
+    **k-means++** (Arthur & Vassilvitskii 2007). Chọn tâm đầu ngẫu nhiên đều; mỗi tâm tiếp theo chọn điểm $x$ với xác suất tỉ lệ $D(x)^2$, khoảng cách bình phương tới tâm gần nhất đã chọn. Đảm bảo $\mathbb{E}[J] \le 8(\ln k + 2)\,J_{\text{OPT}}$ **ngay sau khởi tạo**, trước cả khi chạy Lloyd. Khởi tạo kiểu farthest-first (luôn lấy điểm xa nhất) thì nhạy với điểm ngoại lai; lấy theo $D^2$ là cách dung hoà.
+
+    **Giả định ngầm.** k-means hợp với cụm hình cầu, kích thước gần nhau, cùng thang đo; luôn chuẩn hoá đặc trưng trước. Chọn $k$ bằng đường "khuỷu tay" của $J$ hoặc silhouette. Soft k-means / GMM + EM là bản "mềm": mỗi điểm thuộc mọi cụm với một trọng số.
+  patterns:
+    - id: P1
+      name: Khởi tạo tâm
+      signs: 'Cần $k$ tâm ban đầu tốt.'
+      approach: 'Farthest-first (tất định) hoặc k-means++ (lấy theo $D^2$).'
+    - id: P2
+      name: Lặp Lloyd và đo méo
+      signs: 'Cần phân cụm cứng và giá trị $J$ (squared error distortion).'
+      approach: 'Gán bằng ma trận khoảng cách $n \times k$, cập nhật bằng trung bình; dừng khi phân hoạch không đổi.'
+    - id: P3
+      name: Phân cụm mềm
+      signs: 'Mỗi điểm có trọng số thuộc về nhiều cụm.'
+      approach: 'E-step: trọng số $\propto e^{-\beta \lVert x - \mu_j \rVert^2}$; M-step: trung bình có trọng số.'
+  problems:
+    - {name: 'Implement FarthestFirstTraversal', src: Rosalind, url: 'https://rosalind.info/problems/ba8a/', stars: 1, pattern: P1, core: true}
+    - {name: 'Compute the Squared Error Distortion', src: Rosalind, url: 'https://rosalind.info/problems/ba8b/', stars: 1, pattern: P2, core: true}
+    - {name: 'Implement the Lloyd Algorithm for k-Means Clustering', src: Rosalind, url: 'https://rosalind.info/problems/ba8c/', stars: 2, pattern: P2, core: true}
+    - {name: 'Implement the Soft k-Means Clustering Algorithm', src: Rosalind, url: 'https://rosalind.info/problems/ba8d/', stars: 2, pattern: P3, core: false}
+  implement:
+    - 'Lloyd vector hoá: ma trận khoảng cách bằng $\lVert x\rVert^2 + \lVert \mu\rVert^2 - 2x^\top\mu$, xử lý cụm rỗng (gán lại điểm xa tâm nhất).'
+    - 'k-means++; trên một bộ dữ liệu 2D sinh từ 5 cụm Gauss, chạy 50 seed với khởi tạo ngẫu nhiên và k-means++, so phân phối $J$ cuối và số vòng lặp.'
+    - 'Đối chiếu kết quả với `sklearn.cluster.KMeans(init="k-means++", n_init=1)` trên cùng seed khởi tạo.'
+  lang:
+    py: |
+      - `np.argmin(D, axis=1)` cho bước gán; cập nhật tâm bằng `np.add.at` hoặc `np.bincount` theo từng chiều thay vì vòng for qua cụm.
+      - `rng.choice(n, p=d2 / d2.sum())` cho bước lấy mẫu của k-means++.
+      - Rosalind in số thực 3 chữ số thập phân: `f"{x:.3f}"`.
+  checkpoints:
+    - {id: CP1, text: 'Viết chứng minh Lloyd dừng sau hữu hạn bước, có đẳng thức về trung bình và lập luận không lặp phân hoạch (câu 5 đề A3, mức L2).', evidence: 'Ghi chú'}
+    - {id: CP2, text: 'Ví dụ cực tiểu địa phương tính được $J$ hai cách chia, và giải thích k-means++ giúp gì (mức L3).', evidence: 'Ghi chú'}
+    - {id: CP3, text: 'Thí nghiệm 50 seed: hình phân phối $J$ của hai cách khởi tạo.', evidence: 'Notebook + hình'}
+    - {id: CP4, text: 'Giải đúng 3 bài Rosalind cốt lõi.', evidence: 'Ảnh trang Rosalind đã giải'}
+  tips:
+    - 'Viết chứng minh trước khi code: đẳng thức trung bình chính là lý do bước cập nhật dùng trung bình chứ không phải trung vị.'
+  insights:
+    - 'Lloyd là tối ưu luân phiên (coordinate descent theo khối $C$ và $\mu$); cùng khuôn với EM và với ALS trong phân rã ma trận.'
+    - 'Chỉ mục IVF của vector database dùng k-means làm bộ lượng tử hoá thô; product quantization dùng k-means trên từng nhóm chiều con.'
+    - 'Lỗi hay gặp: quên chuẩn hoá đặc trưng, nên một chiều có thang lớn quyết định toàn bộ phân cụm.'
+  refs:
+    - {title: 'ISLP §12.4.1 K-Means Clustering — James et al.', url: 'https://www.statlearning.com/'}
+    - {title: 'Arthur & Vassilvitskii 2007 — k-means++: The Advantages of Careful Seeding', url: 'https://theory.stanford.edu/~sergei/papers/kMeansPP-soda.pdf'}
+    - {title: 'MMDS ch.7 Clustering (slide)', url: 'http://www.mmds.org/'}
+
+- id: ann-search
+  title: Tìm láng giềng gần — kd-tree, LSH, HNSW
+  title_en: Nearest neighbor search — kd-trees, LSH, HNSW
+  stars: 3
+  hours: 9
+  prereq: [kmeans-lloyd]
+  goals:
+    - 'So sánh kd-tree, LSH và HNSW về độ phức tạp, bộ nhớ, tính đảm bảo và ảnh hưởng của số chiều cao.'
+    - 'Chứng minh với LSH siêu phẳng ngẫu nhiên, xác suất hai vector cùng dấu là $1 - \theta/\pi$, và phân tích khuếch đại bằng banding.'
+    - 'Đo recall@k và tốc độ của một chỉ mục ANN (FAISS HNSW) so với tìm vét cạn.'
+  knowledge: |
+    **Bài toán.** Cho $n$ vector $d$ chiều, truy vấn $q$, tìm $k$ vector gần nhất (Euclid hoặc cosine). Vét cạn tốn $O(nd)$ mỗi truy vấn: chính xác, là mốc để đo các phương pháp xấp xỉ (ANN). Thước đo: **recall@k** = tỉ lệ $k$ láng giềng thật tìm được, đổi lấy số truy vấn mỗi giây.
+
+    **kd-tree** (AIMA §19.7.2). Chia đệ quy theo trung vị của một toạ độ, luân phiên các chiều. Tìm kiếm đi xuống lá chứa $q$, rồi quay lui: chỉ thăm nhánh bên kia nếu khoảng cách từ $q$ tới mặt phẳng chia nhỏ hơn khoảng cách tốt nhất hiện tại. Chính xác; nhanh khi $d$ nhỏ (vài chục trở xuống) và $n \gg 2^d$. Khi $d$ lớn, khoảng cách giữa các điểm **tập trung** quanh một giá trị, quả cầu truy vấn cắt gần như mọi ô, nên kd-tree thoái hoá về gần vét cạn.
+
+    **LSH** (AIMA §19.7.3, MMDS ch.3). Họ hàm băm mà điểm gần dễ va chạm, điểm xa khó va chạm. Với cosine: chọn $r \sim \mathcal N(0, I_d)$, $h_r(x) = \operatorname{sign}(r^\top x)$.
+    **Định lý.** $P[h_r(x) = h_r(y)] = 1 - \theta/\pi$, với $\theta$ là góc giữa $x$ và $y$.
+    Chứng minh: chỉ hình chiếu của $r$ lên mặt phẳng chứa $x, y$ ảnh hưởng tới dấu của $r^\top x$ và $r^\top y$. Phân phối Gauss bất biến qua phép quay, nên hướng của hình chiếu đều trên đường tròn. Hai dấu khác nhau khi và chỉ khi đường thẳng vuông góc với hình chiếu đi qua giữa $x$ và $y$, tức hướng hình chiếu rơi vào hai cung có tổng độ dài $2\theta$ trên $2\pi$. Vậy xác suất khác dấu là $\theta/\pi$.
+
+    **Khuếch đại.** Một hàm có xác suất va chạm $p$ chưa đủ phân biệt. Ghép $r$ hàm thành một khoá (AND): xác suất $p^r$. Dùng $b$ bảng băm độc lập (OR, "banding"): xác suất thành ứng viên
+    $$1 - (1 - p^r)^b,$$
+    là đường cong chữ S với ngưỡng xấp xỉ $(1/b)^{1/r}$. Tăng $r$ giảm dương tính giả, tăng $b$ giảm âm tính giả; trả bằng bộ nhớ và số bảng phải tra. LSH có **đảm bảo xác suất**, nhưng trong thực tế thường cần nhiều bảng để có recall cao.
+
+    **HNSW** (Malkov & Yashunin 2016). Đồ thị láng giềng nhiều tầng: tầng dưới chứa mọi điểm, mỗi điểm lên tầng $\ell$ với xác suất giảm theo cấp số nhân (giống skip list). Truy vấn đi tham lam từ tầng trên cùng để tìm điểm vào gần $q$, rồi ở tầng 0 chạy tìm kiếm kiểu beam với danh sách ứng viên cỡ `efSearch`. Tham số: `M` (số cạnh mỗi đỉnh), `efConstruction`, `efSearch` (đánh đổi recall/tốc độ lúc truy vấn). Thực nghiệm rất tốt ở số chiều cao, nhưng không có đảm bảo lý thuyết và tốn bộ nhớ cho cạnh; xoá điểm khó.
+
+    | | kd-tree | LSH | HNSW |
+    |---|---|---|---|
+    | Kết quả | chính xác | xấp xỉ, có đảm bảo xác suất | xấp xỉ, không đảm bảo |
+    | $d$ cao | thoái hoá | ổn, cần nhiều bảng | tốt nhất trong thực tế |
+    | Bộ nhớ | $O(n)$ | $O(nb)$ | $O(nM)$ cạnh + vector |
+    | Cập nhật | dựng lại | dễ chèn/xoá | chèn dễ, xoá khó |
+  patterns:
+    - id: P1
+      name: Mốc chính xác
+      signs: 'Cần $k$ gần nhất chính xác hoặc ground truth để đo recall.'
+      approach: 'Vét cạn vector hoá (ma trận khoảng cách theo lô) + `argpartition`; heap cỡ $k$ khi dữ liệu đến dạng luồng.'
+    - id: P2
+      name: LSH cho cosine
+      signs: 'Cần lọc nhanh các cặp gần trong tập rất lớn (trùng lặp gần đúng, tìm ứng viên).'
+      approach: 'Siêu phẳng ngẫu nhiên → chữ ký bit; chọn $(r, b)$ theo ngưỡng mong muốn; kiểm lại ứng viên bằng khoảng cách thật.'
+    - id: P3
+      name: Chỉ mục đồ thị / FAISS
+      signs: 'Truy vấn trực tuyến trên triệu vector, chấp nhận recall < 1.'
+      approach: 'HNSW (hoặc IVF); quét `efSearch` hoặc `nprobe` để vẽ đường recall–tốc độ rồi chọn điểm vận hành.'
+  problems:
+    - {name: 'K Closest Points to Origin', src: LeetCode, url: 'https://leetcode.com/problems/k-closest-points-to-origin/', stars: 2, pattern: P1, core: true}
+    - {name: 'Tự cài: LSH siêu phẳng ngẫu nhiên — kiểm 1 − θ/π và đường cong chữ S', src: 'Tự cài', url: 'https://aima.cs.berkeley.edu/', stars: 3, pattern: P2, core: true}
+    - {name: 'Tự cài: recall@10 và QPS của FAISS HNSW so với IndexFlatL2', src: 'Tự cài', url: 'https://github.com/facebookresearch/faiss/wiki', stars: 3, pattern: P3, core: true}
+  implement:
+    - 'kd-tree tự viết (dựng theo trung vị, tìm 1-NN có quay lui); đo tỉ lệ số điểm phải thăm so với $n$ khi $d = 2, 8, 32, 128$ trên dữ liệu ngẫu nhiên đều.'
+    - 'LSH siêu phẳng: ước lượng $P[h(x) = h(y)]$ bằng mô phỏng cho nhiều góc $\theta$, vẽ cạnh đường $1 - \theta/\pi$; vẽ $1 - (1 - p^r)^b$ với vài cặp $(r, b)$.'
+    - 'FAISS: 100k vector (embedding thật hoặc ngẫu nhiên chuẩn hoá), ground truth bằng `IndexFlatL2`; với `IndexHNSWFlat` quét `efSearch` ∈ {16, 32, 64, 128, 256}, vẽ recall@10 theo QPS.'
+  lang:
+    py: |
+      - `np.argpartition(d, k)[:k]` lấy $k$ nhỏ nhất trong $O(n)$ rồi mới sắp $k$ phần tử đó.
+      - Chữ ký LSH: `bits = (X @ R.T) > 0`; gói thành số nguyên bằng `np.packbits` để làm khoá băm.
+      - FAISS nhận `float32` liên tục trong bộ nhớ: `np.ascontiguousarray(X, dtype="float32")`; `index.hnsw.efSearch = ef` đặt trước khi `search`.
+  checkpoints:
+    - {id: CP1, text: 'So sánh kd-tree, LSH, HNSW: ưu nhược điểm và ảnh hưởng của số chiều cao (câu 6 đề A3, mức L2).', evidence: 'Ghi chú (bảng)'}
+    - {id: CP2, text: 'Chứng minh $P[h(x) = h(y)] = 1 - \theta/\pi$ và kiểm bằng mô phỏng (mức L3).', evidence: 'Ghi chú + hình'}
+    - {id: CP3, text: 'Đường recall@10 theo QPS của FAISS HNSW với 5 giá trị `efSearch`, kèm một câu chọn điểm vận hành (checklist A3.5).', evidence: 'Notebook + hình'}
+    - {id: CP4, text: 'Bảng tỉ lệ điểm phải thăm của kd-tree theo $d$, giải thích bằng hiện tượng tập trung khoảng cách.', evidence: 'Notebook'}
+  tips:
+    - 'Với dữ liệu là embedding, chuẩn hoá về độ dài 1 thì cosine và Euclid cho cùng thứ tự: $\lVert x - y\rVert^2 = 2 - 2\cos\theta$.'
+    - 'ann-benchmarks.com có sẵn đường recall–QPS của nhiều thư viện để đối chiếu kết quả của mình.'
+  insights:
+    - 'Tìm kiếm ở tầng 0 của HNSW là best-first search có giới hạn hàng đợi, cùng họ với beam search trong giải mã.'
+    - 'Lỗi hay gặp: đo recall với ground truth tính trên dữ liệu khác (chưa chuẩn hoá hoặc khác metric) so với chỉ mục.'
+    - 'RAG (M3) và hệ gợi ý (S3) đều đứng trên chủ đề này: chọn chỉ mục là chọn điểm trên đường recall–độ trễ–bộ nhớ.'
+  refs:
+    - {title: 'AIMA (4th ed.) §19.7.1–19.7.3 — Nearest neighbors, k-d trees, LSH', url: 'https://aima.cs.berkeley.edu/'}
+    - {title: 'Leskovec, Rajaraman, Ullman — Mining of Massive Datasets, ch.3 Finding Similar Items', url: 'http://www.mmds.org/'}
+    - {title: 'Malkov & Yashunin 2016 — Efficient and robust approximate nearest neighbor search using HNSW graphs', url: 'https://arxiv.org/abs/1603.09320'}
+    - {title: 'FAISS wiki', url: 'https://github.com/facebookresearch/faiss/wiki'}
+    - {title: 'ANN-Benchmarks', url: 'https://ann-benchmarks.com/'}

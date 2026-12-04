@@ -12,9 +12,23 @@ Môn **Thuật toán** (`content-src/algorithms/`) là mẫu chuẩn. Mọi môn
 
 Hiện tại màn Rừng, Focus, Thống kê mới tính tiến độ cho môn `algo`. Khi thêm môn, cần nối các màn đó với môn mới (tìm `'algo'` trong `js/`).
 
+Trường tuỳ chọn trong `_subject.yaml`:
+
+- `languages`: ngôn ngữ cài đặt của môn, `[cpp, py]` (mặc định) hoặc `[py]`. Tab ngôn ngữ của chủ đề và tiêu đề "Cài đặt tay" theo trường này; A3 chỉ dùng Python.
+- `stars_note`: chú thích thang ★ hiện dưới bảng bài tập (mặc định là thang rating Codeforces của môn Thuật toán).
+
+Bài không có judge (thí nghiệm, cài đặt tự kiểm) ghi `src: 'Tự cài'`, `url` trỏ tới tài liệu để đối chiếu, và tên bài nêu luôn tiêu chí đạt.
+
 ## Bậc (tier)
 
-Mỗi môn chia bậc từ thấp đến cao. Với Thuật toán dùng hạng Codeforces (Newbie → Grandmaster). Với môn khác, đặt tên bậc theo mức L0–L3 hoặc theo độ sâu (ví dụ Toán: Nền tảng → Tính toán → Chứng minh → Sách advanced). Bậc chưa soạn: `locked: true` + `topics: [...]` chỉ liệt kê tên.
+Mỗi môn chia bậc từ thấp đến cao. Với Thuật toán dùng hạng Codeforces (Newbie → Grandmaster). Với môn khác, đặt tên bậc theo mức L0–L3 hoặc theo độ sâu (ví dụ Toán: Nền tảng → Tính toán → Chứng minh → Chiều sâu). Bậc chưa soạn: `locked: true` + `topics: [...]`, kèm `note` là nhãn hiện cạnh tên bậc (mặc định "chưa soạn nội dung").
+
+`topics` của bậc chưa soạn có hai dạng:
+
+- **Chuỗi**: chỉ liệt kê tên (Thuật toán, bậc t4–t6).
+- **Đề cương** (dict): `id`, `title`, `stars`, `src` (nguồn → vị trí), `prereq`, `practice` (dòng Làm), `understand` (dòng Hiểu). Dùng cho roadmap Toán ở `content-src/math/t0…t5/`. Tiên quyết khác môn viết `'T1·la-eigen'` (mã môn · id). Build kiểm id không trùng (kể cả giữa các môn, vì id chủ đề là khoá tiến độ chung) và mọi tiên quyết tồn tại.
+
+Môn chỉ có đề cương giữ `status: planned` nhưng có `source:` trong `subjects.yaml`; trang Roadmap mở được trang module của nó. Khi soạn nội dung chi tiết cho một bậc: bỏ `locked`/`note`/`topics`, thêm `file:` và **giữ nguyên `id`** của từng chủ đề; khi đủ nội dung thì đổi `status: ready`.
 
 ## Cấu trúc một chủ đề
 

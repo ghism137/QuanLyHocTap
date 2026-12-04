@@ -1,0 +1,223 @@
+# A3 · Tầng A — Tìm kiếm và trò chơi (AIMA ch.3, ch.5)
+- id: astar-search
+  title: Tìm kiếm có thông tin và A*
+  title_en: Informed search and A*
+  stars: 3
+  hours: 8
+  goals:
+    - 'Mô hình hoá một bài toán thành không gian trạng thái (trạng thái, hành động, chi phí, kiểm tra đích) và cài best-first search dùng chung cho UCS, greedy và A*.'
+    - 'Chứng minh A* (tree search) tối ưu khi heuristic chấp nhận được; đưa phản ví dụ cho graph search khi heuristic không nhất quán.'
+    - 'Thiết kế heuristic bằng nới lỏng bài toán và đo hiệu quả bằng số nút mở rộng và hệ số rẽ nhánh hiệu dụng.'
+  knowledge: |
+    **Bài toán tìm kiếm.** Gồm trạng thái đầu $s_0$, hàm $\text{ACTIONS}(s)$, hàm chuyển $\text{RESULT}(s,a)$, chi phí $c(s,a,s') > 0$ và kiểm tra đích. Đồ thị trạng thái thường **ngầm định**: không lưu trước, chỉ sinh khi mở rộng.
+
+    **Best-first search.** Lấy ra nút có $f(n)$ nhỏ nhất từ hàng đợi ưu tiên (frontier), kiểm tra đích **lúc lấy ra**, rồi sinh các con. Bảng `reached` giữ chi phí tốt nhất đã biết của mỗi trạng thái.
+
+    | Thuật toán | $f(n)$ | Ghi chú |
+    |---|---|---|
+    | UCS (= Dijkstra) | $g(n)$ | tối ưu, không dùng thông tin về đích |
+    | Greedy best-first | $h(n)$ | nhanh nhưng không tối ưu |
+    | A\* | $g(n) + h(n)$ | tối ưu nếu $h$ thoả điều kiện dưới đây |
+
+    **Hai điều kiện của heuristic.** Gọi $h^*(n)$ là chi phí thật nhỏ nhất từ $n$ tới đích.
+
+    - *Chấp nhận được (admissible):* $h(n) \le h^*(n)$ với mọi $n$.
+    - *Nhất quán (consistent):* $h(n) \le c(n,a,n') + h(n')$ với mọi cạnh, và $h(\text{đích}) = 0$. Nhất quán suy ra chấp nhận được (quy nạp theo đường đi ngắn nhất tới đích); chiều ngược lại sai.
+
+    **Định lý (tree search).** Nếu $h$ chấp nhận được thì A\* trả về lời giải tối ưu.
+    Chứng minh: gọi $C^*$ là chi phí tối ưu. Giả sử A\* lấy ra một đích $G_2$ với $g(G_2) > C^*$. Tại thời điểm đó, trên một đường đi tối ưu luôn có một nút $n$ nằm trong frontier (nút đầu tiên của đường đi chưa được mở rộng). Khi đó
+    $$f(n) = g(n) + h(n) \le g(n) + h^*(n) = C^* < g(G_2) = f(G_2),$$
+    vì $h(G_2) = 0$. Vậy $n$ phải được lấy ra trước $G_2$: mâu thuẫn. Bước then chốt là **kiểm tra đích lúc lấy ra**, không phải lúc sinh nút.
+
+    **Graph search cần nhất quán.** Nếu không bao giờ mở lại trạng thái đã mở rộng, A\* có thể "khoá" một trạng thái ở chi phí chưa tối ưu. Với $h$ nhất quán, $f$ không giảm dọc mọi đường đi:
+    $f(n') = g(n) + c + h(n') \ge g(n) + h(n) = f(n)$, nên lần đầu một trạng thái được lấy ra, $g$ của nó đã tối ưu.
+    Phản ví dụ với $h$ chấp nhận được nhưng không nhất quán: cạnh $S\!\to\!A$ (1), $S\!\to\!B$ (1), $A\!\to\!C$ (1), $B\!\to\!C$ (2), $C\!\to\!G$ (3); $h(S)=2, h(A)=4, h(B)=1, h(C)=1, h(G)=0$. A\* lấy $B$ ($f=2$), rồi $C$ qua $B$ ($g=3$, $f=4$) trước $A$ ($f=5$); khi tới $C$ qua $A$ ($g=2$) thì $C$ đã đóng, kết quả có chi phí 6 thay vì 5. Chỗ vi phạm: $h(A) = 4 > c(A,C) + h(C) = 2$.
+
+    **Mọi nút có $f(n) < C^*$ đều bị mở rộng.** Vì vậy heuristic càng sát $h^*$ càng ít nút. Nếu $h_2(n) \ge h_1(n)$ với mọi $n$ (cả hai chấp nhận được), $h_2$ **trội** $h_1$ và A\* với $h_2$ không mở rộng nhiều nút hơn (bỏ qua nút có $f = C^*$). $\max(h_1, h_2)$ vẫn chấp nhận được.
+
+    **Thiết kế heuristic bằng nới lỏng.** Chi phí tối ưu của bài toán nới lỏng (bỏ bớt ràng buộc) là heuristic chấp nhận được và nhất quán. 8-puzzle: bỏ ràng buộc "ô đích phải trống" → $h_1$ = số ô sai chỗ; bỏ thêm "chỉ trượt vào ô trống" → $h_2$ = tổng khoảng cách Manhattan.
+    Hệ số rẽ nhánh hiệu dụng $b^*$: nếu A\* sinh $N$ nút cho lời giải độ sâu $d$ thì $N + 1 = 1 + b^* + (b^*)^2 + \dots + (b^*)^d$.
+
+    **Biến thể.** Weighted A\* ($f = g + w\,h$, $w > 1$) cho lời giải có chi phí không quá $w \cdot C^*$ và thường mở ít nút hơn nhiều. IDA\* dùng bộ nhớ tuyến tính bằng cách lặp sâu dần theo ngưỡng $f$.
+  patterns:
+    - id: P1
+      name: Lưới / đồ thị ngầm với heuristic khoảng cách
+      signs: 'Đường đi ngắn nhất trên lưới, biết toạ độ đích, mỗi bước chi phí đều.'
+      approach: 'Heuristic là khoảng cách trong bài toán bỏ vật cản: Manhattan (4 hướng), Chebyshev (8 hướng). Cả hai nhất quán nên dùng graph search được.'
+    - id: P2
+      name: Câu đố trạng thái (puzzle)
+      signs: 'Trạng thái là cả một cấu hình (bảng, khoá, vị trí nhiều vật); số trạng thái lớn nhưng hữu hạn.'
+      approach: 'Mã hoá trạng thái thành tuple/chuỗi để băm; heuristic từ bài toán nới lỏng; kiểm tra trước tính giải được (ví dụ tính chẵn lẻ của số nghịch thế).'
+    - id: P3
+      name: Trạng thái có thêm thành phần (vị trí + đồ vật)
+      signs: 'Vị trí của người chơi cùng với vị trí hộp, chìa khoá đã nhặt…'
+      approach: 'Trạng thái = tuple các thành phần; heuristic chỉ tính phần khó nhất (ví dụ khoảng cách hộp tới đích) để giữ tính chấp nhận được.'
+  problems:
+    - {name: 'Shortest Path in Binary Matrix', src: LeetCode, url: 'https://leetcode.com/problems/shortest-path-in-binary-matrix/', stars: 2, pattern: P1, core: true}
+    - {name: 'Open the Lock', src: LeetCode, url: 'https://leetcode.com/problems/open-the-lock/', stars: 2, pattern: P2, core: true}
+    - {name: 'Sliding Puzzle', src: LeetCode, url: 'https://leetcode.com/problems/sliding-puzzle/', stars: 3, pattern: P2, core: true}
+    - {name: 'Minimum Moves to Move a Box to Their Target Location', src: LeetCode, url: 'https://leetcode.com/problems/minimum-moves-to-move-a-box-to-their-target-location/', stars: 3, pattern: P3, core: false}
+  implement:
+    - 'Một hàm `best_first(problem, f)` dùng chung; UCS, greedy và A\* chỉ khác hàm `f`.'
+    - 'A\* cho 8-puzzle với $h_1$ và $h_2$; trên 100 trạng thái ngẫu nhiên giải được ở mỗi độ sâu $d \in \{8, 12, 16, 20\}$, ghi số nút sinh ra và $b^*$ (giải phương trình bằng chia đôi).'
+    - 'Chạy đồ thị phản ví dụ $S, A, B, C, G$ ở trên với graph search để thấy kết quả 6, rồi sửa bằng cách cho phép mở lại trạng thái khi tìm được $g$ nhỏ hơn.'
+  lang:
+    py: |
+      - `heapq` với phần tử `(f, counter, state)`: `counter` (từ `itertools.count()`) phá thế hoà để không phải so sánh `state`.
+      - Không có decrease-key: đẩy bản mới vào heap và bỏ qua khi lấy ra bản cũ (`if g > best_g[state]: continue`).
+      - Trạng thái phải hashable: tuple thay vì list; 8-puzzle có thể mã hoá thành chuỗi 9 ký tự.
+      - Đếm nút bằng biến đếm trong vòng lặp, không dùng `len(reached)` (khác nhau khi có bản trùng trong heap).
+  checkpoints:
+    - {id: CP1, text: 'Viết chứng minh A\* tree search tối ưu với heuristic chấp nhận được (câu 1 đề A3, mức L2).', evidence: 'Ghi chú hoặc ảnh lời giải'}
+    - {id: CP2, text: 'Chứng minh heuristic nhất quán làm $f$ không giảm dọc đường đi, và trình bày phản ví dụ cho graph search (mức L3).', evidence: 'Ghi chú'}
+    - {id: CP3, text: 'Bảng số nút và $b^*$ của $h_1$, $h_2$ trên 8-puzzle ở 4 độ sâu, kèm một câu giải thích vì sao $h_2$ tốt hơn.', evidence: 'Notebook + bảng kết quả'}
+    - {id: CP4, text: 'AC 3 bài cốt lõi, ít nhất một bài dùng A\* thay cho BFS.', evidence: 'Link submission'}
+  tips:
+    - 'Trước khi dùng A\*, hỏi: BFS có đủ không? Với chi phí đều và không gian nhỏ, BFS đơn giản hơn và không sai.'
+    - 'Kiểm tra heuristic bằng cách chạy UCS song song trên đề nhỏ: hai kết quả phải bằng nhau.'
+  insights:
+    - 'A\* là Dijkstra trên trọng số đã đổi $c''(u,v) = c(u,v) - h(u) + h(v)$. Nhất quán chính là điều kiện $c'' \ge 0$, nên đây là cùng ý tưởng "thế năng" của Johnson.'
+    - 'Lỗi hay gặp: kiểm tra đích ngay khi sinh nút. Với UCS/A\* điều này làm mất tính tối ưu.'
+    - 'Heuristic không chấp nhận được (như weighted A\*) vẫn hữu ích khi cần lời giải đủ tốt và nhanh; đó là đánh đổi có kiểm soát, không phải lỗi.'
+  refs:
+    - {title: 'AIMA (4th ed.) §3.3–3.6 — Russell & Norvig', url: 'https://aima.cs.berkeley.edu/'}
+    - {title: 'Berkeley CS188 textbook — 1.4 Informed Search', url: 'https://inst.eecs.berkeley.edu/~cs188/textbook/'}
+    - {title: 'aima-python — mã nguồn tham khảo', url: 'https://github.com/aimacode/aima-python'}
+
+- id: adversarial-search
+  title: Tìm kiếm đối kháng — minimax và alpha–beta
+  title_en: Adversarial search — minimax and alpha–beta pruning
+  stars: 3
+  hours: 7
+  goals:
+    - 'Cài minimax và alpha–beta (dạng negamax) cho trò chơi hai người, tổng bằng không, thông tin đầy đủ.'
+    - 'Chứng minh alpha–beta trả về đúng giá trị minimax ở gốc và giải thích vì sao thứ tự nước đi quyết định số nút bị cắt.'
+    - 'Viết bot có giới hạn độ sâu với hàm đánh giá, iterative deepening và bảng chuyển vị (transposition table).'
+  knowledge: |
+    **Mô hình.** Trò chơi hai người MAX và MIN, luân phiên, xác định, thông tin đầy đủ, tổng bằng không. Giá trị minimax:
+    $$V(s) = \begin{cases} \text{UTILITY}(s) & s \text{ kết thúc} \\ \max_a V(\text{RESULT}(s,a)) & \text{MAX đi} \\ \min_a V(\text{RESULT}(s,a)) & \text{MIN đi} \end{cases}$$
+    Duyệt toàn bộ tốn $O(b^m)$ thời gian ($b$ nước mỗi lượt, $m$ độ sâu). Dạng **negamax**: $V(s) = \max_a -V(\text{RESULT}(s,a))$ với giá trị tính theo người đang đi, chỉ cần một hàm.
+
+    **Alpha–beta.** Mang theo khoảng $[\alpha, \beta]$: $\alpha$ là giá trị tốt nhất MAX đã chắc chắn có trên đường từ gốc, $\beta$ là giá trị tốt nhất MIN đã chắc chắn có. Khi $\alpha \ge \beta$ tại một nút, nhánh còn lại không thể ảnh hưởng tới gốc nên bị cắt.
+    *Tính đúng:* nếu gọi với cửa sổ $(\alpha,\beta)$ và kết quả trả về là $v$ thì: $v \le \alpha \Rightarrow V \le v$; $v \ge \beta \Rightarrow V \ge v$; $\alpha < v < \beta \Rightarrow v = V$. Gọi ở gốc với $(-\infty, +\infty)$ nên nhận đúng $V$. Chứng minh bằng quy nạp theo độ cao cây.
+
+    **Thứ tự nước đi.** Thứ tự hoàn hảo (nước tốt nhất xét trước) cho $O(b^{m/2})$ nút, tức nhìn sâu gấp đôi với cùng thời gian; thứ tự ngẫu nhiên khoảng $O(b^{3m/4})$. Cách lấy thứ tự tốt: nước tốt nhất của lần lặp sâu dần trước, killer move, nước bắt quân trước.
+
+    **Giới hạn độ sâu.** Thay UTILITY bằng hàm đánh giá $\text{EVAL}(s)$ tại độ sâu cắt. Rủi ro: **hiệu ứng chân trời** (horizon effect), khi một bất lợi không tránh được bị đẩy ra ngoài độ sâu tìm kiếm; giảm bằng quiescence search (tiếp tục ở các thế "chưa yên", ví dụ đang đổi quân).
+
+    **Bảng chuyển vị.** Cùng một thế cờ đạt được qua nhiều thứ tự nước đi. Khi lưu kết quả alpha–beta phải lưu kèm loại: giá trị **đúng**, **cận dưới** (đã cắt vì $\ge \beta$) hay **cận trên** (mọi nước $\le \alpha$). Dùng một cận như giá trị đúng là lỗi phổ biến nhất.
+
+    **Nút ngẫu nhiên (expectimax).** Với xúc xắc hay đối thủ ngẫu nhiên, nút cơ hội lấy kỳ vọng $\sum_r P(r)\,V(s_r)$. Không cắt được kiểu alpha–beta nếu không biết cận của giá trị. Hàm đánh giá khi đó phải đúng **về độ lớn**, không chỉ đúng thứ tự (biến đổi đơn điệu có thể đổi quyết định).
+  patterns:
+    - id: P1
+      name: Minimax trên đoạn / tiền tố (DP)
+      signs: 'Hai người lấy từ hai đầu dãy hoặc lấy 1..k phần tử; cả hai chơi tối ưu; hỏi chênh lệch điểm.'
+      approach: 'Negamax thành DP: dp[trạng thái] = max over nước đi (lợi ích nước đi − dp[trạng thái sau]).'
+    - id: P2
+      name: Thắng/thua với trạng thái tập con
+      signs: 'Trạng thái là tập lựa chọn đã dùng (n ≤ 20).'
+      approach: 'Memo theo bitmask; thắng nếu tồn tại nước đi tới trạng thái thua của đối thủ.'
+    - id: P3
+      name: Bot giới hạn độ sâu
+      signs: 'Không gian quá lớn để giải hết (Connect Four, cờ).'
+      approach: 'Alpha–beta + hàm đánh giá + iterative deepening + sắp nước đi; đo thắng/thua với phiên bản yếu hơn.'
+  problems:
+    - {name: 'Predict the Winner', src: LeetCode, url: 'https://leetcode.com/problems/predict-the-winner/', stars: 2, pattern: P1, core: true}
+    - {name: 'Can I Win', src: LeetCode, url: 'https://leetcode.com/problems/can-i-win/', stars: 2, pattern: P2, core: true}
+    - {name: 'Stone Game III', src: LeetCode, url: 'https://leetcode.com/problems/stone-game-iii/', stars: 3, pattern: P1, core: true}
+    - {name: 'Cat and Mouse', src: LeetCode, url: 'https://leetcode.com/problems/cat-and-mouse/', stars: 4, pattern: P2, core: false}
+    - {name: 'ConnectX (Connect Four)', src: Kaggle, url: 'https://www.kaggle.com/competitions/connectx', stars: 3, pattern: P3, core: false}
+  implement:
+    - 'Minimax và alpha–beta cho tic-tac-toe; đếm số nút thăm của từng cách và của alpha–beta khi sắp nước đi ngẫu nhiên / sắp theo kết quả lần lặp trước.'
+    - 'Bot Connect Four: alpha–beta độ sâu cố định + hàm đánh giá (đếm chuỗi 2, 3 quân mở); thêm iterative deepening có giới hạn thời gian và bảng chuyển vị có lưu loại cận.'
+    - 'Kiểm thử: với độ sâu đủ để giải hết, alpha–beta và minimax phải cho cùng giá trị ở gốc trên 1000 thế ngẫu nhiên.'
+  lang:
+    py: |
+      - Biểu diễn bàn Connect Four bằng hai bitboard (số nguyên Python) giúp kiểm tra 4 quân liên tiếp bằng vài phép dịch bit, nhanh hơn nhiều so với duyệt mảng.
+      - `functools.lru_cache` hợp cho minimax giải hết (không có cửa sổ); với alpha–beta phải tự viết bảng chuyển vị vì kết quả phụ thuộc $(\alpha, \beta)$.
+      - Dùng `time.perf_counter()` để dừng iterative deepening; luôn giữ nước tốt nhất của lần lặp đã hoàn thành.
+  checkpoints:
+    - {id: CP1, text: 'Viết chứng minh alpha–beta trả về đúng giá trị minimax ở gốc (quy nạp với ba trường hợp của $v$).', evidence: 'Ghi chú'}
+    - {id: CP2, text: 'Bảng số nút thăm của minimax và alpha–beta (ba cách sắp nước) trên tic-tac-toe, kèm nhận xét so với $b^{m/2}$.', evidence: 'Notebook'}
+    - {id: CP3, text: 'Bot Connect Four thắng bot ngẫu nhiên 100/100 ván và thắng chính nó ở độ sâu thấp hơn 2 mức trong đa số ván (đổi lượt đi trước).', evidence: 'Log thi đấu'}
+    - {id: CP4, text: 'AC 3 bài cốt lõi.', evidence: 'Link submission'}
+  tips:
+    - 'Viết negamax ngay từ đầu: một hàm, ít chỗ sai dấu hơn so với hai hàm max/min.'
+    - 'Khi bot đi nước lạ, in cây ở độ sâu 2 với giá trị từng nhánh trước khi nghi ngờ hàm đánh giá.'
+  insights:
+    - 'DP thắng/thua ở chủ đề Lý thuyết trò chơi tổ hợp (môn Thuật toán) là minimax với giá trị ±1; Sprague–Grundy dùng thêm cấu trúc tổng các trò chơi mà minimax không khai thác.'
+    - 'Alpha–beta không đổi kết quả, chỉ đổi chi phí; vì vậy kiểm thử tốt nhất là so với minimax trên đề nhỏ.'
+    - 'Lỗi hay gặp: lưu giá trị bị cắt vào bảng chuyển vị như giá trị đúng; bot vẫn chạy nhưng thỉnh thoảng đi nước tệ khó tái hiện.'
+  refs:
+    - {title: 'AIMA (4th ed.) §5.1–5.3, §5.5 — Russell & Norvig', url: 'https://aima.cs.berkeley.edu/'}
+    - {title: 'Berkeley CS188 textbook — 3. Games (minimax, expectimax)', url: 'https://inst.eecs.berkeley.edu/~cs188/textbook/'}
+
+- id: mcts-bandits
+  title: Bandit nhiều tay, UCB1 và Monte Carlo Tree Search
+  title_en: Multi-armed bandits, UCB1 and MCTS
+  stars: 3
+  hours: 8
+  prereq: [adversarial-search]
+  goals:
+    - 'Định nghĩa regret, viết công thức UCB1 và giải thích hai số hạng của nó bằng bất đẳng thức Hoeffding.'
+    - 'Phát biểu cận regret $O(\log T)$ của UCB1 và nói được ý nghĩa của nó so với ε-greedy.'
+    - 'Cài MCTS (UCT) với bốn bước selection, expansion, simulation, backpropagation và dùng nó làm bot.'
+  knowledge: |
+    **Bandit $k$ tay.** Mỗi vòng $t = 1..T$ chọn tay $A_t$, nhận thưởng $X_t \in [0,1]$ từ phân phối của tay đó với trung bình $\mu_{A_t}$ chưa biết. Đặt $\mu^* = \max_i \mu_i$, khoảng cách $\Delta_i = \mu^* - \mu_i$, $N_i(T)$ là số lần chọn tay $i$. **Regret**
+    $$R_T = T\mu^* - \mathbb{E}\Big[\sum_{t=1}^T X_t\Big] = \sum_i \Delta_i\, \mathbb{E}[N_i(T)].$$
+    Muốn regret nhỏ thì phải cân bằng **khai thác** (chọn tay có trung bình mẫu cao) và **khám phá** (thử tay ít dữ liệu). ε-greedy với ε cố định có regret tuyến tính theo $T$, vì luôn phí một tỉ lệ ε vòng.
+
+    **UCB1** (Auer, Cesa-Bianchi, Fischer 2002). Chơi mỗi tay một lần, sau đó chọn
+    $$A_t = \arg\max_i \; \hat\mu_i + \sqrt{\frac{2\ln t}{N_i}}.$$
+    Số hạng đầu là **khai thác**. Số hạng sau là **phần thưởng khám phá**: theo Hoeffding, $P\big(\mu_i > \hat\mu_i + \sqrt{2\ln t / N_i}\big) \le t^{-4}$, nên tổng hai số hạng là một cận trên tin cậy (upper confidence bound) của $\mu_i$. Nguyên tắc: **lạc quan khi chưa chắc chắn**. Tay ít được thử có bán kính lớn; $\ln t$ tăng chậm nên tay tồi vẫn được thử lại nhưng ngày càng thưa.
+
+    **Cận regret.** Với UCB1, $\mathbb{E}[N_i(T)] \le \dfrac{8\ln T}{\Delta_i^2} + 1 + \dfrac{\pi^2}{3}$ cho mọi tay $\Delta_i > 0$, do đó
+    $$R_T \le \sum_{i:\Delta_i>0} \frac{8\ln T}{\Delta_i} + \Big(1+\frac{\pi^2}{3}\Big)\sum_i \Delta_i = O(\log T).$$
+    Ý nghĩa: số lần chơi tay tồi chỉ tăng theo logarit, và Lai–Robbins chứng minh mọi thuật toán "hợp lý" đều phải chịu regret bậc $\log T$, nên đây là bậc tối ưu. Cận phụ thuộc $\Delta_i$; cận không phụ thuộc khoảng cách là $O(\sqrt{kT\log T})$.
+
+    **MCTS.** Xây dần cây tìm kiếm bất đối xứng, mỗi lần lặp gồm bốn bước:
+    1. **Selection:** từ gốc, đi xuống theo chính sách cây cho đến nút còn nước chưa mở. UCT dùng UCB1 tại mỗi nút: chọn con $i$ cực đại $\dfrac{w_i}{n_i} + c\sqrt{\dfrac{\ln N}{n_i}}$, với $N$ là số lượt thăm nút cha.
+    2. **Expansion:** thêm một con mới.
+    3. **Simulation (rollout):** chơi tiếp đến hết ván theo chính sách nhanh (thường ngẫu nhiên).
+    4. **Backpropagation:** cộng kết quả vào $w$, $n$ của mọi nút trên đường đi; giá trị ghi theo góc nhìn người **vừa đi** vào nút đó.
+
+    Sau hết ngân sách lặp, chọn con được thăm nhiều nhất (ổn định hơn chọn theo tỉ lệ thắng). MCTS là thuật toán "anytime" và không cần hàm đánh giá; AlphaZero thay rollout bằng mạng giá trị và dùng prior của mạng chính sách trong công thức chọn (PUCT).
+  patterns:
+    - id: P1
+      name: Thí nghiệm bandit
+      signs: 'Cần so sánh chiến lược khám phá trên cùng một môi trường.'
+      approach: 'Cố định seed, chạy nhiều lần, vẽ regret tích luỹ theo $t$ (trục $t$ thang log để thấy đường $\log T$).'
+    - id: P2
+      name: Bot MCTS
+      signs: 'Trò chơi có luật dễ mô phỏng nhưng khó viết hàm đánh giá.'
+      approach: 'UCT + rollout ngẫu nhiên; tăng số lần lặp đến khi bot ổn định; sau đó mới tối ưu tốc độ mô phỏng.'
+  problems:
+    - {name: 'Tic-Tac-Toe (Codingame, bot)', src: Codingame, url: 'https://www.codingame.com/multiplayer/bot-programming/tic-tac-toe', stars: 3, pattern: P2, core: true}
+    - {name: 'ConnectX (Connect Four)', src: Kaggle, url: 'https://www.kaggle.com/competitions/connectx', stars: 3, pattern: P2, core: false}
+    - {name: 'Tự cài: UCB1 vs ε-greedy, regret ~ log T', src: 'Tự cài', url: 'https://tor-lattimore.com/downloads/book/book.pdf', stars: 2, pattern: P1, core: true}
+  implement:
+    - 'Môi trường Bernoulli bandit 10 tay; cài ε-greedy (ε = 0.1 và ε giảm dần), UCB1; vẽ regret trung bình 200 lần chạy, $T = 10^5$.'
+    - 'Kiểm tra thực nghiệm cận: so $\mathbb{E}[N_i(T)]$ đo được với $8\ln T/\Delta_i^2$.'
+    - 'MCTS (UCT) cho tic-tac-toe; đấu với minimax hoàn hảo 100 ván: với đủ số lần lặp bot không được thua ván nào.'
+  lang:
+    py: |
+      - Bandit vectorized: sinh trước ma trận thưởng `rng.random((T, k)) < mu` để mọi thuật toán dùng cùng dữ liệu.
+      - Nút MCTS: class với `__slots__` (`children`, `untried`, `w`, `n`, `player`) tiết kiệm bộ nhớ và nhanh hơn dict.
+      - Rollout là phần tốn nhất: tránh copy bàn cờ bằng `deepcopy`, dùng tuple/bitboard hoặc undo nước đi.
+  checkpoints:
+    - {id: CP1, text: 'Viết công thức UCB1, giải thích hai số hạng và mô tả 4 bước MCTS (câu 4 đề A3, mức L2).', evidence: 'Ghi chú'}
+    - {id: CP2, text: 'Đồ thị regret của ε-greedy và UCB1 (trục log), nhận xét đường nào tuyến tính, đường nào logarit.', evidence: 'Notebook + hình'}
+    - {id: CP3, text: 'Phát biểu cận $O(\log T)$ của UCB1, giải thích vì sao bậc $\log T$ là tối ưu (mức L3).', evidence: 'Ghi chú'}
+    - {id: CP4, text: 'Bot MCTS không thua minimax hoàn hảo trong 100 ván tic-tac-toe; nộp bot lên Codingame và ghi league đạt được.', evidence: 'Log thi đấu + link Codingame'}
+  tips:
+    - 'Đọc Lattimore & Szepesvári ch.7 cho chứng minh cận UCB sạch hơn bản gốc; bài báo Auer et al. 2002 cho hằng số 8.'
+    - 'Tic-tac-toe đủ nhỏ để kiểm chứng MCTS với minimax giải hết; làm ở đây trước khi chuyển sang Connect Four.'
+  insights:
+    - 'Lỗi hay gặp trong MCTS: cộng kết quả theo góc nhìn sai người chơi khi lan ngược, khiến bot cố tình giúp đối thủ.'
+    - 'Hằng số $c$ trong UCT là tham số thật sự: $\sqrt{2}$ đến từ lý thuyết bandit với thưởng trong $[0,1]$, nhưng cây MCTS không phải bandit độc lập (phân phối thưởng thay đổi theo cây con), nên thường phải chỉnh.'
+    - 'Cùng một nguyên tắc "lạc quan khi chưa chắc chắn" xuất hiện trong A\* (heuristic chấp nhận được là ước lượng lạc quan) và trong học tăng cường.'
+  refs:
+    - {title: 'Lattimore & Szepesvári — Bandit Algorithms, ch.7 (UCB)', url: 'https://tor-lattimore.com/downloads/book/book.pdf'}
+    - {title: 'Auer, Cesa-Bianchi, Fischer 2002 — Finite-time Analysis of the Multiarmed Bandit Problem', url: 'https://link.springer.com/article/10.1023/A:1013689704352'}
+    - {title: 'AIMA (4th ed.) §5.4 Monte Carlo Tree Search', url: 'https://aima.cs.berkeley.edu/'}
+    - {title: 'Berkeley CS188 textbook — 3.5 Monte Carlo Tree Search', url: 'https://inst.eecs.berkeley.edu/~cs188/textbook/'}
