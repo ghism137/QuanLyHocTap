@@ -4,7 +4,7 @@ Website cá nhân để học lại từ đầu theo lộ trình 43 tuần: nộ
 
 Người dùng duy nhất: chủ repo.
 
-Bản chạy trên claude.ai (đồng bộ theo tài khoản, có Hỏi Claude): https://claude.ai/artifact/6kozJbXsbAPp46bBLDSjEK — artifact slug `2e9ba1fe-55f2-445c-b049-74e8037742f4`, capabilities `db`, `user`, `sample`.
+Bản chạy trên claude.ai (đồng bộ theo tài khoản, có Hỏi Claude): https://claude.ai/artifact/6kozJbXsbAPp46bBLDSjEK — artifact slug `2e9ba1fe-55f2-445c-b049-74e8037742f4`, capabilities `db`, `user`, `sample`, `desktop`.
 
 Bản claude.ai không xuất bản thư mục `vendor/` (font tự host bị chặn): KaTeX và marked được tải từ jsDelivr, font từ Google Fonts. Công thức hiển thị bằng MathML nên không cần font KaTeX.
 
@@ -17,6 +17,9 @@ Không cần build để chạy web. Có ba cách:
 | Mở `index.html` trực tiếp bằng trình duyệt | localStorage của trình duyệt đó | Không |
 | Host tĩnh (GitHub Pages, `python -m http.server`) | localStorage | Không |
 | Artifact trên claude.ai | Đồng bộ theo tài khoản (capability `db`) | Có (capability `sample`) |
+| Ứng dụng máy tính (cài bản claude.ai từ ứng dụng Claude, Hồ sơ → *Cài thành ứng dụng*) | Chung kho với bản claude.ai | Có |
+
+Cách dùng hằng ngày nên là bản claude.ai hoặc app đã cài từ nó (một kho dữ liệu duy nhất); bản chạy trên máy dùng để phát triển và kiểm thử.
 
 Dữ liệu cá nhân xuất/gộp/ghi đè được dạng JSON ở màn **Hồ sơ**. Hai nơi chạy không tự đồng bộ: để đưa dữ liệu trên máy lên claude.ai, bấm *Sao chép JSON* ở bản trên máy rồi dán vào ô *Gộp* ở bản claude.ai (phiên trùng được bỏ qua; có bản sao lưu và nhật ký dữ liệu).
 
@@ -28,7 +31,8 @@ css/terminal.css           theme quant terminal (sans cho chữ, mono cho số l
 js/
   util.js                  h()/svg() tạo DOM an toàn, icon, vòng tiến độ, kéo thả sắp xếp, ngày tháng
   md.js                    Markdown (marked) + LaTeX (KaTeX), escape HTML thô
-  store.js                 lưu trữ: localStorage + đồng bộ db trên claude.ai
+  store.js                 lưu trữ: localStorage + đồng bộ db trên claude.ai, gộp/sao lưu/nhật ký dữ liệu
+  desktop.js               cài bản claude.ai thành ứng dụng máy tính (capability desktop)
   progress.js              p_t, P, ρ, lịch tuần, khối học theo ngày (mẫu theo thứ + ngoại lệ), ôn tập, P_m
   analytics.js             giờ học, giờ hiệu dụng, hiệu suất, gợi ý điều chỉnh
   forest.js                21 loài cây/hoa (7 màu × 3) và khu rừng isometric bằng SVG

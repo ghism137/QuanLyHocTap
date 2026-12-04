@@ -7,7 +7,7 @@ Tài liệu phân tích – thiết kế đầy đủ nằm trên claude.ai: *Ph
 | Hạng mục | Quyết định |
 |---|---|
 | Người dùng | Duy nhất chủ repo; quay lại code tay sau hơn 1 năm |
-| Lưu dữ liệu | localStorage luôn có; đồng bộ theo tài khoản khi chạy trên claude.ai |
+| Lưu dữ liệu | localStorage luôn có; đồng bộ theo tài khoản khi chạy trên claude.ai. Dùng hằng ngày: bản claude.ai hoặc app máy tính cài từ nó (cùng một kho) |
 | Nội dung v1 | Môn Thuật toán, đầy đủ Newbie → Expert (mục tiêu performance 1900); bậc cao hơn chỉ liệt kê. A3 Thuật toán cho AI: 7 chủ đề đầy đủ theo đề A3 (mục tiêu L2, Python), tầng Chiều sâu dạng đề cương |
 | Ngôn ngữ | Nội dung Việt + Anh; code bằng cả C++ và Python |
 | Lịch | Phút mỗi ngày chỉnh được; tuần nhẹ 50% mỗi 4 tuần; kiểm tra không gắn ngày cố định |
@@ -34,6 +34,16 @@ Mỗi document có `_ts` (thời điểm sửa cuối). Khi mở trang trên cla
 Bản chạy trên máy và bản trên claude.ai không tự đồng bộ với nhau. Chuyển dữ liệu bằng **Hồ sơ → Dữ liệu**: Sao chép JSON ở một bên, dán vào ô *Gộp* ở bên kia.
 - Gộp (`store.mergeJSON`): phiên học và lần kiểm tra gộp theo `id` (trùng thì bỏ qua, nên gộp nhiều lần vẫn an toàn); chủ đề/bài/checkpoint/thư viện gộp theo khoá, trùng khoá thì bản sửa sau thắng; cài đặt lấy của bản mới hơn (lịch riêng theo ngày thì gộp); ghi chú khác nhau thì nối cả hai. Trên claude.ai, gộp xong là gửi lên db.
 - Trước mỗi lần gộp/ghi đè/xoá, bản hiện tại được lưu ở `lt:backup` (chỉ trên thiết bị đó, một bản) để *Khôi phục*.
+
+## Database bên ngoài (ghi chú cho bản app riêng sau này)
+
+Đã kiểm tra quy tắc của artifact claude.ai (12/2026): trang chạy dưới content security policy, **fetch, XMLHttpRequest và WebSocket tới host khác đều bị chặn**. Script chỉ tải được từ vài CDN cố định (cdnjs, jsDelivr, unpkg…), nên SDK như supabase-js tải về được nhưng không gọi được API. Vì vậy bản claude.ai không nối thẳng được Supabase/Firebase/API riêng.
+
+Đường vòng nếu vẫn muốn bản claude.ai dùng chung một database:
+- Capability `mcp`: trang gọi các connector claude.ai của người xem bằng quyền của họ (không lộ token). Cần một connector cho database đó, có sẵn hoặc tự viết một MCP server từ xa rồi thêm vào claude.ai. Chưa thử.
+- Capability `desktop` với quyền `full-access` (chỉ trong app đã cài): được chạy lệnh và đọc ghi file trên máy (ví dụ một script đồng bộ, hoặc `git`). Chỉ chạy trong app trên máy tính đó, không chạy trên trình duyệt hay điện thoại.
+
+Khi làm app riêng (host riêng, không phải artifact) thì không có giới hạn này. Lúc đó store.js đã tách theo document (`core`, `notes`, `sessions-YYYY-MM`, mỗi cái có `_ts`), nên chỉ cần thêm một lớp remote thứ hai cạnh `tryRemote()` (ví dụ bảng `documents(user_id, name, body jsonb, ts)` trên Postgres/Supabase, bật row-level security theo user). Hàm gộp `mergeJSON` dùng lại được để hợp nhất dữ liệu đang có.
 
 ## Backlog (chưa làm)
 

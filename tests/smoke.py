@@ -134,7 +134,7 @@ try:
         remote = {"core": {"v": 1, "_ts": 1}, "sessions-" + month: {"v": 1, "_ts": 1, "month": month, "sessions": [s0,
             {**s0, "id": "remote-1", "start": s0["start"] + 3600000, "tree": "lotus"}, {**s0, "id": "remote-2", "start": s0["start"] + 7200000, "tree": "maple"}]}}
         ctx = b.new_context(viewport={"width": 1366, "height": 900})
-        ctx.add_init_script("""window.__db = %s; window.claude = { use: async (cap) => cap === 'user' ? { id: async () => 'u1' } : cap === 'db' ? { collection: () => ({
+        ctx.add_init_script("""window.__db = %s; window.claude = { use: async (cap) => cap === 'desktop' ? { install: { state: async () => 'available', request: async () => 'installed' } } : cap === 'user' ? { id: async () => 'u1' } : cap === 'db' ? { collection: () => ({
           get: async () => ({ docs: Object.entries(window.__db).map(([id, body]) => ({ id, exists: true, data: () => JSON.parse(JSON.stringify(body)) })) }),
           doc: (id) => ({ set: async (body) => { window.__db[id] = JSON.parse(JSON.stringify(body)); } }) }) } : null };""" % json.dumps(remote))
         c = ctx.new_page()
@@ -142,6 +142,7 @@ try:
         c.goto(base + "#profile"); c.wait_for_timeout(800)
         if c.evaluate("() => LT.store.mode") != "sync": errors.append("giả lập claude.ai không vào chế độ sync")
         if c.evaluate("() => LT.store.state.sessions.length") != 3: errors.append("bản claude.ai giả lập không đọc được 3 phiên từ db")
+        if not c.locator("button:has-text('Cài thành ứng dụng')").count(): errors.append("Hồ sơ trên claude.ai thiếu nút Cài thành ứng dụng")
         c.fill(".merge-in", local_json); c.wait_for_timeout(500)
         pv = c.inner_text(".merge-preview")
         if f"+{n - 1} phiên" not in pv or "1 phiên trùng" not in pv: errors.append(f"xem trước gộp sai: {pv}")

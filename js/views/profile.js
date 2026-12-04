@@ -169,6 +169,30 @@
             h('td.dim', e.note || '')))))) : h('div.dim', 'Chưa có thao tác nào. Mỗi lần xuất, gộp, ghi đè hay khôi phục sẽ được ghi ở đây (đồng bộ cùng dữ liệu).'),
         log.length > 30 ? h('p.faint', { style: { fontSize: '12px', marginBottom: 0 } }, `Hiện 30 dòng mới nhất / ${log.length}.`) : null);
 
+      // ---------- ứng dụng máy tính (bản claude.ai cài thành app, dùng chung dữ liệu) ----------
+      const appBody = h('div.app-body.dim', 'Đang kiểm tra…');
+      const appPanel = h('div.panel', h('h2', 'Ứng dụng máy tính'), appBody);
+      const D = LT.desktop;
+      const paintApp = (state) => {
+        const p = (...k) => h('p', { style: { margin: '0 0 8px', fontSize: '13px' } }, ...k);
+        appBody.className = 'app-body';
+        if (state === 'app') return appBody.replaceChildren(p(h('b.green', 'Đang chạy như ứng dụng trên máy tính.'), ' Dữ liệu dùng chung với bản trên claude.ai.'));
+        if (state === 'none') return appBody.replaceChildren(
+          p('Bản này đang chạy ', sync ? 'trên claude.ai nhưng chưa được cấp quyền cài app.' : 'trên máy (localStorage), không cài thành app được.'),
+          p(h('span.dim', 'Mở bản trên claude.ai trong ứng dụng Claude trên máy tính rồi bấm "Cài thành ứng dụng" ở đây: '), h('a', { href: D.ARTIFACT_URL, target: '_blank', rel: 'noopener' }, 'mở bản claude.ai')));
+        if (state === 'available') return appBody.replaceChildren(
+          p('Cài trang này thành app riêng (cửa sổ và biểu tượng riêng). App dùng chung dữ liệu với bản trên claude.ai nên không cần gộp JSON.'),
+          h('button.btn.cta', { type: 'button', onclick: async () => {
+            try { const r = await D.install(); if (r === 'installed') LT.toast('Đang cài ứng dụng — Claude sẽ báo khi xong'); else if (r !== 'cancelled') LT.toast('Không cài được: ' + r); D.status().then(paintApp); }
+            catch (err) { LT.toast('Không cài được: ' + (err.message || err)); }
+          } }, 'Cài thành ứng dụng'));
+        if (state === 'installed') return D.canOpen().then((can) => appBody.replaceChildren(
+          p(h('b.green', 'Đã cài trên máy này.'), ' Mở từ danh sách ứng dụng (Start) hoặc bấm nút dưới.'),
+          can ? h('button.btn', { type: 'button', onclick: () => D.open().catch((err) => LT.toast('Không mở được: ' + (err.message || err))) }, 'Mở ứng dụng') : null));
+        appBody.replaceChildren(p('Trình duyệt và điện thoại không cài được. Mở trang này trong ', h('b', 'ứng dụng Claude trên máy tính'), ' (Windows/Mac) để cài.'));
+      };
+      D.status().then(paintApp);
+
       const danger = h('div.panel.danger-zone', h('h2', 'Vùng nguy hiểm'),
         h('p.dim', { style: { marginTop: 0, fontSize: '13px' } }, 'Xoá mọi tiến độ, ghi chú, phiên học và cài đặt (nhật ký dữ liệu được giữ). Có một bản sao lưu trên thiết bị này để khôi phục, nhưng vẫn nên xuất JSON trước.'),
         LT.confirmButton('Xoá toàn bộ dữ liệu', 'Bấm lần nữa để xoá', () => { S.importJSON(JSON.stringify({ app: 'QuanLyHocTap', docs: { core: {}, notes: {} } }), { action: 'reset', note: 'xoá toàn bộ dữ liệu' }); LT.toast('Đã xoá dữ liệu'); LT.app.applyTheme(); LT.app.render(); }, 'btn.danger'));
@@ -179,7 +203,7 @@
           h('p.dim', { style: { marginTop: 0, fontSize: '13px' } }, 'Ảnh hưởng tới trọng số w_m khi tính độ ưu tiên học tiếp ở màn Kiểm tra.'), roleCards),
         h('div.gap-m'), collection,
         h('div.gap-m'),
-        h('div.grid.g2', { style: { alignItems: 'start' } }, h('div.stack', prefs, danger), data),
+        h('div.grid.g2', { style: { alignItems: 'start' } }, h('div.stack', prefs, appPanel, danger), data),
         h('div.gap-m'), logPanel);
     },
   };
