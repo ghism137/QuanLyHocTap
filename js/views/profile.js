@@ -59,6 +59,18 @@
         h('input', { type: 'radio', name: 'career', value: r.id, checked: st.career === r.id, onchange: () => { S.setSetting('career', r.id); LT.toast(`Hướng nghề: ${r.name}`); LT.app.render(); } }),
         h('b', r.name), h('span', r.desc))));
 
+      // ---------- bộ sưu tập cây ----------
+      const F = LT.forest;
+      const planted = {};
+      for (const s of all) if (s.completed) planted[F.treeOf(s)] = (planted[F.treeOf(s)] || 0) + 1;
+      const kinds = F.TREES.filter((t) => planted[t.id]).length;
+      const collection = h('div.panel',
+        h('div.panel-head', h('h2', 'Bộ sưu tập cây'), h('span.mono.dim', `${kinds}/${F.TREES.length} loài`)),
+        h('p.dim', { style: { marginTop: 0, fontSize: '13px' } }, '7 màu × 3 loài. Chọn loài khi bắt đầu Focus; cây mặc định của từng khối đặt ở Lịch.'),
+        h('div.collection', F.COLORS.map((c) => h('div.tp-row', h('span.tp-color', h('i.tp-dot.tc-' + c.id), c.name),
+          F.TREES.filter((t) => t.color === c.id).map((t) => h('div.col-item' + (planted[t.id] ? '' : '.none'), { title: `${t.name} · ${c.name} · ${t.kind === 'flower' ? 'hoa' : 'cây'}` },
+            F.miniTree(t.id, false, 36), h('div', h('div.nm', t.name), h('div.cnt', planted[t.id] ? `×${planted[t.id]}` : 'chưa trồng'))))))));
+
       // ---------- tuỳ chọn ----------
       const themeSeg = h('div.seg', [['dark', 'Tối'], ['light', 'Sáng']].map(([v, l]) => h('button' + ((st.theme || 'dark') === v ? '.on' : ''), { type: 'button', onclick: () => { S.setSetting('theme', v); LT.app.applyTheme(); LT.app.render(); } }, l)));
       const prefs = h('div.panel', h('h2', 'Tuỳ chọn'),
@@ -68,41 +80,107 @@
             h('input', { type: 'number', min: 0, max: 1, step: 0.05, value: st.alpha ?? 0.6, style: { width: '90px' }, onchange: (e) => S.setSetting('alpha', LT.clamp(Number(e.target.value), 0, 1)) }))),
         h('p.faint', { style: { fontSize: '12px', marginBottom: 0 } }, 'Tiến độ chủ đề p = α × (checkpoint đạt) + (1 − α) × (điểm bài cốt lõi).'));
 
-      // ---------- dữ liệu ----------
-      const fileIn = h('input', { type: 'file', accept: 'application/json', style: { display: 'none' }, onchange: async (e) => {
-        const f = e.target.files[0]; if (!f) return;
-        try { S.importJSON(await f.text()); LT.toast('Đã nhập dữ liệu'); LT.app.applyTheme(); LT.app.render(); }
-        catch (err) { LT.toast('Không nhập được: ' + err.message); }
-      } });
+      // ---------- dữ liệu: xuất, gộp, sao lưu ----------
+      const sync = S.mode === 'sync';
       // Tải file bị chặn trong khung artifact của claude.ai → luôn có thêm nút sao chép và ô hiển thị JSON.
-      const exportBox = h('textarea', { readonly: true, style: { display: 'none', minHeight: '120px', marginTop: '8px' } });
+      const exportBox = h('textarea', { readonly: true, style: { display: 'none', minHeight: '100px', marginTop: '8px' } });
       const exportBtn = h('button.btn', { type: 'button', onclick: () => {
         try {
-          const blob = new Blob([S.exportJSON()], { type: 'application/json' });
+          const blob = new Blob([S.exportJSON(true)], { type: 'application/json' });
           const a = h('a', { href: URL.createObjectURL(blob), download: `quanlyhoctap-${LT.dayKey()}.json` });
           document.body.append(a); a.click(); a.remove();
         } catch { /* bị chặn: dùng nút sao chép */ }
       } }, '⇩ Tải JSON');
       const copyBtn = h('button.btn', { type: 'button', onclick: async () => {
-        const text = S.exportJSON();
+        const text = S.exportJSON(true);
         exportBox.value = text; exportBox.style.display = 'block';
-        try { await navigator.clipboard.writeText(text); LT.toast('Đã sao chép JSON — dán vào một file .json để lưu'); }
+        try { await navigator.clipboard.writeText(text); LT.toast('Đã sao chép JSON — dán vào ô Gộp ở bản kia, hoặc lưu thành file .json'); }
         catch { exportBox.select(); LT.toast('Không sao chép tự động được: chọn nội dung trong ô và sao chép tay'); }
       } }, '⧉ Sao chép JSON');
+
+      // Gộp: dán JSON (hoặc chọn file) → xem trước → gộp. Trên claude.ai, gộp xong là tự gửi lên tài khoản.
+      const mergeIn = h('textarea.merge-in', { placeholder: 'Dán JSON đã sao chép từ bản kia (hoặc chọn file .json)…', 'aria-label': 'JSON cần gộp', style: { minHeight: '90px' } });
+      const preview = h('div.merge-preview.dim', 'Dán JSON để xem trước những gì sẽ được thêm.');
+      const mergeBtn = h('button.btn.cta', { type: 'button', disabled: true, onclick: () => {
+        try {
+          const r = S.mergeJSON(mergeIn.value);
+          LT.app.applyTheme(); LT.app.render();
+          LT.toast(`Đã gộp: ${r.summary}` + (sync ? ' — đang gửi lên claude.ai…' : ''));
+          if (sync) waitSynced();
+        } catch (err) { LT.toast('Không gộp được: ' + err.message); }
+      } }, sync ? 'Gộp và gửi lên claude.ai' : 'Gộp vào dữ liệu trên máy');
+      const overwriteBtn = LT.confirmButton('Ghi đè toàn bộ bằng JSON này', 'Bấm lần nữa: thay hết dữ liệu hiện tại', () => {
+        try { S.importJSON(mergeIn.value); LT.toast('Đã ghi đè dữ liệu (có bản sao lưu để khôi phục)'); LT.app.applyTheme(); LT.app.render(); if (sync) waitSynced(); }
+        catch (err) { LT.toast('Không nhập được: ' + err.message); }
+      }, 'btn.small.ghost');
+      overwriteBtn.disabled = true;
+      const doPreview = () => {
+        const text = mergeIn.value.trim();
+        mergeBtn.disabled = overwriteBtn.disabled = true;
+        if (!text) { preview.className = 'merge-preview dim'; preview.textContent = 'Dán JSON để xem trước những gì sẽ được thêm.'; return; }
+        try {
+          const p = S.previewMerge(text);
+          preview.className = 'merge-preview';
+          preview.replaceChildren(h('b', 'Sẽ gộp: '), p.summary,
+            p.exportedAt ? h('div.faint', `Bản xuất ${p.from ? 'từ ' + p.from + ' ' : ''}lúc ${new Date(p.exportedAt).toLocaleString('vi-VN')}`) : null);
+          mergeBtn.disabled = overwriteBtn.disabled = false;
+        } catch (err) { preview.className = 'merge-preview red'; preview.textContent = 'JSON không hợp lệ: ' + err.message; }
+      };
+      mergeIn.addEventListener('input', LT.debounce(doPreview, 250));
+      const fileIn = h('input', { type: 'file', accept: 'application/json,.json', style: { display: 'none' }, onchange: async (e) => {
+        const f = e.target.files[0]; if (!f) return;
+        mergeIn.value = await f.text(); doPreview(); e.target.value = '';
+      } });
+      function waitSynced(t0 = Date.now()) {
+        if (!S.syncPending) return LT.toast('Đã gửi lên claude.ai ✓');
+        if (Date.now() - t0 > 20000) return LT.toast('Chưa gửi xong lên claude.ai — dữ liệu vẫn ở trên máy, sẽ thử lại khi có thay đổi tiếp');
+        setTimeout(() => waitSynced(t0), 500);
+      }
+
+      const bk = S.backupInfo();
+      const backupRow = bk ? h('div.row.backup-row', h('span.dim', `Bản sao lưu ${bk.reason} (${new Date(bk.at).toLocaleString('vi-VN')}), chỉ trên thiết bị này.`),
+        LT.confirmButton('Khôi phục', 'Bấm lần nữa để khôi phục', () => {
+          try { S.restoreBackup(); LT.toast('Đã khôi phục bản sao lưu'); LT.app.applyTheme(); LT.app.render(); if (sync) waitSynced(); }
+          catch (err) { LT.toast('Không khôi phục được: ' + err.message); }
+        }, 'btn.small')) : null;
+
       const data = h('div.panel', h('h2', 'Dữ liệu'),
-        h('p', { style: { marginTop: 0 } }, 'Đang lưu: ', S.mode === 'sync' ? h('b.green', 'đồng bộ theo tài khoản claude.ai') : h('b.amber', 'chỉ trong trình duyệt này (localStorage)')),
-        h('p.dim', { style: { fontSize: '13px' } }, 'Nên xuất JSON định kỳ để sao lưu. Nhập JSON sẽ ghi đè toàn bộ dữ liệu hiện tại.'),
-        h('div.row', exportBtn, copyBtn, h('button.btn', { type: 'button', onclick: () => fileIn.click() }, '⇧ Nhập JSON'), fileIn), exportBox);
+        h('p', { style: { marginTop: 0 } }, 'Đang lưu: ', sync ? h('b.green', 'đồng bộ theo tài khoản claude.ai') : h('b.amber', 'chỉ trong trình duyệt này (localStorage)')),
+        h('div.label', 'Xuất'),
+        h('div.row', exportBtn, copyBtn), exportBox,
+        h('div.gap-m'),
+        h('div.label', 'Gộp dữ liệu từ nơi khác'),
+        h('p.dim', { style: { fontSize: '13px', margin: '0 0 8px' } }, sync
+          ? 'Ở bản chạy trên máy: Hồ sơ → Sao chép JSON, rồi dán vào đây. Phiên học trùng được bỏ qua nên gộp nhiều lần vẫn an toàn.'
+          : 'Ở bản trên claude.ai: Hồ sơ → Sao chép JSON, rồi dán vào đây. Muốn đưa dữ liệu máy này lên claude.ai thì làm chiều ngược lại: Sao chép JSON ở đây, dán vào ô Gộp trên claude.ai.'),
+        mergeIn, preview,
+        h('div.row', { style: { marginTop: '8px' } }, h('button.btn', { type: 'button', onclick: () => fileIn.click() }, '⇧ Chọn file…'), fileIn, h('span.spacer'), overwriteBtn, mergeBtn),
+        backupRow ? [h('hr'), backupRow] : null);
+
+      // ---------- nhật ký dữ liệu ----------
+      const ACT = { export: 'Xuất', merge: 'Gộp', import: 'Ghi đè', restore: 'Khôi phục', reset: 'Xoá' };
+      const log = [...(S.state.dataLog || [])].reverse();
+      const logPanel = h('div.panel',
+        h('div.panel-head', h('h2', 'Nhật ký dữ liệu'), h('span.mono.dim', `${log.length} dòng`)),
+        log.length ? h('div.table-wrap', h('table.data-log', h('thead', h('tr', h('th', 'Lúc'), h('th', 'Ở đâu'), h('th', 'Thao tác'), h('th', 'Chi tiết'))),
+          h('tbody', log.slice(0, 30).map((e) => h('tr',
+            h('td.mono', { style: { whiteSpace: 'nowrap' } }, new Date(e.at).toLocaleString('vi-VN', { day: '2-digit', month: '2-digit', year: '2-digit', hour: '2-digit', minute: '2-digit' })),
+            h('td', e.where || ''), h('td', h('span.tag' + ({ merge: '.green', import: '.amber', restore: '.amber', reset: '.red' }[e.action] || ''), ACT[e.action] || e.action)),
+            h('td.dim', e.note || '')))))) : h('div.dim', 'Chưa có thao tác nào. Mỗi lần xuất, gộp, ghi đè hay khôi phục sẽ được ghi ở đây (đồng bộ cùng dữ liệu).'),
+        log.length > 30 ? h('p.faint', { style: { fontSize: '12px', marginBottom: 0 } }, `Hiện 30 dòng mới nhất / ${log.length}.`) : null);
+
       const danger = h('div.panel.danger-zone', h('h2', 'Vùng nguy hiểm'),
-        h('p.dim', { style: { marginTop: 0, fontSize: '13px' } }, 'Xoá mọi tiến độ, ghi chú, phiên học và cài đặt. Không hoàn tác được — hãy xuất JSON trước.'),
-        LT.confirmButton('Xoá toàn bộ dữ liệu', 'Bấm lần nữa để xoá vĩnh viễn', () => { S.importJSON(JSON.stringify({ app: 'QuanLyHocTap', docs: { core: {}, notes: {} } })); LT.toast('Đã xoá dữ liệu'); LT.app.applyTheme(); LT.app.render(); }, 'btn.danger'));
+        h('p.dim', { style: { marginTop: 0, fontSize: '13px' } }, 'Xoá mọi tiến độ, ghi chú, phiên học và cài đặt (nhật ký dữ liệu được giữ). Có một bản sao lưu trên thiết bị này để khôi phục, nhưng vẫn nên xuất JSON trước.'),
+        LT.confirmButton('Xoá toàn bộ dữ liệu', 'Bấm lần nữa để xoá', () => { S.importJSON(JSON.stringify({ app: 'QuanLyHocTap', docs: { core: {}, notes: {} } }), { action: 'reset', note: 'xoá toàn bộ dữ liệu' }); LT.toast('Đã xoá dữ liệu'); LT.app.applyTheme(); LT.app.render(); }, 'btn.danger'));
 
       root.append(h('div.page-head', h('h1', 'Hồ sơ')),
         hero, h('div.gap-m'), kpis, h('div.gap-m'),
         h('div.panel', h('div.panel-head', h('h2', 'Hướng nghề'), h('a.dim', { href: '#tests' }, 'xem độ ưu tiên')),
           h('p.dim', { style: { marginTop: 0, fontSize: '13px' } }, 'Ảnh hưởng tới trọng số w_m khi tính độ ưu tiên học tiếp ở màn Kiểm tra.'), roleCards),
+        h('div.gap-m'), collection,
         h('div.gap-m'),
-        h('div.grid.g2', { style: { alignItems: 'start' } }, h('div.stack', prefs, danger), data));
+        h('div.grid.g2', { style: { alignItems: 'start' } }, h('div.stack', prefs, danger), data),
+        h('div.gap-m'), logPanel);
     },
   };
 })();

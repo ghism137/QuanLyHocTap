@@ -129,7 +129,7 @@
     const axis = h('div.timeline-axis', ['00', '06', '12', '18', '24'].map((x) => h('span', x + 'h')));
     const rows = list.map((s) => h('div.sess',
       h('span.time', hhmm(s.start)),
-      LT.forest.miniTree(LT.forest.speciesOf(s.block), !s.completed, 18),
+      LT.forest.miniTree(LT.forest.treeOf(s), !s.completed, 18),
       h('span.what', h('b', s.block || '—'), s.topic ? [' · ', h('a', { href: `#topic-${s.topic}` }, P.topicById(s.topic)?.title || s.topic)] : null,
         s.result || s.intent ? h('span.dim', ' · ' + (s.result || s.intent)) : null),
       h('span.mono', { style: { fontSize: '12px' } }, LT.fmtMin(s.actual || 0), ' ',
@@ -165,7 +165,7 @@
         style: { background: m ? `color-mix(in srgb, var(--green) ${Math.round(6 + 26 * ratio)}%, var(--panel))` : null },
         onclick: () => { ui.period = 'day'; ui.anchor = k; LT.app.render(); } },
         h('span.n', String(d.getDate())),
-        h('span.minis', list.slice(0, 6).map((s) => LT.forest.miniTree(LT.forest.speciesOf(s.block), !s.completed, 13)), list.length > 6 ? h('span.dim', { style: { fontSize: '10px', lineHeight: '13px' } }, `+${list.length - 6}`) : null),
+        h('span.minis', list.slice(0, 6).map((s) => LT.forest.miniTree(LT.forest.treeOf(s), !s.completed, 13)), list.length > 6 ? h('span.dim', { style: { fontSize: '10px', lineHeight: '13px' } }, `+${list.length - 6}`) : null),
         h('span.m', m ? LT.fmtMin(m) : '')));
     });
     return h('div', h('h2', 'Lịch tháng'), h('div.month', ['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN'].map((x) => h('div.wd', x)), cells));
@@ -206,8 +206,11 @@
       kpi('Hoàn thành', m.completion != null ? LT.pct(m.completion) : '—'),
       kpi('Tập trung', m.avgFocus != null ? m.avgFocus.toFixed(1) : '—', m.avgFocus != null ? '/5' : ''));
 
-    const legend = h('div.legend', S.state.settings.blocks.map((b) => h('span', F.miniTree(F.speciesOf(b.id), false, 16), `${b.id} ${b.name}`)),
-      h('span', F.miniTree('round', true, 16), 'bỏ ngang'));
+    // Chú giải: các loài có trong khoảng đang xem, theo thứ tự bộ sưu tập
+    const cnt = {};
+    for (const s of list) if (s.completed) cnt[F.treeOf(s)] = (cnt[F.treeOf(s)] || 0) + 1;
+    const legend = list.length ? h('div.legend', F.TREES.filter((t) => cnt[t.id]).map((t) => h('span', F.miniTree(t.id, false, 16), `${t.name} ×${cnt[t.id]}`)),
+      list.length - alive ? h('span', F.miniTree('round', true, 16), `bỏ ngang ×${list.length - alive}`) : null) : null;
 
     const byDay = {};
     for (const s of list) (byDay[LT.dayKey(new Date(s.start))] = byDay[LT.dayKey(new Date(s.start))] || []).push(s);

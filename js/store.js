@@ -30,8 +30,9 @@
     checkpoints: {}, // "topicId/CPx" -> {done, date, evidence}
     library: {},     // refId -> 'reading' | 'done'
     tests: [],       // {id, subject, date, c, note}
+    dataLog: [],     // nhật ký dữ liệu: {at, action: export|merge|import|restore, where, note} (mới nhất ở cuối, giữ 100 dòng)
     notes: {},       // topicId -> markdown
-    sessions: [],    // {id, start, end, planned, actual, block, topic, completed, focus, energy, distractions, leaves, result, manual}
+    sessions: [],    // {id, start, end, planned, actual, block, tree, topic, completed, focus, energy, distractions, leaves, result, manual}
   });
 
   const state = defaults();
@@ -39,6 +40,7 @@
   let mode = 'local';
   let remoteCol = null;
   const dirty = new Set();
+  const BACKUP_KEY = PREFIX + 'backup'; // bản sao trước lần nhập/gộp gần nhất (chỉ trên thiết bị này)
 
   // ---------- (de)serialise theo document ----------
   const monthOf = (ts) => { const d = new Date(ts); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`; };
@@ -47,8 +49,8 @@
   function docBody(name) {
     const _ts = docTs[name] || 0;
     if (name === 'core') {
-      const { settings, topics, problems, checkpoints, library, tests } = state;
-      return { v: 1, _ts, settings, topics, problems, checkpoints, library, tests };
+      const { settings, topics, problems, checkpoints, library, tests, dataLog } = state;
+      return { v: 1, _ts, settings, topics, problems, checkpoints, library, tests, dataLog };
     }
     if (name === 'notes') return { v: 1, _ts, notes: state.notes };
     if (name.startsWith('sessions-')) {
@@ -64,6 +66,7 @@
       state.settings = { ...d.settings, ...(body.settings || {}) };
       for (const k of ['topics', 'problems', 'checkpoints', 'library']) state[k] = body[k] || {};
       state.tests = body.tests || [];
+      state.dataLog = body.dataLog || []; // dữ liệu cũ chưa có nhật ký
     } else if (name === 'notes') {
       state.notes = body.notes || {};
     } else if (name.startsWith('sessions-')) {
@@ -78,7 +81,7 @@
     const names = [];
     for (let i = 0; i < localStorage.length; i++) {
       const k = localStorage.key(i);
-      if (k && k.startsWith(PREFIX) && k !== PREFIX + 'active') names.push(k.slice(PREFIX.length));
+      if (k && k.startsWith(PREFIX) && k !== PREFIX + 'active' && k !== BACKUP_KEY) names.push(k.slice(PREFIX.length));
     }
     names.sort(); // core, notes, sessions-… (thứ tự không quan trọng ngoài core trước)
     for (const n of names) {
@@ -159,6 +162,83 @@
   }
   const touchSession = (s) => touch('sessions-' + monthOf(s.start));
 
+  // ---------- nhật ký, sao lưu, gộp ----------
+  const where = () => (mode === 'sync' ? 'claude.ai' : location.protocol === 'file:' ? 'máy (file)' : 'máy (' + location.host + ')');
+  function pushLog(action, note) {
+    state.dataLog = [...(state.dataLog || []), { at: Date.now(), action, where: where(), note }].slice(-100);
+  }
+  function backup(reason) {
+    try { localStorage.setItem(BACKUP_KEY, JSON.stringify({ at: Date.now(), reason, json: exportText() })); return true; }
+    catch (e) { console.warn('không lưu được bản sao lưu', e); return false; }
+  }
+  function parseExport(text) {
+    const obj = JSON.parse(text);
+    if (!obj || obj.app !== 'QuanLyHocTap' || !obj.docs) throw new Error('File không đúng định dạng xuất của QuanLyHocTap');
+    const sessions = [];
+    for (const [n, b] of Object.entries(obj.docs)) if (n.startsWith('sessions-') && b && Array.isArray(b.sessions)) sessions.push(...b.sessions);
+    return { exportedAt: obj.exportedAt, from: obj.from, core: obj.docs.core || {}, notes: obj.docs.notes || {}, sessions };
+  }
+  const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+
+  /** Tính kết quả gộp `inc` vào dữ liệu hiện tại. Không đổi state; trả {stats, result}.
+   *  Quy tắc: phiên học và kiểm tra gộp theo id (trùng thì giữ bản đang có); chủ đề/bài/checkpoint/tài liệu
+   *  gộp theo khoá, trùng khoá thì bản sửa sau thắng (bài tập theo updatedAt, còn lại theo thời điểm sửa của cả gói);
+   *  cài đặt lấy của gói sửa sau (lịch riêng theo ngày thì gộp); ghi chú khác nhau thì nối cả hai. */
+  function planMerge(inc) {
+    const incNewer = (inc.core._ts || 0) > (docTs.core || 0);
+    const stats = { sessions: 0, trees: 0, sessionsDup: 0, tests: 0, notes: 0, added: 0, updated: 0, settings: false };
+    const have = new Set(state.sessions.map((s) => s.id));
+    const newSessions = [];
+    for (const s of inc.sessions) {
+      if (!s || !s.start) continue;
+      const id = s.id || `${s.start}-${s.block || ''}`;
+      if (have.has(id)) { stats.sessionsDup++; continue; }
+      have.add(id); newSessions.push({ ...s, id });
+      stats.sessions++; if (s.completed) stats.trees++;
+    }
+    const maps = {};
+    for (const k of ['topics', 'problems', 'checkpoints', 'library']) {
+      const cur = { ...state[k] }; const other = inc.core[k] || {};
+      for (const [key, v] of Object.entries(other)) {
+        if (!(key in cur)) { cur[key] = v; stats.added++; continue; }
+        if (same(cur[key], v)) continue;
+        const takeInc = k === 'problems' && cur[key]?.updatedAt && v?.updatedAt ? v.updatedAt > cur[key].updatedAt : incNewer;
+        if (takeInc) { cur[key] = v; stats.updated++; }
+      }
+      maps[k] = cur;
+    }
+    const testIds = new Set(state.tests.map((t) => t.id));
+    const tests = [...state.tests];
+    for (const t of inc.core.tests || []) if (t && !testIds.has(t.id)) { tests.push(t); testIds.add(t.id); stats.tests++; }
+    let settings = state.settings;
+    if (incNewer && inc.core.settings && !same(inc.core.settings, state.settings)) {
+      settings = { ...defaults().settings, ...inc.core.settings, dayOverrides: { ...(state.settings.dayOverrides || {}), ...(inc.core.settings.dayOverrides || {}) } };
+      stats.settings = true;
+    }
+    const notes = { ...state.notes };
+    for (const [k, v] of Object.entries(inc.notes.notes || {})) {
+      const c = notes[k];
+      if (!v || c === v) continue;
+      if (!c || v.includes(c)) notes[k] = v;
+      else if (c.includes(v)) continue;
+      else notes[k] = c + '\n\n---\n*(gộp từ bản khác)*\n\n' + v;
+      stats.notes++;
+    }
+    const logAt = new Set((state.dataLog || []).map((e) => e.at + e.action));
+    const dataLog = [...(state.dataLog || []), ...(inc.core.dataLog || []).filter((e) => e && !logAt.has(e.at + e.action))].sort((a, b) => a.at - b.at).slice(-100);
+    return { stats, result: { newSessions, maps, tests, settings, notes, dataLog } };
+  }
+  function summary(st) {
+    const parts = [`+${st.sessions} phiên (${st.trees} cây)`];
+    if (st.sessionsDup) parts.push(`${st.sessionsDup} phiên trùng bỏ qua`);
+    if (st.added || st.updated) parts.push(`tiến độ +${st.added} mục, ${st.updated} mục cập nhật`);
+    if (st.tests) parts.push(`+${st.tests} lần kiểm tra`);
+    if (st.notes) parts.push(`${st.notes} ghi chú gộp`);
+    if (st.settings) parts.push('cài đặt theo bản mới hơn');
+    return parts.join(' · ');
+  }
+  const exportText = () => JSON.stringify({ app: 'QuanLyHocTap', exportedAt: new Date().toISOString(), from: where(), docs: Object.fromEntries(allDocNames().map((n) => [n, docBody(n)])) }, null, 1);
+
   // ---------- API nghiệp vụ ----------
   const S = {
     state,
@@ -223,16 +303,47 @@
     getActive() { try { return JSON.parse(localStorage.getItem(PREFIX + 'active')); } catch { return null; } },
     setActive(a) { if (a) localStorage.setItem(PREFIX + 'active', JSON.stringify(a)); else localStorage.removeItem(PREFIX + 'active'); },
 
-    exportJSON() {
-      return JSON.stringify({ app: 'QuanLyHocTap', exportedAt: new Date().toISOString(), docs: Object.fromEntries(allDocNames().map((n) => [n, docBody(n)])) }, null, 1);
+    /** Xuất toàn bộ dữ liệu. log=true ghi một dòng nhật ký (nút Tải/Sao chép). */
+    exportJSON(log = false) {
+      if (log) { pushLog('export', `${state.sessions.length} phiên`); touch('core'); }
+      return exportText();
     },
-    importJSON(text) {
+    get syncPending() { return dirty.size > 0 || flushing; },
+    /** Xem trước kết quả gộp, không đổi dữ liệu */
+    previewMerge(text) { const inc = parseExport(text); const { stats } = planMerge(inc); return { stats, summary: summary(stats), exportedAt: inc.exportedAt, from: inc.from }; },
+    /** Gộp gói JSON vào dữ liệu hiện tại; sao lưu trước; trên claude.ai thì tự gửi lên db. */
+    mergeJSON(text) {
+      const inc = parseExport(text);
+      const { stats, result } = planMerge(inc);
+      backup('trước khi gộp');
+      const months = new Set(result.newSessions.map((s) => 'sessions-' + monthOf(s.start)));
+      state.sessions.push(...result.newSessions); state.sessions.sort((a, b) => a.start - b.start);
+      Object.assign(state, result.maps);
+      state.tests = result.tests; state.settings = result.settings; state.dataLog = result.dataLog;
+      const notesChanged = !same(state.notes, result.notes); state.notes = result.notes;
+      pushLog('merge', `từ ${inc.from || 'bản xuất'}${inc.exportedAt ? ' ' + new Date(inc.exportedAt).toLocaleString('vi-VN') : ''}: ${summary(stats)}`);
+      touch('core', ...(notesChanged ? ['notes'] : []), ...months);
+      return { stats, summary: summary(stats) };
+    },
+    backupInfo() { try { const b = JSON.parse(localStorage.getItem(BACKUP_KEY)); return b ? { at: b.at, reason: b.reason } : null; } catch { return null; } },
+    restoreBackup() {
+      const b = JSON.parse(localStorage.getItem(BACKUP_KEY) || 'null'); if (!b) throw new Error('Không có bản sao lưu');
+      S.importJSON(b.json, { noBackup: true, action: 'restore', note: `khôi phục bản ${b.reason} (${new Date(b.at).toLocaleString('vi-VN')})` });
+      localStorage.removeItem(BACKUP_KEY);
+    },
+    importJSON(text, { noBackup = false, action = 'import', note = 'ghi đè toàn bộ' } = {}) {
       const obj = JSON.parse(text);
       if (!obj || obj.app !== 'QuanLyHocTap' || !obj.docs) throw new Error('File không đúng định dạng xuất của QuanLyHocTap');
+      if (!noBackup) backup('trước khi ' + (action === 'reset' ? 'xoá dữ liệu' : 'ghi đè'));
+      const keepLog = state.dataLog || [];
       const before = allDocNames(); // các tháng cũ cũng phải được ghi lại (thành rỗng nếu không còn)
       Object.assign(state, defaults());
       for (const [n, b] of Object.entries(obj.docs)) applyDoc(n, b);
       state.sessions.sort((a, b) => a.start - b.start);
+      // Nhật ký giữ lại qua lần ghi đè (gộp với nhật ký của gói nhập)
+      const seen = new Set((state.dataLog || []).map((e) => e.at + e.action));
+      state.dataLog = [...(state.dataLog || []), ...keepLog.filter((e) => !seen.has(e.at + e.action))].sort((a, b) => a.at - b.at);
+      pushLog(action, note);
       touch(...new Set([...before, ...allDocNames()]));
     },
 

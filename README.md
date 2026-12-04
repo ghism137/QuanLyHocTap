@@ -18,7 +18,7 @@ Không cần build để chạy web. Có ba cách:
 | Host tĩnh (GitHub Pages, `python -m http.server`) | localStorage | Không |
 | Artifact trên claude.ai | Đồng bộ theo tài khoản (capability `db`) | Có (capability `sample`) |
 
-Dữ liệu cá nhân xuất/nhập được dạng JSON ở màn **Hồ sơ**.
+Dữ liệu cá nhân xuất/gộp/ghi đè được dạng JSON ở màn **Hồ sơ**. Hai nơi chạy không tự đồng bộ: để đưa dữ liệu trên máy lên claude.ai, bấm *Sao chép JSON* ở bản trên máy rồi dán vào ô *Gộp* ở bản claude.ai (phiên trùng được bỏ qua; có bản sao lưu và nhật ký dữ liệu).
 
 ## Cấu trúc
 
@@ -31,7 +31,7 @@ js/
   store.js                 lưu trữ: localStorage + đồng bộ db trên claude.ai
   progress.js              p_t, P, ρ, lịch tuần, khối học theo ngày (mẫu theo thứ + ngoại lệ), ôn tập, P_m
   analytics.js             giờ học, giờ hiệu dụng, hiệu suất, gợi ý điều chỉnh
-  forest.js                vẽ cây và khu rừng isometric bằng SVG
+  forest.js                21 loài cây/hoa (7 màu × 3) và khu rừng isometric bằng SVG
   claude.js                Hỏi Claude (giải thích, gợi ý 3 cấp, ra đề, chấm L0–L3)
   views/forest.js          Rừng (trang chủ): rừng theo ngày/tuần/tháng + việc hôm nay
   views/roadmap.js         Roadmap: tổng quan module (#roadmap) và trang module (#module-<id>)
@@ -46,6 +46,8 @@ content-src/               NGUỒN nội dung (YAML) — sửa ở đây
   schedule.yaml            lịch mặc định, khối học, giai đoạn
   references.yaml          thư viện tài liệu
   algorithms/              môn Thuật toán: _subject.yaml + tier0..3.yaml
+  ai-algorithms/           A3 Thuật toán cho AI: _subject.yaml + tier-search/sequence/vector.yaml
+  math/t0..t5/             roadmap Toán dạng đề cương (chỉ _subject.yaml)
 content/                   SINH RA bởi scripts/build_content.py (đừng sửa tay)
   data.js / data.json      toàn bộ nội dung cho web
   links.txt                mọi link để kiểm tra

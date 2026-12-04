@@ -142,7 +142,9 @@
     const S = LT.store;
     const blocks = st().blocks;
     const rows = blocks.map((b, i) => h('tr',
-      h('td', h('span.row', { style: { gap: '6px', flexWrap: 'nowrap' } }, LT.forest.miniTree(LT.forest.speciesOf(b.id), false, 18), h('b.mono', b.id))),
+      h('td', h('span.row', { style: { gap: '6px', flexWrap: 'nowrap' } }, LT.forest.miniTree(LT.forest.blockTree(b.id), false, 22), h('b.mono', b.id))),
+      h('td', h('select', { 'aria-label': `Cây mặc định của khối ${b.id}`, onchange: (e) => { blocks[i].tree = e.target.value; S.touch('core'); LT.app.render(); } },
+        LT.forest.COLORS.map((c) => h('optgroup', { label: c.name }, LT.forest.TREES.filter((t) => t.color === c.id).map((t) => h('option', { value: t.id, selected: LT.forest.blockTree(b.id) === t.id }, t.name)))))),
       h('td', h('input', { type: 'text', value: b.name, style: { width: '100%' }, 'aria-label': `Tên khối ${b.id}`, onchange: (e) => { blocks[i].name = e.target.value.trim() || b.name; S.touch('core'); } })),
       h('td', h('input', { type: 'number', min: 5, max: 240, step: 5, value: b.minutes, style: { width: '76px' }, 'aria-label': `Phút khối ${b.id}`, onchange: (e) => { blocks[i].minutes = LT.clamp(Number(e.target.value) || b.minutes, 5, 240); S.touch('core'); LT.app.render(); } })),
       h('td', h('select', { 'aria-label': `Loại khối ${b.id}`, onchange: (e) => { blocks[i].kind = e.target.value; S.touch('core'); LT.app.render(); } },
@@ -159,8 +161,8 @@
     };
     return h('div.panel',
       h('div.panel-head', h('h2', 'Khối học'), h('button.btn.small', { type: 'button', onclick: add }, LT.icon('plus'), 'Thêm khối')),
-      h('div.table-wrap', h('table', h('thead', h('tr', h('th', 'Khối'), h('th', 'Tên'), h('th', 'Phút (ngày đầy đủ)'), h('th', 'Loại'), h('th', ''))), h('tbody', rows))),
-      h('p.faint', { style: { fontSize: '12px', marginBottom: 0 } }, 'Mỗi ngày, các khối được co giãn theo tỉ lệ phút này cho khớp số phút mục tiêu. Mỗi khối trồng một loài cây riêng trong Rừng.'));
+      h('div.table-wrap', h('table', h('thead', h('tr', h('th', 'Khối'), h('th', 'Cây'), h('th', 'Tên'), h('th', 'Phút (ngày đầy đủ)'), h('th', 'Loại'), h('th', ''))), h('tbody', rows))),
+      h('p.faint', { style: { fontSize: '12px', marginBottom: 0 } }, 'Mỗi ngày, các khối được co giãn theo tỉ lệ phút này cho khớp số phút mục tiêu. Cây = loài trồng mặc định khi bắt đầu Focus với khối này (vẫn đổi được ở màn Focus).'));
   }
 
   function roadmapPanel() {
