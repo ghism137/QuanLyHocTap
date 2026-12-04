@@ -46,6 +46,11 @@
   };
 
   /** Chủ đề dạng đề cương trong các bậc chưa soạn (phần tử `topics` là object, không phải chuỗi). */
+  const outlineCounts = (list) => {
+    const c = { none: 0, learning: 0, done: 0, skip: 0 };
+    list.forEach((t) => { const k = LT.store.topic(t.id).status || 'none'; c[k] = (c[k] || 0) + 1; });
+    return c;
+  };
   const outlineTopics = (content) => (content?.tiers || []).filter((t) => t.locked).flatMap((t) => (t.topics || []).filter((x) => x && typeof x === 'object'));
 
   function moduleCard(s) {
@@ -57,10 +62,11 @@
     const test = last ? h('span.tag', { title: `Kiểm tra gần nhất ${last.date}` }, `c = ${last.c}`) : null;
     const outline = !has && content ? outlineTopics(content) : [];
     if (outline.length) {
-      return h('a.mod', { href: `#module-${s.id}` }, h('div.row', h('span.code', s.code), h('span.spacer'), h('span.chip.planned', 'Roadmap')),
+      const oc = outlineCounts(outline);
+      return h('a.mod', { href: `#module-${s.id}` }, h('div.row', h('span.code', s.code), h('span.spacer'), h('span.chip.' + (oc.learning ? 'learning' : 'planned'), oc.learning ? 'Đang học' : 'Roadmap')),
         h('div.name', s.name),
         h('div.dim', { style: { fontSize: '12px' } }, `${outline.length} chủ đề đề cương · ${content.tiers.length} tầng · chưa soạn nội dung`),
-        h('div.meta', lvl, test));
+        h('div.meta', lvl, test, oc.done + oc.skip ? h('span.st-done', `${oc.done + oc.skip} xong`) : null, oc.learning ? h('span.st-learning', `${oc.learning} đang học`) : null));
     }
     if (!has) {
       return h('div.mod.planned', h('div.row', h('span.code', s.code), h('span.spacer'), h('span.chip.planned', 'Đang soạn')),
@@ -91,7 +97,17 @@
   }
 
   /** Một dòng đề cương: bấm để xem nguồn, tiên quyết, Làm, Hiểu. */
-  function outlineItem(t, idx, sid, byId) {
+  function outlineItem(t, idx, sid, byId, onStatus) {
+    const S = LT.store;
+    const cur = () => S.topic(t.id).status || 'none';
+    const chip = h('span.chip.' + cur(), STATUS[cur()]);
+    const btns = h('div.seg', Object.entries(STATUS).map(([k, l]) =>
+      h('button' + (cur() === k ? '.on' : ''), { type: 'button', onclick: () => {
+        S.setTopicStatus(t.id, k);
+        chip.className = 'chip ' + k; chip.textContent = STATUS[k];
+        [...btns.children].forEach((b, i) => b.classList.toggle('on', Object.keys(STATUS)[i] === k));
+        onStatus && onStatus();
+      } }, l)));
     const pre = (t.prereq || []).map((p) => {
       const [code, pid] = p.includes('·') ? p.split('·') : [null, p];
       const other = code ? LT.data.subjects.find((s) => s.code === code) : null;
@@ -100,9 +116,10 @@
     });
     const row = (label, ...v) => h('div.ol-row', h('span.label', label), h('div', ...v));
     return h('details.outline', { id: `ol-${sid}-${t.id}` },
-      h('summary', h('span.mono.dim', String(idx)), h('span.t', t.title), h('span.spacer'),
+      h('summary', h('span.mono.dim', String(idx)), h('span.t', t.title), h('span.spacer'), chip,
         h('span.stars', { title: `Độ khó ${t.stars}/5` }, LT.stars(t.stars)), h('code.dim', t.id)),
       h('div.ol-body',
+        row('Trạng thái', btns),
         t.src ? row('Nguồn', t.src) : null,
         row('Tiên quyết', pre.length ? pre : h('span.dim', 'không')),
         t.practice ? row('Làm', LT.mdEl(t.practice)) : null,
@@ -126,6 +143,13 @@
       const outline = outlineTopics(content);
       const outlineOnly = !st.topics.length && outline.length > 0;
       // id → chủ đề (đề cương) của mọi môn, để hiện tên tiên quyết khác môn
+      const olStats = h('div.mod-stats', { style: { marginTop: '12px' } });
+      const paintOl = () => {
+        const c = outlineCounts(outline);
+        olStats.replaceChildren(mstat('Đang học', `${c.learning}`, 'st-learning'), mstat('Xong / miễn', `${c.done} / ${c.skip}`, 'st-done'),
+          mstat('Tiến độ đề cương', LT.pct(outline.length ? (c.done + c.skip) / outline.length : 0)));
+      };
+      paintOl();
       const byId = {};
       for (const c of Object.values(LT.data.content)) for (const t of [...c.topics, ...outlineTopics(c)]) byId[t.id] = byId[t.id] || t;
       root.append(crumbs,
@@ -134,10 +158,11 @@
           h('div', LT.mdEl(content.summary)),
           outlineOnly ? h('div',
             h('div.row', h('span.label', { style: { margin: 0 } }, 'Roadmap dạng đề cương'), h('span.spacer'), h('span.chip.planned', 'Chưa soạn nội dung')),
+            olStats,
             h('div.mod-stats', { style: { marginTop: '12px' } },
               mstat('Chủ đề', `${outline.length}`), mstat('Tầng', `${content.tiers.length}`),
               mstat('Mức đích', LEVEL[subject?.target] || '—'), mstat('Tiên quyết khác môn', `${outline.reduce((a, t) => a + (t.prereq || []).filter((p) => p.includes('·')).length, 0)}`)),
-            h('p.dim', { style: { fontSize: '12.5px', margin: '12px 0 0' } }, 'Bấm từng chủ đề để xem nguồn, tiên quyết, dòng Làm (đầu ra kiểm chứng được) và Hiểu (câu hỏi tự kiểm). Tiến độ chỉ tính khi chủ đề đã có nội dung chi tiết.'))
+            h('p.dim', { style: { fontSize: '12.5px', margin: '12px 0 0' } }, 'Bấm từng chủ đề để xem nguồn, tiên quyết, dòng Làm (đầu ra kiểm chứng được) và Hiểu (câu hỏi tự kiểm), và đổi trạng thái. Tiến độ P của môn chỉ tính khi chủ đề đã có nội dung chi tiết.'))
           : h('div',
             h('div.row', h('span.label', { style: { margin: 0 } }, 'Tiến độ P'), h('span.spacer'), h('span.stat', LT.pct(st.P))),
             h('div', { style: { margin: '6px 0 12px' } }, LT.bar(st.P)),
@@ -166,7 +191,7 @@
             if (filt.status) continue;
             const items = tier.topics || [];
             body = items.some((x) => x && typeof x === 'object')
-              ? h('div.outline-list', items.map((x) => (typeof x === 'object' ? outlineItem(x, outline.indexOf(x) + 1, id, byId) : h('div.dim', x))))
+              ? h('div.outline-list', items.map((x) => (typeof x === 'object' ? outlineItem(x, outline.indexOf(x) + 1, id, byId, paintOl) : h('div.dim', x))))
               : h('ul.locked-list', items.map((x) => h('li', x)));
           }
           else if (!tTopics.length) { if (filt.status) continue; body = h('div.empty', 'Chưa có chủ đề.'); }

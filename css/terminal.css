@@ -222,6 +222,8 @@ a.mod:hover { text-decoration: none; border-color: var(--accent); background: va
 .outline .ol-row { display: grid; grid-template-columns: 92px 1fr; gap: 10px; align-items: baseline; }
 .outline .ol-row .label { margin: 0; }
 .outline .ol-row .md p { margin: 0; }
+.outline summary .chip { margin-right: 8px; }
+.outline .ol-row .seg { justify-self: start; }
 .outline .ol-row .tag { margin: 0 6px 4px 0; display: inline-block; }
 
 /* ---------- topic ---------- */
