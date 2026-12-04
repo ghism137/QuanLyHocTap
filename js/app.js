@@ -111,11 +111,27 @@
 
   function setBadge() {
     const b = document.getElementById('storage-badge');
-    const sync = LT.store.mode === 'sync';
-    b.textContent = sync ? 'SYNC' : 'LOCAL';
-    b.classList.toggle('sync', sync);
-    b.title = sync ? 'Đồng bộ theo tài khoản claude.ai' : 'Lưu trong trình duyệt này';
+    const m = LT.store.mode, err = LT.store.lastError;
+    const TXT = { sync: 'SYNC', connecting: 'SYNC…', error: 'SYNC !', local: 'LOCAL' };
+    b.textContent = TXT[m] || 'LOCAL';
+    b.classList.toggle('sync', m === 'sync');
+    b.classList.toggle('warn', m === 'connecting' || m === 'error');
+    b.title = m === 'sync' ? 'Đồng bộ theo tài khoản claude.ai'
+      : m === 'connecting' ? 'Đang kết nối kho dữ liệu claude.ai; thay đổi vẫn được giữ và sẽ gửi khi kết nối xong' + (err ? ` (${err})` : '')
+      : m === 'error' ? 'Chưa gửi được lên claude.ai, sẽ thử lại: ' + err
+      : 'Lưu trong trình duyệt này';
   }
+
+  // Dữ liệu đổi từ nơi khác (tab/app khác): vẽ lại, nhưng không cắt ngang khi đang gõ
+  let redrawLater = false;
+  const typing = () => !!document.activeElement?.closest?.('input[type=text], input[type=url], input[type=number], textarea');
+  LT.store.onChange((names, info) => {
+    if (!info?.remote) return;
+    applyTheme();
+    if (typing()) redrawLater = true; else render();
+  });
+  document.addEventListener('focusout', () => { if (redrawLater) { redrawLater = false; setTimeout(() => { if (!typing()) render(); else redrawLater = true; }, 0); } });
+  LT.store.onStatus(() => setBadge());
 
   LT.app = { render, applyTheme, go, ticker };
 
@@ -134,7 +150,10 @@
   setInterval(ticker, 15000);
 
   // Khởi động: hiển thị ngay bằng dữ liệu local, rồi hiển thị lại khi đồng bộ xong.
-  LT.store.init().then((synced) => { setBadge(); applyTheme(); if (synced) render(); });
+  // (lần đọc db đầu tiên nếu có thay đổi sẽ báo qua onChange ở trên và vẽ lại)
+  const ready = LT.store.init(); // đọc localStorage ngay, db ở nền
   applyTheme();
   render();
+  setBadge();
+  ready.then(() => { setBadge(); applyTheme(); });
 })();

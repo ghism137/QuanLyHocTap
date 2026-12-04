@@ -63,6 +63,7 @@ h4 { font-size: 13px; color: var(--dim); font-weight: 600; }
 .top-actions { display: flex; align-items: center; gap: 8px; }
 .storage-badge { font-family: var(--mono); font-size: 11px; padding: 2px 7px; border: 1px solid var(--line2); border-radius: 4px; color: var(--dim); }
 .storage-badge.sync { color: var(--green); border-color: var(--green); }
+.storage-badge.warn { color: var(--amber); border-color: var(--amber); }
 .icon-btn { background: none; border: 1px solid var(--line2); border-radius: 4px; height: 28px; min-width: 30px; padding: 0 7px; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; color: var(--dim); }
 .icon-btn:hover { color: var(--text); border-color: var(--accent); }
 .ico.sm { width: 13px; height: 13px; vertical-align: -2px; }
