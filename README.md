@@ -4,6 +4,10 @@ Website cá nhân để học lại từ đầu theo lộ trình 43 tuần: nộ
 
 Người dùng duy nhất: chủ repo.
 
+Bản chạy trên claude.ai (đồng bộ theo tài khoản, có Hỏi Claude): https://claude.ai/artifact/6kozJbXsbAPp46bBLDSjEK — artifact slug `2e9ba1fe-55f2-445c-b049-74e8037742f4`, capabilities `db`, `user`, `sample`.
+
+Bản claude.ai không xuất bản thư mục `vendor/` (font tự host bị chặn): KaTeX và marked được tải từ jsDelivr, font từ Google Fonts. Công thức hiển thị bằng MathML nên không cần font KaTeX.
+
 ## Chạy
 
 Không cần build để chạy web. Có ba cách:
