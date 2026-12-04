@@ -1,0 +1,4694 @@
+{
+ "version": 1,
+ "subjects": [
+  {
+   "id": "algo",
+   "code": "A1+A2",
+   "name": "Thuật toán & CP",
+   "group": "Thuật toán",
+   "status": "ready",
+   "target": 3,
+   "source": "algorithms"
+  },
+  {
+   "id": "t0",
+   "code": "T0",
+   "name": "Tư duy chứng minh",
+   "group": "Toán",
+   "status": "planned",
+   "target": 3
+  },
+  {
+   "id": "t1",
+   "code": "T1",
+   "name": "Đại số tuyến tính",
+   "group": "Toán",
+   "status": "planned",
+   "target": 3
+  },
+  {
+   "id": "t2",
+   "code": "T2",
+   "name": "Giải tích nhiều biến & matrix calculus",
+   "group": "Toán",
+   "status": "planned",
+   "target": 3
+  },
+  {
+   "id": "t3",
+   "code": "T3",
+   "name": "Xác suất",
+   "group": "Toán",
+   "status": "planned",
+   "target": 3
+  },
+  {
+   "id": "t4",
+   "code": "T4",
+   "name": "Thống kê suy diễn",
+   "group": "Toán",
+   "status": "planned",
+   "target": 2
+  },
+  {
+   "id": "t5",
+   "code": "T5",
+   "name": "Tối ưu",
+   "group": "Toán",
+   "status": "planned",
+   "target": 2
+  },
+  {
+   "id": "a3",
+   "code": "A3",
+   "name": "Thuật toán cho AI",
+   "group": "Thuật toán",
+   "status": "planned",
+   "target": 2
+  },
+  {
+   "id": "p1",
+   "code": "P1",
+   "name": "Python chuyên sâu",
+   "group": "Lập trình",
+   "status": "planned",
+   "target": 3
+  },
+  {
+   "id": "p2",
+   "code": "P2",
+   "name": "Kỹ nghệ phần mềm",
+   "group": "Lập trình",
+   "status": "planned",
+   "target": 3
+  },
+  {
+   "id": "p3",
+   "code": "P3",
+   "name": "Hệ điều hành & mạng",
+   "group": "Lập trình",
+   "status": "planned",
+   "target": 2
+  },
+  {
+   "id": "p4",
+   "code": "P4",
+   "name": "Cơ sở dữ liệu & SQL",
+   "group": "Lập trình",
+   "status": "planned",
+   "target": 3
+  },
+  {
+   "id": "s1",
+   "code": "S1",
+   "name": "System design nền tảng",
+   "group": "System Design",
+   "status": "planned",
+   "target": 3
+  },
+  {
+   "id": "s2",
+   "code": "S2",
+   "name": "Data system design",
+   "group": "System Design",
+   "status": "planned",
+   "target": 3
+  },
+  {
+   "id": "s3",
+   "code": "S3",
+   "name": "ML/AI system design",
+   "group": "System Design",
+   "status": "planned",
+   "target": 3
+  },
+  {
+   "id": "m1",
+   "code": "M1",
+   "name": "ML cổ điển",
+   "group": "ML/AI",
+   "status": "planned",
+   "target": 3
+  },
+  {
+   "id": "m2",
+   "code": "M2",
+   "name": "Deep learning",
+   "group": "ML/AI",
+   "status": "planned",
+   "target": 3
+  },
+  {
+   "id": "m3",
+   "code": "M3",
+   "name": "LLM, RAG & đánh giá",
+   "group": "ML/AI",
+   "status": "planned",
+   "target": 3
+  }
+ ],
+ "content": {
+  "algo": {
+   "id": "algo",
+   "code": "A",
+   "title": "Thuật toán & Competitive Programming",
+   "title_en": "Algorithms & Competitive Programming",
+   "summary": "Lộ trình làm lại từ đầu sau hơn 1 năm không code tay. Mỗi bậc tương ứng một hạng Codeforces.\nNội dung đầy đủ từ **Newbie** đến **Expert** (mục tiêu performance 1900); các bậc cao hơn mới liệt kê chủ đề.\nMọi bài cài đặt tay làm bằng **cả C++ và Python**: hai ngôn ngữ buộc tư duy khác nhau về kiểu dữ liệu, bộ nhớ và hiệu năng.\n",
+   "languages": [
+    "cpp",
+    "py"
+   ],
+   "tiers": [
+    {
+     "key": "t0",
+     "name": "Khởi động lại",
+     "rank": "Newbie",
+     "rating": "< 1200",
+     "color": "gray"
+    },
+    {
+     "key": "t1",
+     "name": "Nền tảng kỹ thuật",
+     "rank": "Pupil",
+     "rating": "1200 – 1399",
+     "color": "green"
+    },
+    {
+     "key": "t2",
+     "name": "Đồ thị & quy hoạch động cổ điển",
+     "rank": "Specialist",
+     "rating": "1400 – 1599",
+     "color": "cyan"
+    },
+    {
+     "key": "t3",
+     "name": "Cấu trúc dữ liệu & kỹ thuật nâng cao",
+     "rank": "Expert",
+     "rating": "1600 – 1899",
+     "color": "blue"
+    },
+    {
+     "key": "t4",
+     "name": "Candidate Master",
+     "rank": "Candidate Master",
+     "rating": "1900 – 2099",
+     "color": "violet",
+     "locked": true,
+     "topics": [
+      "Luồng cực đại và cặp ghép hai phía (Dinic, Hopcroft–Karp)",
+      "Chia căn (sqrt decomposition) và thuật toán Mo",
+      "Convex Hull Trick và Li Chao tree",
+      "Small-to-large / DSU on tree",
+      "Tối ưu DP chia để trị (divide & conquer optimization)",
+      "Suffix array + LCP",
+      "Centroid decomposition",
+      "Xác suất và kỳ vọng trong bài đếm"
+     ]
+    },
+    {
+     "key": "t5",
+     "name": "Master",
+     "rank": "Master / International Master",
+     "rating": "2100 – 2399",
+     "color": "orange",
+     "locked": true,
+     "topics": [
+      "Heavy-light decomposition",
+      "Persistent segment tree",
+      "FFT / NTT và nhân đa thức",
+      "Suffix automaton, Aho–Corasick",
+      "Min-cost max-flow",
+      "Knuth optimization, slope trick"
+     ]
+    },
+    {
+     "key": "t6",
+     "name": "Grandmaster",
+     "rank": "Grandmaster+",
+     "rating": "≥ 2400",
+     "color": "red",
+     "locked": true,
+     "topics": [
+      "Chuỗi lũy thừa hình thức (formal power series)",
+      "Matroid intersection",
+      "Link-cut tree",
+      "Hình học tính toán nâng cao"
+     ]
+    }
+   ],
+   "topics": [
+    {
+     "id": "env",
+     "title": "Môi trường, I/O và khuôn code",
+     "title_en": "Setup, fast I/O & templates",
+     "stars": 1,
+     "hours": 4,
+     "prereq": [],
+     "goals": [
+      "Gõ lại khuôn code C++ và Python từ trí nhớ trong dưới 3 phút, không cần tra.",
+      "Đọc input nhiều test, đọc đến hết file, in nhiều dòng mà không bị TLE vì I/O.",
+      "Biết giới hạn của int, long long trong C++ và chi phí của số nguyên lớn trong Python."
+     ],
+     "knowledge": "**Vì sao bắt đầu từ đây.** Sau thời gian dài không code tay, lỗi đầu tiên thường không nằm ở thuật toán\nmà ở cú pháp, I/O và tràn số. Chủ đề này dựng lại \"phản xạ cơ bắp\" trước khi học kỹ thuật.\n\n**Giới hạn kiểu số trong C++.** `int` 32 bit chứa được đến $2^{31}-1 \\approx 2.1\\times 10^9$;\n`long long` chứa được đến $2^{63}-1 \\approx 9.2\\times 10^{18}$. Quy tắc thực hành: tích hai số cỡ $10^9$\nluôn cần `long long`, và phép nhân trong modulo $10^9+7$ phải ép kiểu trước khi nhân.\n\n**Python.** Số nguyên không bao giờ tràn, nhưng mỗi phép toán chậm hơn C++ khoảng 10–50 lần.\nĐọc input bằng `sys.stdin.buffer` nhanh hơn `input()` nhiều lần khi có $10^5$ dòng trở lên.\n\n**Khuôn C++**\n```cpp\n#include <bits/stdc++.h>\nusing namespace std;\nusing ll = long long;\nint main() {\n    ios::sync_with_stdio(false);\n    cin.tie(nullptr);\n    int t; cin >> t;\n    while (t--) { /* giải từng test */ }\n}\n```\n\n**Khuôn Python**\n```python\nimport sys\ninput = sys.stdin.buffer.readline\ndef main():\n    t = int(input())\n    out = []\n    for _ in range(t):\n        n = int(input())\n        a = list(map(int, input().split()))\n        out.append(str(sum(a)))\n    sys.stdout.write(\"\\n\".join(out) + \"\\n\")\nmain()\n```\n",
+     "patterns": [
+      {
+       "id": "P1",
+       "name": "Nhiều test case trong một input",
+       "signs": "Dòng đầu là t, sau đó t bộ dữ liệu.",
+       "approach": "Reset mọi biến toàn cục giữa các test; gom output vào một buffer rồi in một lần."
+      },
+      {
+       "id": "P2",
+       "name": "Đọc đến hết file",
+       "signs": "Đề không cho số dòng.",
+       "approach": "C++: `while (cin >> x)`. Python: `data = sys.stdin.buffer.read().split()` rồi duyệt bằng chỉ số."
+      },
+      {
+       "id": "P3",
+       "name": "Bẫy tràn số",
+       "signs": "Giá trị đến 1e9, có phép nhân hoặc tổng của 1e5 phần tử.",
+       "approach": "Dùng long long cho tổng và tích; in kết quả modulo sau mỗi phép nhân."
+      }
+     ],
+     "problems": [
+      {
+       "name": "Weird Algorithm",
+       "src": "CSES",
+       "url": "https://cses.fi/problemset/task/1068",
+       "stars": 1,
+       "pattern": "P3",
+       "core": true,
+       "pid": "cses-1068"
+      },
+      {
+       "name": "Missing Number",
+       "src": "CSES",
+       "url": "https://cses.fi/problemset/task/1083",
+       "stars": 1,
+       "pattern": "P3",
+       "core": true,
+       "pid": "cses-1083"
+      },
+      {
+       "name": "Repetitions",
+       "src": "CSES",
+       "url": "https://cses.fi/problemset/task/1069",
+       "stars": 1,
+       "pattern": "P2",
+       "core": false,
+       "pid": "cses-1069"
+      },
+      {
+       "name": "Increasing Array",
+       "src": "CSES",
+       "url": "https://cses.fi/problemset/task/1094",
+       "stars": 1,
+       "pattern": "P3",
+       "core": true,
+       "pid": "cses-1094"
+      }
+     ],
+     "implement": [
+      "Viết khuôn C++ và Python ra giấy trước, rồi mới gõ vào máy.",
+      "Viết hàm đọc nhanh tự làm cho Python: đọc toàn bộ input một lần, trả về iterator các số."
+     ],
+     "lang": {
+      "cpp": "- `endl` flush bộ đệm mỗi lần in, rất chậm khi in $10^5$ dòng; dùng `'\\n'`.\n- `int x = 1e9; x * x` tràn **trước** khi gán vào `long long`. Viết `1LL * x * x`.\n",
+      "py": "- `print` trong vòng lặp $10^5$ lần chậm; gom vào list rồi `\"\\n\".join`.\n- Codeforces có PyPy: nhanh hơn CPython nhiều với vòng lặp, nhưng đệ quy sâu lại chậm.\n"
+     },
+     "checkpoints": [
+      {
+       "id": "CP1",
+       "text": "Gõ khuôn C++ và Python từ trí nhớ, mỗi khuôn dưới 3 phút.",
+       "evidence": "Ghi thời gian vào ghi chú"
+      },
+      {
+       "id": "CP2",
+       "text": "AC cả 4 bài bằng C++ và bằng Python (8 submission).",
+       "evidence": "Link submission"
+      },
+      {
+       "id": "CP3",
+       "text": "Tắt Copilot/autocomplete trong editor dùng để luyện và giữ tắt suốt lộ trình.",
+       "evidence": "Ghi lại editor đang dùng"
+      }
+     ],
+     "tips": [
+      "Dùng một editor đơn giản (Vim, Sublime hoặc VS Code đã tắt gợi ý AI) để luyện; mục tiêu là tay nhớ cú pháp.",
+      "Mỗi bài AC xong, xoá code và gõ lại từ đầu một lần nữa trong ngày hôm sau."
+     ],
+     "insights": [
+      "Phần lớn WA của người mới quay lại đến từ tràn số và quên reset dữ liệu giữa các test, không phải từ thuật toán.",
+      "Viết cùng một bài bằng hai ngôn ngữ giúp tách \"ý tưởng\" khỏi \"cú pháp\": nếu chỉ viết được bằng một ngôn ngữ, bạn đang nhớ code chứ chưa nhớ ý tưởng."
+     ],
+     "refs": [
+      {
+       "title": "CSES Problem Set",
+       "url": "https://cses.fi/problemset/"
+      },
+      {
+       "title": "Competitive Programmer's Handbook (Laaksonen) — chương 1",
+       "url": "https://cses.fi/book/book.pdf"
+      }
+     ],
+     "tier": "t0"
+    },
+    {
+     "id": "complexity",
+     "title": "Độ phức tạp và ước lượng thời gian",
+     "title_en": "Complexity & time estimation",
+     "stars": 1,
+     "hours": 3,
+     "prereq": [
+      "env"
+     ],
+     "goals": [
+      "Đọc ràng buộc n và đoán ngay độ phức tạp cần đạt.",
+      "Phát biểu và dùng đúng định nghĩa hình thức của O, Ω, Θ.",
+      "Thay vòng lặp bằng công thức đóng khi có thể."
+     ],
+     "knowledge": "**Định nghĩa.** Với $f, g: \\mathbb{N} \\to \\mathbb{R}_{\\ge 0}$,\n$$f(n) = O(g(n)) \\iff \\exists\\, c > 0,\\ n_0 : \\forall n \\ge n_0,\\ f(n) \\le c \\cdot g(n).$$\n$f = \\Omega(g)$ là chiều ngược lại, và $f = \\Theta(g)$ khi có cả hai.\n\n**Quy tắc ước lượng.** C++ làm được khoảng $10^8$ phép toán đơn giản mỗi giây, Python (CPython) khoảng $10^7$.\nTừ giới hạn thời gian 1 giây, suy ra:\n\n| n tối đa | Độ phức tạp chấp nhận | Kỹ thuật thường gặp |\n|---|---|---|\n| 10 | $O(n!)$ | duyệt hoán vị |\n| 20 | $O(2^n \\cdot n)$ | duyệt tập con, bitmask DP |\n| 500 | $O(n^3)$ | Floyd, DP 3 chiều |\n| 5 000 | $O(n^2)$ | DP 2 chiều |\n| $10^6$ | $O(n \\log n)$ | sắp xếp, cây phân đoạn |\n| $10^8$ | $O(n)$ hoặc $O(\\log n)$ | công thức, hai con trỏ |\n\n**Độ phức tạp trung bình và khấu hao** sẽ gặp lại ở phần cấu trúc dữ liệu; ở đây chỉ cần phân biệt được trường hợp xấu nhất.\n",
+     "patterns": [
+      {
+       "id": "P1",
+       "name": "Suy độ phức tạp từ ràng buộc",
+       "signs": "Mọi đề bài.",
+       "approach": "Đọc n, giới hạn thời gian; tra bảng; loại các hướng quá chậm trước khi nghĩ chi tiết."
+      },
+      {
+       "id": "P2",
+       "name": "Công thức đóng thay vòng lặp",
+       "signs": "Đếm cấu hình trên lưới, n đến 1e9 hoặc 1e18.",
+       "approach": "Đếm theo hàng, theo cặp, rồi rút gọn thành biểu thức của n."
+      },
+      {
+       "id": "P3",
+       "name": "Đếm bằng phần bù",
+       "signs": "Đếm cặp \"không tấn công nhau\", \"không trùng\".",
+       "approach": "Tổng số cách trừ số cách xấu: $\\binom{n^2}{2} - \\text{xấu}$."
+      }
+     ],
+     "problems": [
+      {
+       "name": "Number Spiral",
+       "src": "CSES",
+       "url": "https://cses.fi/problemset/task/1071",
+       "stars": 1,
+       "pattern": "P2",
+       "core": true,
+       "pid": "cses-1071"
+      },
+      {
+       "name": "Two Knights",
+       "src": "CSES",
+       "url": "https://cses.fi/problemset/task/1072",
+       "stars": 2,
+       "pattern": "P3",
+       "core": true,
+       "pid": "cses-1072"
+      },
+      {
+       "name": "Trailing Zeros",
+       "src": "CSES",
+       "url": "https://cses.fi/problemset/task/1618",
+       "stars": 1,
+       "pattern": "P2",
+       "core": true,
+       "pid": "cses-1618"
+      },
+      {
+       "name": "Coin Piles",
+       "src": "CSES",
+       "url": "https://cses.fi/problemset/task/1754",
+       "stars": 1,
+       "pattern": "P2",
+       "core": false,
+       "pid": "cses-1754"
+      }
+     ],
+     "implement": [
+      "Viết chương trình đo thời gian một vòng lặp 1e8 phép cộng bằng C++ và 1e7 bằng Python trên máy của bạn; ghi lại con số thật."
+     ],
+     "lang": {
+      "cpp": "- `-O2` thay đổi thời gian chạy rất nhiều; online judge luôn bật nó.\n",
+      "py": "- Vòng lặp Python thuần là nút cổ chai; `sum`, `sorted`, list comprehension chạy bằng C bên dưới nên nhanh hơn nhiều.\n"
+     },
+     "checkpoints": [
+      {
+       "id": "CP1",
+       "text": "Viết lại bảng ràng buộc–độ phức tạp từ trí nhớ.",
+       "evidence": "Ảnh hoặc ghi chú"
+      },
+      {
+       "id": "CP2",
+       "text": "Chứng minh Two Knights bằng công thức và AC bằng cả hai ngôn ngữ.",
+       "evidence": "Link submission + công thức trong ghi chú"
+      },
+      {
+       "id": "CP3",
+       "text": "Ghi số phép toán/giây đo được trên máy bạn cho C++ và Python.",
+       "evidence": "Ghi chú"
+      }
+     ],
+     "tips": [
+      "Trước khi code, viết độ phức tạp dự kiến lên dòng đầu file dưới dạng comment."
+     ],
+     "insights": [
+      "Số trailing zeros của n! bằng $\\sum_{k\\ge1} \\lfloor n/5^k \\rfloor$ — một ví dụ điển hình của việc đếm theo đóng góp của từng thừa số.",
+      "Ước lượng sai một bậc (1e7 thay vì 1e8) với Python là lý do phổ biến nhất khiến lời giải đúng vẫn TLE."
+     ],
+     "refs": [
+      {
+       "title": "CPH — chương 2: Time complexity",
+       "url": "https://cses.fi/book/book.pdf"
+      },
+      {
+       "title": "Kleinberg & Tardos — chương 2: Basics of Algorithm Analysis",
+       "url": ""
+      }
+     ],
+     "tier": "t0"
+    },
+    {
+     "id": "implementation",
+     "title": "Mô phỏng và cài đặt",
+     "title_en": "Implementation & ad-hoc",
+     "stars": 1,
+     "hours": 6,
+     "prereq": [
+      "complexity"
+     ],
+     "goals": [
+      "Chuyển mô tả bằng lời thành code đúng ngay lần nộp đầu với bài ★.",
+      "Tự viết test biên (n = 1, giá trị bằng nhau, giá trị lớn nhất) trước khi nộp.",
+      "Nhận ra khi nào bài \"mô phỏng\" thật ra cần một quan sát toán học."
+     ],
+     "knowledge": "**Mô phỏng** là làm đúng những gì đề mô tả. Độ khó nằm ở việc không sót trường hợp, không nằm ở ý tưởng.\n\n**Quy trình 4 bước** cho bài cài đặt:\n1. Viết lại đề bằng 2–3 câu của mình.\n2. Liệt kê trường hợp biên: $n=1$, mọi phần tử bằng nhau, giá trị cực đại, chuỗi rỗng.\n3. Chọn cấu trúc dữ liệu đơn giản nhất đủ dùng.\n4. Chạy tay ví dụ của đề trên code, từng dòng.\n\n**Bài xây dựng (constructive)** yêu cầu in ra một cấu hình thỏa điều kiện. Cách tiếp cận: thử với n nhỏ bằng tay,\ntìm quy luật, rồi chứng minh quy luật đúng cho mọi n hoặc chỉ ra n nào vô nghiệm.\n",
+     "patterns": [
+      {
+       "id": "P1",
+       "name": "Mô phỏng trực tiếp",
+       "signs": "Đề mô tả từng bước, n nhỏ.",
+       "approach": "Cài đúng mô tả; kiểm tra biên."
+      },
+      {
+       "id": "P2",
+       "name": "Xây dựng theo quy luật",
+       "signs": "\"In ra một hoán vị/xâu thỏa…\", \"nếu không tồn tại in NO SOLUTION\".",
+       "approach": "Thử n = 1..6 bằng tay, tìm quy luật, chứng minh, rồi mới code."
+      },
+      {
+       "id": "P3",
+       "name": "Đếm theo tần suất",
+       "signs": "Hỏi có sắp lại được thành palindrome, chia đều thành hai nhóm…",
+       "approach": "Đếm số lần xuất hiện; điều kiện thường là \"số ký tự lẻ ≤ 1\" hoặc \"tổng chia hết\"."
+      }
+     ],
+     "problems": [
+      {
+       "name": "Permutations",
+       "src": "CSES",
+       "url": "https://cses.fi/problemset/task/1070",
+       "stars": 1,
+       "pattern": "P2",
+       "core": true,
+       "pid": "cses-1070"
+      },
+      {
+       "name": "Palindrome Reorder",
+       "src": "CSES",
+       "url": "https://cses.fi/problemset/task/1755",
+       "stars": 1,
+       "pattern": "P3",
+       "core": true,
+       "pid": "cses-1755"
+      },
+      {
+       "name": "Two Sets",
+       "src": "CSES",
+       "url": "https://cses.fi/problemset/task/1092",
+       "stars": 2,
+       "pattern": "P2",
+       "core": true,
+       "pid": "cses-1092"
+      },
+      {
+       "name": "Gray Code",
+       "src": "CSES",
+       "url": "https://cses.fi/problemset/task/2205",
+       "stars": 2,
+       "pattern": "P2",
+       "core": false,
+       "pid": "cses-2205"
+      },
+      {
+       "name": "Spiral Matrix",
+       "src": "LeetCode",
+       "url": "https://leetcode.com/problems/spiral-matrix/",
+       "stars": 1,
+       "pattern": "P1",
+       "core": false,
+       "pid": "lc-spiral-matrix"
+      }
+     ],
+     "implement": [
+      "Two Sets: chứng minh điều kiện tồn tại $n(n+1)/2$ chẵn trước khi code, rồi code bằng cả hai ngôn ngữ."
+     ],
+     "lang": {
+      "cpp": "- Dùng `string` và `vector` thay mảng C để tránh tràn chỉ số.\n",
+      "py": "- Xâu Python bất biến: nối xâu trong vòng lặp là $O(n^2)$; dùng list ký tự rồi `\"\".join`.\n"
+     },
+     "checkpoints": [
+      {
+       "id": "CP1",
+       "text": "AC 3 bài cốt lõi, mỗi bài nộp sai không quá 1 lần.",
+       "evidence": "Link submission"
+      },
+      {
+       "id": "CP2",
+       "text": "Viết chứng minh điều kiện tồn tại cho Two Sets.",
+       "evidence": "Ghi chú"
+      },
+      {
+       "id": "CP3",
+       "text": "Với mỗi bài, liệt kê ít nhất 3 test biên trước khi nộp.",
+       "evidence": "Ghi chú"
+      }
+     ],
+     "tips": [
+      "Nếu nộp sai, đừng sửa ngay: viết ra test nào có thể làm sai trước."
+     ],
+     "insights": [
+      "Bài \"xây dựng\" là cầu nối sang tư duy chứng minh (T0): bạn phải chứng minh cấu hình mình in ra luôn hợp lệ."
+     ],
+     "refs": [
+      {
+       "title": "CSES Problem Set — Introductory Problems",
+       "url": "https://cses.fi/problemset/"
+      }
+     ],
+     "tier": "t0"
+    },
+    {
+     "id": "recursion",
+     "title": "Đệ quy và quay lui",
+     "title_en": "Recursion & backtracking",
+     "stars": 1,
+     "hours": 8,
+     "prereq": [
+      "implementation"
+     ],
+     "goals": [
+      "Viết đệ quy liệt kê tập con, hoán vị, cấu hình N-queens bằng cả C++ và Python.",
+      "Lập hệ thức truy hồi cho thời gian chạy và giải được các dạng cơ bản.",
+      "Cắt nhánh (pruning) để bài $O(2^n)$ chạy kịp với n ≈ 20."
+     ],
+     "knowledge": "**Đệ quy** gồm trường hợp cơ sở và bước đệ quy thu nhỏ bài toán. Tính đúng chứng minh bằng quy nạp theo kích thước đầu vào (liên hệ T0.7).\n\n**Thời gian chạy** mô tả bằng hệ thức truy hồi. Ví dụ tháp Hà Nội:\n$$T(n) = 2T(n-1) + 1,\\ T(1) = 1 \\ \\Rightarrow\\ T(n) = 2^n - 1.$$\n\n**Khuôn quay lui**\n```text\nsolve(state):\n    if state hoàn chỉnh: ghi nhận; return\n    for lựa chọn c hợp lệ:\n        áp dụng c\n        solve(state mới)\n        hoàn tác c\n```\n\n**Cắt nhánh**: bỏ nhánh không thể cho kết quả tốt hơn hiện tại (branch & bound), hoặc vi phạm ràng buộc sớm.\n",
+     "patterns": [
+      {
+       "id": "P1",
+       "name": "Liệt kê tập con",
+       "signs": "n ≤ 20, chia hai nhóm, chọn hay không chọn.",
+       "approach": "Đệ quy chọn/không chọn từng phần tử, hoặc duyệt mask từ 0 đến $2^n - 1$."
+      },
+      {
+       "id": "P2",
+       "name": "Liệt kê hoán vị",
+       "signs": "n ≤ 8–10, mọi thứ tự.",
+       "approach": "Đánh dấu đã dùng, hoặc `next_permutation` / `itertools.permutations`."
+      },
+      {
+       "id": "P3",
+       "name": "Quay lui có ràng buộc",
+       "signs": "Đặt quân hậu, điền ô, tìm đường trên lưới nhỏ.",
+       "approach": "Kiểm tra ràng buộc ngay khi đặt; dùng mảng đánh dấu cột và đường chéo."
+      }
+     ],
+     "problems": [
+      {
+       "name": "Tower of Hanoi",
+       "src": "CSES",
+       "url": "https://cses.fi/problemset/task/2165",
+       "stars": 1,
+       "pattern": "P3",
+       "core": true,
+       "pid": "cses-2165"
+      },
+      {
+       "name": "Creating Strings",
+       "src": "CSES",
+       "url": "https://cses.fi/problemset/task/1622",
+       "stars": 1,
+       "pattern": "P2",
+       "core": true,
+       "pid": "cses-1622"
+      },
+      {
+       "name": "Apple Division",
+       "src": "CSES",
+       "url": "https://cses.fi/problemset/task/1623",
+       "stars": 1,
+       "pattern": "P1",
+       "core": true,
+       "pid": "cses-1623"
+      },
+      {
+       "name": "Chessboard and Queens",
+       "src": "CSES",
+       "url": "https://cses.fi/problemset/task/1624",
+       "stars": 2,
+       "pattern": "P3",
+       "core": true,
+       "pid": "cses-1624"
+      },
+      {
+       "name": "Subsets",
+       "src": "LeetCode",
+       "url": "https://leetcode.com/problems/subsets/",
+       "stars": 1,
+       "pattern": "P1",
+       "core": false,
+       "pid": "lc-subsets"
+      },
+      {
+       "name": "Permutations",
+       "src": "LeetCode",
+       "url": "https://leetcode.com/problems/permutations/",
+       "stars": 1,
+       "pattern": "P2",
+       "core": false,
+       "pid": "lc-permutations"
+      },
+      {
+       "name": "N-Queens",
+       "src": "LeetCode",
+       "url": "https://leetcode.com/problems/n-queens/",
+       "stars": 2,
+       "pattern": "P3",
+       "core": false,
+       "pid": "lc-n-queens"
+      }
+     ],
+     "implement": [
+      "Cài sinh mọi hoán vị bằng đệ quy (không dùng thư viện) bằng cả hai ngôn ngữ.",
+      "Cài N-queens đếm nghiệm với n = 8 và so với đáp án 92."
+     ],
+     "lang": {
+      "cpp": "- Truyền `vector` theo tham chiếu (`vector<int>& a`) để tránh copy mỗi lần gọi.\n",
+      "py": "- Giới hạn đệ quy mặc định là 1000; `sys.setrecursionlimit` không tăng stack C, đệ quy sâu có thể crash. Với độ sâu > 10^4 hãy khử đệ quy.\n- Đệ quy trong Python chậm; với n ≈ 20 dùng duyệt mask thường nhanh hơn.\n"
+     },
+     "checkpoints": [
+      {
+       "id": "CP1",
+       "text": "Giải hệ thức T(n) = 2T(n−1) + 1 bằng quy nạp và viết trong ghi chú.",
+       "evidence": "Ghi chú"
+      },
+      {
+       "id": "CP2",
+       "text": "AC 4 bài cốt lõi bằng C++, ít nhất 2 bài bằng Python.",
+       "evidence": "Link submission"
+      },
+      {
+       "id": "CP3",
+       "text": "Viết khuôn quay lui tổng quát từ trí nhớ.",
+       "evidence": "Ghi chú"
+      }
+     ],
+     "tips": [
+      "Vẽ cây đệ quy cho n = 3 trên giấy trước khi code bất kỳ bài quay lui nào."
+     ],
+     "insights": [
+      "Quay lui có ghi nhớ (memoization) chính là quy hoạch động top-down; bạn sẽ gặp lại ở chủ đề DP."
+     ],
+     "refs": [
+      {
+       "title": "CPH — chương 5: Complete search",
+       "url": "https://cses.fi/book/book.pdf"
+      }
+     ],
+     "tier": "t0"
+    },
+    {
+     "id": "sorting",
+     "title": "Sắp xếp và comparator",
+     "title_en": "Sorting & custom comparators",
+     "stars": 1,
+     "hours": 4,
+     "prereq": [
+      "complexity"
+     ],
+     "goals": [
+      "Viết comparator đúng trong C++ và key đúng trong Python cho sắp xếp nhiều tiêu chí.",
+      "Dùng sắp xếp + quét (sweep) để giải bài sự kiện theo thời gian.",
+      "Nén toạ độ (coordinate compression) khi giá trị lớn nhưng số lượng nhỏ."
+     ],
+     "knowledge": "**Cận dưới.** Mọi thuật toán sắp xếp chỉ dùng phép so sánh cần $\\Omega(n \\log n)$ phép so sánh, vì cây quyết định\nphải có ít nhất $n!$ lá và $\\log_2(n!) = \\Theta(n \\log n)$ (chứng minh ở A1).\n\n**Comparator C++** phải là thứ tự yếu chặt (strict weak ordering): không phản xạ (`cmp(a,a)` là false), bắc cầu.\nDùng `<=` thay `<` vi phạm điều này và gây hành vi không xác định.\n\n**Python** sắp xếp ổn định (Timsort). Sắp nhiều tiêu chí bằng tuple: `key=lambda x: (x.a, -x.b)`.\n\n**Quét sự kiện.** Biến mỗi khoảng $[l, r]$ thành hai sự kiện $(l, +1)$ và $(r, -1)$, sắp theo thời gian rồi cộng dồn.\n",
+     "patterns": [
+      {
+       "id": "P1",
+       "name": "Sắp xếp nhiều tiêu chí",
+       "signs": "\"theo thứ tự tăng dần của…, nếu bằng nhau thì…\".",
+       "approach": "C++: comparator hoặc so sánh `tuple`. Python: key là tuple."
+      },
+      {
+       "id": "P2",
+       "name": "Quét sự kiện",
+       "signs": "Nhiều khoảng thời gian, hỏi số lượng chồng lấn lớn nhất.",
+       "approach": "Tách thành sự kiện vào/ra, sắp xếp, cộng dồn."
+      },
+      {
+       "id": "P3",
+       "name": "Đếm giá trị phân biệt",
+       "signs": "Hỏi có bao nhiêu giá trị khác nhau.",
+       "approach": "Sắp xếp rồi đếm chỗ thay đổi, hoặc dùng set."
+      }
+     ],
+     "problems": [
+      {
+       "name": "Distinct Numbers",
+       "src": "CSES",
+       "url": "https://cses.fi/problemset/task/1621",
+       "stars": 1,
+       "pattern": "P3",
+       "core": true,
+       "pid": "cses-1621"
+      },
+      {
+       "name": "Restaurant Customers",
+       "src": "CSES",
+       "url": "https://cses.fi/problemset/task/1619",
+       "stars": 1,
+       "pattern": "P2",
+       "core": true,
+       "pid": "cses-1619"
+      },
+      {
+       "name": "Collecting Numbers",
+       "src": "CSES",
+       "url": "https://cses.fi/problemset/task/2216",
+       "stars": 2,
+       "pattern": "P1",
+       "core": false,
+       "pid": "cses-2216"
+      },
+      {
+       "name": "Merge Intervals",
+       "src": "LeetCode",
+       "url": "https://leetcode.com/problems/merge-intervals/",
+       "stars": 1,
+       "pattern": "P2",
+       "core": true,
+       "pid": "lc-merge-intervals"
+      }
+     ],
+     "implement": [
+      "Tự cài merge sort và đếm số nghịch thế (inversions) bằng cả hai ngôn ngữ."
+     ],
+     "lang": {
+      "cpp": "- `sort(a.begin(), a.end(), greater<>())` để sắp giảm dần.\n- `pair` và `tuple` đã có sẵn so sánh từ điển.\n",
+      "py": "- `functools.cmp_to_key` chỉ dùng khi tiêu chí không biểu diễn được bằng key; nó chậm hơn key.\n"
+     },
+     "checkpoints": [
+      {
+       "id": "CP1",
+       "text": "Viết lại chứng minh cận dưới Ω(n log n) bằng cây quyết định.",
+       "evidence": "Ghi chú"
+      },
+      {
+       "id": "CP2",
+       "text": "AC 3 bài cốt lõi bằng cả hai ngôn ngữ.",
+       "evidence": "Link submission"
+      },
+      {
+       "id": "CP3",
+       "text": "Merge sort tự cài cho kết quả đúng trên 1000 mảng ngẫu nhiên so với hàm sort thư viện.",
+       "evidence": "Link code"
+      }
+     ],
+     "tips": [
+      "Khi có hai sự kiện cùng thời điểm, quyết định rõ sự kiện ra hay vào xử lý trước; đây là nguồn WA phổ biến."
+     ],
+     "insights": [
+      "Sắp xếp là bước tiền xử lý của rất nhiều kỹ thuật sau: tham lam, hai con trỏ, tìm kiếm nhị phân, sweep line."
+     ],
+     "refs": [
+      {
+       "title": "USACO Guide — Custom Comparators and Coordinate Compression",
+       "url": "https://usaco.guide/silver/sorting-custom"
+      },
+      {
+       "title": "CPH — chương 3: Sorting",
+       "url": "https://cses.fi/book/book.pdf"
+      }
+     ],
+     "tier": "t0"
+    },
+    {
+     "id": "stl",
+     "title": "Thư viện chuẩn C++ và Python",
+     "title_en": "STL & Python collections",
+     "stars": 2,
+     "hours": 6,
+     "prereq": [
+      "sorting"
+     ],
+     "goals": [
+      "Chọn đúng cấu trúc (vector, set, multiset, map, unordered_map / list, set, dict, Counter, deque) theo thao tác cần.",
+      "Nêu được độ phức tạp của từng thao tác chính.",
+      "Biết thay thế ordered set khi viết bằng Python."
+     ],
+     "knowledge": "| Nhu cầu | C++ | Python | Độ phức tạp |\n|---|---|---|---|\n| Mảng động | `vector` | `list` | thêm cuối $O(1)$ khấu hao |\n| Tập có thứ tự, tìm cận | `set`, `multiset` + `lower_bound` | không có sẵn; dùng `bisect` trên list đã sắp | C++ $O(\\log n)$; Python chèn $O(n)$ |\n| Bảng băm | `unordered_map` | `dict` | trung bình $O(1)$ |\n| Đếm tần suất | `map<int,int>` | `collections.Counter` | — |\n| Hàng đợi hai đầu | `deque` | `collections.deque` | $O(1)$ hai đầu |\n\n**Ordered set trong Python.** Thư viện `sortedcontainers` không có trên Codeforces. Cách thay: Fenwick tree trên giá trị đã nén\n(học ở bậc Expert), hoặc xử lý offline sau khi sắp xếp.\n\n**Bảng băm bị tấn công.** Test anti-hash trên Codeforces có thể làm `unordered_map` chạy $O(n)$ mỗi thao tác.\nDùng hàm băm ngẫu nhiên (splitmix64) hoặc dùng `map`.\n",
+     "patterns": [
+      {
+       "id": "P1",
+       "name": "Tìm phần tử gần nhất ≤ x",
+       "signs": "\"vé có giá lớn nhất không vượt quá…\".",
+       "approach": "C++: `multiset` + `upper_bound` rồi lùi một bước; xoá phần tử đã dùng."
+      },
+      {
+       "id": "P2",
+       "name": "Đếm và tra nhanh",
+       "signs": "Hỏi có tồn tại / bao nhiêu lần xuất hiện.",
+       "approach": "Bảng băm; chú ý anti-hash."
+      },
+      {
+       "id": "P3",
+       "name": "Duy trì tập các đoạn",
+       "signs": "Thêm điểm cắt, hỏi đoạn dài nhất.",
+       "approach": "set các điểm cắt + multiset độ dài đoạn."
+      }
+     ],
+     "problems": [
+      {
+       "name": "Concert Tickets",
+       "src": "CSES",
+       "url": "https://cses.fi/problemset/task/1091",
+       "stars": 2,
+       "pattern": "P1",
+       "core": true,
+       "pid": "cses-1091"
+      },
+      {
+       "name": "Traffic Lights",
+       "src": "CSES",
+       "url": "https://cses.fi/problemset/task/1163",
+       "stars": 2,
+       "pattern": "P3",
+       "core": true,
+       "pid": "cses-1163"
+      },
+      {
+       "name": "Two Sum",
+       "src": "LeetCode",
+       "url": "https://leetcode.com/problems/two-sum/",
+       "stars": 1,
+       "pattern": "P2",
+       "core": true,
+       "pid": "lc-two-sum"
+      },
+      {
+       "name": "Top K Frequent Elements",
+       "src": "LeetCode",
+       "url": "https://leetcode.com/problems/top-k-frequent-elements/",
+       "stars": 1,
+       "pattern": "P2",
+       "core": false,
+       "pid": "lc-top-k-frequent-elements"
+      }
+     ],
+     "implement": [
+      "Concert Tickets bằng Python không có multiset: tìm một cách khác (gợi ý: DSU \"nhảy sang trái\" trên mảng đã sắp, sẽ học kỹ ở DSU)."
+     ],
+     "lang": {
+      "cpp": "- `lower_bound(s.begin(), s.end(), x)` trên `set` là $O(n)$; phải dùng `s.lower_bound(x)`.\n- Xoá một phần tử của `multiset` bằng iterator `s.erase(s.find(x))`, không phải `s.erase(x)` (xoá hết bản sao).\n",
+      "py": "- `list.pop(0)` là $O(n)$; dùng `deque.popleft()`.\n- `x in list` là $O(n)$, `x in set` là $O(1)$ trung bình.\n"
+     },
+     "checkpoints": [
+      {
+       "id": "CP1",
+       "text": "Viết bảng độ phức tạp các thao tác từ trí nhớ.",
+       "evidence": "Ghi chú"
+      },
+      {
+       "id": "CP2",
+       "text": "AC Concert Tickets và Traffic Lights bằng C++.",
+       "evidence": "Link submission"
+      },
+      {
+       "id": "CP3",
+       "text": "AC Concert Tickets bằng Python với cách không dùng multiset.",
+       "evidence": "Link submission"
+      }
+     ],
+     "tips": [
+      "Khi viết Python, luôn tự hỏi: thao tác này là $O(1)$ hay $O(n)$ trên list?"
+     ],
+     "insights": [
+      "Thiếu ordered set là khác biệt thực tế lớn nhất giữa C++ và Python trong CP; nó buộc bạn học các kỹ thuật offline sớm hơn."
+     ],
+     "refs": [
+      {
+       "title": "CPH — chương 4: Data structures",
+       "url": "https://cses.fi/book/book.pdf"
+      },
+      {
+       "title": "Codeforces blog — Blowing up unordered_map (neal)",
+       "url": "https://codeforces.com/blog/entry/62393"
+      }
+     ],
+     "tier": "t0"
+    },
+    {
+     "id": "bits",
+     "title": "Thao tác bit",
+     "title_en": "Bit manipulation",
+     "stars": 1,
+     "hours": 4,
+     "prereq": [
+      "env"
+     ],
+     "goals": [
+      "Dùng thành thạo AND, OR, XOR, dịch bit, `x & -x`, popcount.",
+      "Duyệt mọi tập con và mọi tập con của một mask.",
+      "Nhận ra tính chất XOR trong bài tìm phần tử lẻ, cặp có tổng XOR."
+     ],
+     "knowledge": "**Tính chất XOR:** $a \\oplus a = 0$, $a \\oplus 0 = a$, giao hoán và kết hợp. Vì vậy XOR của mọi phần tử loại bỏ các cặp trùng.\n\n**Bit thấp nhất:** `x & -x` cho bit 1 thấp nhất, vì trong bù hai $-x = \\lnot x + 1$.\n\n**Duyệt tập con của mask $m$:** `for (s = m; s > 0; s = (s - 1) & m)`. Tổng số cặp (mask, submask) trên $n$ bit là $3^n$,\nvì mỗi bit có 3 trạng thái: không thuộc $m$, thuộc $m$ nhưng không thuộc $s$, thuộc cả hai.\n\n**Gray code:** $g(i) = i \\oplus (i \\gg 1)$; hai mã liên tiếp khác nhau đúng một bit.\n",
+     "patterns": [
+      {
+       "id": "P1",
+       "name": "Duyệt mask",
+       "signs": "n ≤ 20, chọn tập con.",
+       "approach": "Vòng lặp mask từ 0 đến $2^n - 1$, kiểm tra bit i bằng `(mask >> i) & 1`."
+      },
+      {
+       "id": "P2",
+       "name": "Mẹo XOR",
+       "signs": "Mọi phần tử xuất hiện chẵn lần trừ một.",
+       "approach": "XOR toàn bộ."
+      },
+      {
+       "id": "P3",
+       "name": "Xét từng bit độc lập",
+       "signs": "Tổng AND/OR/XOR của mọi cặp.",
+       "approach": "Tính đóng góp của từng bit riêng rồi nhân với $2^b$."
+      }
+     ],
+     "problems": [
+      {
+       "name": "Single Number",
+       "src": "LeetCode",
+       "url": "https://leetcode.com/problems/single-number/",
+       "stars": 1,
+       "pattern": "P2",
+       "core": true,
+       "pid": "lc-single-number"
+      },
+      {
+       "name": "Counting Bits",
+       "src": "LeetCode",
+       "url": "https://leetcode.com/problems/counting-bits/",
+       "stars": 1,
+       "pattern": "P3",
+       "core": true,
+       "pid": "lc-counting-bits"
+      },
+      {
+       "name": "Apple Division (bằng mask)",
+       "src": "CSES",
+       "url": "https://cses.fi/problemset/task/1623",
+       "stars": 1,
+       "pattern": "P1",
+       "core": true,
+       "pid": "cses-1623"
+      },
+      {
+       "name": "Gray Code",
+       "src": "CSES",
+       "url": "https://cses.fi/problemset/task/2205",
+       "stars": 2,
+       "pattern": "P3",
+       "core": false,
+       "pid": "cses-2205"
+      }
+     ],
+     "implement": [
+      "Viết hàm popcount không dùng thư viện bằng mẹo `x &= x - 1`, cả hai ngôn ngữ."
+     ],
+     "lang": {
+      "cpp": "- `1 << 40` tràn int; viết `1LL << 40`. `__builtin_popcountll` cho long long.\n",
+      "py": "- Số âm trong Python có vô hạn bit 1 ở đầu; `-1 >> 1` vẫn là `-1`. `int.bit_count()` có từ Python 3.10.\n"
+     },
+     "checkpoints": [
+      {
+       "id": "CP1",
+       "text": "Chứng minh số cặp (mask, submask) bằng $3^n$.",
+       "evidence": "Ghi chú"
+      },
+      {
+       "id": "CP2",
+       "text": "AC 3 bài cốt lõi bằng cả hai ngôn ngữ.",
+       "evidence": "Link submission"
+      }
+     ],
+     "tips": [
+      "In mask ở dạng nhị phân khi debug: `bitset<8>(x)` hoặc `f\"{x:08b}\"`."
+     ],
+     "insights": [
+      "Bitmask là nền của DP trên tập con (bậc Expert) và của nhiều mẹo tối ưu hằng số."
+     ],
+     "refs": [
+      {
+       "title": "CPH — chương 10: Bit manipulation",
+       "url": "https://cses.fi/book/book.pdf"
+      },
+      {
+       "title": "cp-algorithms — Bit manipulation",
+       "url": "https://cp-algorithms.com/algebra/bit-manipulation.html"
+      }
+     ],
+     "tier": "t0"
+    },
+    {
+     "id": "number-theory-basic",
+     "title": "Số học cơ bản",
+     "title_en": "Basic number theory",
+     "stars": 2,
+     "hours": 6,
+     "prereq": [
+      "complexity"
+     ],
+     "goals": [
+      "Chứng minh và cài thuật toán Euclid, lũy thừa nhanh, sàng Eratosthenes.",
+      "Làm phép toán modulo đúng, kể cả phép chia bằng nghịch đảo modulo.",
+      "Đếm ước và tổng ước bằng phân tích thừa số nguyên tố."
+     ],
+     "knowledge": "**Euclid.** $\\gcd(a, b) = \\gcd(b, a \\bmod b)$ vì mọi ước chung của $a, b$ cũng là ước của $a - qb = a \\bmod b$ và ngược lại.\nSố bước là $O(\\log \\min(a,b))$.\n\n**Lũy thừa nhanh.**\n$$a^n = \\begin{cases} 1 & n = 0 \\\\ (a^{n/2})^2 & n \\text{ chẵn} \\\\ a \\cdot a^{n-1} & n \\text{ lẻ} \\end{cases}$$\nchạy trong $O(\\log n)$ phép nhân.\n\n**Nghịch đảo modulo nguyên tố.** Theo định lý Fermat nhỏ, với $p$ nguyên tố và $p \\nmid a$: $a^{p-1} \\equiv 1 \\pmod p$,\nnên $a^{-1} \\equiv a^{p-2} \\pmod p$.\n\n**Sàng Eratosthenes** đánh dấu bội của từng số nguyên tố, chạy trong $O(n \\log \\log n)$.\n\n**Số ước.** Nếu $n = \\prod p_i^{e_i}$ thì số ước là $\\prod (e_i + 1)$ và tổng ước là $\\prod \\frac{p_i^{e_i+1}-1}{p_i-1}$.\n",
+     "patterns": [
+      {
+       "id": "P1",
+       "name": "Lũy thừa modulo",
+       "signs": "Số mũ đến 1e9 hoặc 1e18.",
+       "approach": "Lũy thừa nhanh; số mũ lớn hơn nữa thì rút gọn theo Fermat: $a^{b^c} \\equiv a^{b^c \\bmod (p-1)}$."
+      },
+      {
+       "id": "P2",
+       "name": "Sàng và đếm ước",
+       "signs": "Nhiều truy vấn về ước của các số ≤ 1e6.",
+       "approach": "Sàng ước nguyên tố nhỏ nhất (spf), phân tích mỗi số trong $O(\\log n)$."
+      },
+      {
+       "id": "P3",
+       "name": "Ước chung lớn nhất trên mảng",
+       "signs": "Hỏi gcd lớn nhất của một cặp.",
+       "approach": "Đếm số bội của từng d bằng cách duyệt bội, lấy d lớn nhất có ít nhất 2 bội."
+      }
+     ],
+     "problems": [
+      {
+       "name": "Exponentiation",
+       "src": "CSES",
+       "url": "https://cses.fi/problemset/task/1095",
+       "stars": 1,
+       "pattern": "P1",
+       "core": true,
+       "pid": "cses-1095"
+      },
+      {
+       "name": "Exponentiation II",
+       "src": "CSES",
+       "url": "https://cses.fi/problemset/task/1712",
+       "stars": 2,
+       "pattern": "P1",
+       "core": true,
+       "pid": "cses-1712"
+      },
+      {
+       "name": "Counting Divisors",
+       "src": "CSES",
+       "url": "https://cses.fi/problemset/task/1713",
+       "stars": 2,
+       "pattern": "P2",
+       "core": true,
+       "pid": "cses-1713"
+      },
+      {
+       "name": "Common Divisors",
+       "src": "CSES",
+       "url": "https://cses.fi/problemset/task/1081",
+       "stars": 2,
+       "pattern": "P3",
+       "core": false,
+       "pid": "cses-1081"
+      }
+     ],
+     "implement": [
+      "Cài sàng spf và hàm phân tích thừa số bằng cả hai ngôn ngữ; kiểm tra với n ≤ 1e6.",
+      "Cài Euclid mở rộng trả về (g, x, y) với ax + by = g."
+     ],
+     "lang": {
+      "cpp": "- Nhân hai số < 1e9+7 rồi mới lấy modulo phải dùng `long long`.\n",
+      "py": "- Dùng `pow(a, n, mod)` có sẵn; `pow(a, -1, mod)` cho nghịch đảo từ Python 3.8.\n- Sàng đến 1e7 bằng Python thuần rất chậm; dùng `bytearray` và gán theo lát cắt `sieve[i*i::i] = ...`.\n"
+     },
+     "checkpoints": [
+      {
+       "id": "CP1",
+       "text": "Chứng minh tính đúng của Euclid và độ phức tạp O(log).",
+       "evidence": "Ghi chú"
+      },
+      {
+       "id": "CP2",
+       "text": "AC 3 bài cốt lõi bằng cả hai ngôn ngữ.",
+       "evidence": "Link submission"
+      },
+      {
+       "id": "CP3",
+       "text": "Suy ra công thức tổng ước từ phân tích thừa số.",
+       "evidence": "Ghi chú"
+      }
+     ],
+     "tips": [
+      "Định nghĩa `const int MOD = 1e9 + 7` một lần và viết hàm `add`, `mul` để không quên lấy modulo."
+     ],
+     "insights": [
+      "Fermat nhỏ là trường hợp riêng của định lý Euler $a^{\\varphi(n)} \\equiv 1 \\pmod n$, sẽ dùng ở bậc Expert."
+     ],
+     "refs": [
+      {
+       "title": "cp-algorithms — Binary Exponentiation",
+       "url": "https://cp-algorithms.com/algebra/binary-exp.html"
+      },
+      {
+       "title": "cp-algorithms — Sieve of Eratosthenes",
+       "url": "https://cp-algorithms.com/algebra/sieve-of-eratosthenes.html"
+      },
+      {
+       "title": "cp-algorithms — Euclidean algorithm",
+       "url": "https://cp-algorithms.com/algebra/euclid-algorithm.html"
+      }
+     ],
+     "tier": "t0"
+    },
+    {
+     "id": "prefix-sum",
+     "title": "Mảng cộng dồn và mảng hiệu",
+     "title_en": "Prefix sums & difference arrays",
+     "stars": 1,
+     "hours": 5,
+     "prereq": [
+      "sorting"
+     ],
+     "goals": [
+      "Trả lời truy vấn tổng đoạn 1D và 2D trong O(1) sau tiền xử lý O(n).",
+      "Dùng mảng hiệu để cộng một giá trị lên cả đoạn trong O(1).",
+      "Kết hợp prefix sum với bảng băm để đếm đoạn con có tổng cho trước."
+     ],
+     "knowledge": "**Định nghĩa.** Với mảng $a_1..a_n$, đặt $P_0 = 0$ và $P_i = P_{i-1} + a_i$. Khi đó\n$$\\sum_{k=l}^{r} a_k = P_r - P_{l-1}.$$\n\n**2D.** $S_{i,j} = a_{i,j} + S_{i-1,j} + S_{i,j-1} - S_{i-1,j-1}$, và tổng hình chữ nhật $[x_1..x_2]\\times[y_1..y_2]$ là\n$S_{x_2,y_2} - S_{x_1-1,y_2} - S_{x_2,y_1-1} + S_{x_1-1,y_1-1}$ (bao hàm – loại trừ).\n\n**Mảng hiệu.** $D_i = a_i - a_{i-1}$. Cộng $v$ lên đoạn $[l, r]$: $D_l \\mathrel{+}= v$, $D_{r+1} \\mathrel{-}= v$; cộng dồn $D$ để lấy lại $a$.\n\n**Đếm đoạn có tổng bằng x.** Đoạn $(l, r]$ có tổng $x$ khi $P_r - P_l = x$. Duyệt $r$, đếm số $l < r$ có $P_l = P_r - x$ bằng bảng băm.\nTổng chia hết cho $n$ thì đếm theo $P \\bmod n$.\n",
+     "patterns": [
+      {
+       "id": "P1",
+       "name": "Truy vấn tổng đoạn tĩnh",
+       "signs": "Mảng không đổi, nhiều truy vấn tổng.",
+       "approach": "Prefix sum 1D hoặc 2D."
+      },
+      {
+       "id": "P2",
+       "name": "Cập nhật đoạn offline",
+       "signs": "Nhiều thao tác cộng đoạn, chỉ hỏi kết quả cuối.",
+       "approach": "Mảng hiệu."
+      },
+      {
+       "id": "P3",
+       "name": "Đếm đoạn theo prefix",
+       "signs": "\"số đoạn con có tổng bằng x / chia hết cho k\", có số âm.",
+       "approach": "Prefix sum + bảng băm đếm tần suất."
+      },
+      {
+       "id": "P4",
+       "name": "Đoạn con tổng lớn nhất",
+       "signs": "Max subarray sum.",
+       "approach": "Kadane: $\\max_r (P_r - \\min_{l<r} P_l)$."
+      }
+     ],
+     "problems": [
+      {
+       "name": "Static Range Sum Queries",
+       "src": "CSES",
+       "url": "https://cses.fi/problemset/task/1646",
+       "stars": 1,
+       "pattern": "P1",
+       "core": true,
+       "pid": "cses-1646"
+      },
+      {
+       "name": "Forest Queries",
+       "src": "CSES",
+       "url": "https://cses.fi/problemset/task/1652",
+       "stars": 1,
+       "pattern": "P1",
+       "core": true,
+       "pid": "cses-1652"
+      },
+      {
+       "name": "Maximum Subarray Sum",
+       "src": "CSES",
+       "url": "https://cses.fi/problemset/task/1643",
+       "stars": 1,
+       "pattern": "P4",
+       "core": true,
+       "pid": "cses-1643"
+      },
+      {
+       "name": "Subarray Sums II",
+       "src": "CSES",
+       "url": "https://cses.fi/problemset/task/1661",
+       "stars": 2,
+       "pattern": "P3",
+       "core": true,
+       "pid": "cses-1661"
+      },
+      {
+       "name": "Subarray Divisibility",
+       "src": "CSES",
+       "url": "https://cses.fi/problemset/task/1662",
+       "stars": 2,
+       "pattern": "P3",
+       "core": false,
+       "pid": "cses-1662"
+      },
+      {
+       "name": "Corporate Flight Bookings",
+       "src": "LeetCode",
+       "url": "https://leetcode.com/problems/corporate-flight-bookings/",
+       "stars": 1,
+       "pattern": "P2",
+       "core": true,
+       "pid": "lc-corporate-flight-bookings"
+      }
+     ],
+     "implement": [
+      "Cài prefix sum 2D với chỉ số bắt đầu từ 1 để tránh xử lý biên, cả hai ngôn ngữ."
+     ],
+     "lang": {
+      "cpp": "- Tổng của 2e5 số đến 1e9 cần `long long`.\n- `(P % n + n) % n` để lấy số dư không âm khi P âm.\n",
+      "py": "- `itertools.accumulate(a, initial=0)` tạo mảng P nhanh.\n- `%` trong Python luôn trả số dư không âm khi số chia dương.\n"
+     },
+     "checkpoints": [
+      {
+       "id": "CP1",
+       "text": "Chứng minh công thức tổng hình chữ nhật 2D bằng bao hàm – loại trừ.",
+       "evidence": "Ghi chú"
+      },
+      {
+       "id": "CP2",
+       "text": "AC 4 bài cốt lõi, ít nhất 2 bài bằng cả hai ngôn ngữ.",
+       "evidence": "Link submission"
+      },
+      {
+       "id": "CP3",
+       "text": "Giải thích vì sao Kadane đúng bằng công thức prefix.",
+       "evidence": "Ghi chú"
+      }
+     ],
+     "tips": [
+      "Luôn dùng chỉ số 1-based cho prefix sum; $P_0 = 0$ loại bỏ toàn bộ trường hợp biên."
+     ],
+     "insights": [
+      "Prefix sum là \"tích phân rời rạc\", mảng hiệu là \"đạo hàm rời rạc\": cộng dồn mảng hiệu cho lại mảng gốc.",
+      "Mẫu \"prefix + bảng băm\" xuất hiện lại trong bài đếm xâu con có số chữ cân bằng, XOR đoạn bằng 0…"
+     ],
+     "refs": [
+      {
+       "title": "USACO Guide — Silver",
+       "url": "https://usaco.guide/silver"
+      },
+      {
+       "title": "CPH — chương 9: Range queries",
+       "url": "https://cses.fi/book/book.pdf"
+      }
+     ],
+     "tier": "t1"
+    },
+    {
+     "id": "two-pointers",
+     "title": "Hai con trỏ và cửa sổ trượt",
+     "title_en": "Two pointers & sliding window",
+     "stars": 1,
+     "hours": 6,
+     "prereq": [
+      "sorting",
+      "prefix-sum"
+     ],
+     "goals": [
+      "Nhận ra khi nào hai con trỏ áp dụng được: tính đơn điệu khi mở rộng hoặc thu hẹp đoạn.",
+      "Chứng minh độ phức tạp O(n) bằng lập luận mỗi con trỏ chỉ đi một chiều.",
+      "Cài cửa sổ trượt với bảng đếm cho bài \"đoạn dài nhất / ngắn nhất thỏa điều kiện\"."
+     ],
+     "knowledge": "**Điều kiện áp dụng.** Gọi $f(l, r)$ là \"đoạn $[l, r]$ hợp lệ\". Nếu $[l, r]$ hợp lệ kéo theo mọi đoạn con $[l', r'] \\subseteq [l, r]$ hợp lệ\n(tính đóng với đoạn con), thì khi $r$ tăng, $l$ tốt nhất không bao giờ giảm. Đó là lý do hai con trỏ chạy trong $O(n)$:\ntổng số bước của $l$ và $r$ không quá $2n$.\n\n**Hai biến thể.**\n- Hai con trỏ cùng chiều (cửa sổ trượt): đoạn dài nhất/ngắn nhất, đếm đoạn.\n- Hai con trỏ ngược chiều trên mảng đã sắp: tìm cặp tổng bằng $x$.\n\n**Đếm số đoạn hợp lệ:** với mỗi $r$, nếu $l$ là đầu trái nhỏ nhất còn hợp lệ thì có $r - l + 1$ đoạn kết thúc tại $r$.\n",
+     "patterns": [
+      {
+       "id": "P1",
+       "name": "Cặp tổng trên mảng đã sắp",
+       "signs": "Tìm hai/ba phần tử có tổng x.",
+       "approach": "Sắp xếp, đặt con trỏ hai đầu, dịch theo so sánh tổng với x. Ba phần tử: cố định một, chạy hai con trỏ cho phần còn lại."
+      },
+      {
+       "id": "P2",
+       "name": "Cửa sổ dài nhất thỏa điều kiện",
+       "signs": "\"đoạn con dài nhất không có phần tử trùng / có tổng ≤ x\".",
+       "approach": "Tăng r, khi vi phạm thì tăng l đến khi hợp lệ lại."
+      },
+      {
+       "id": "P3",
+       "name": "Đếm số đoạn",
+       "signs": "\"có bao nhiêu đoạn con thỏa…\".",
+       "approach": "Cộng r − l + 1 cho mỗi r."
+      }
+     ],
+     "problems": [
+      {
+       "name": "Sum of Two Values",
+       "src": "CSES",
+       "url": "https://cses.fi/problemset/task/1640",
+       "stars": 1,
+       "pattern": "P1",
+       "core": true,
+       "pid": "cses-1640"
+      },
+      {
+       "name": "Sum of Three Values",
+       "src": "CSES",
+       "url": "https://cses.fi/problemset/task/1641",
+       "stars": 2,
+       "pattern": "P1",
+       "core": false,
+       "pid": "cses-1641"
+      },
+      {
+       "name": "Subarray Sums I",
+       "src": "CSES",
+       "url": "https://cses.fi/problemset/task/1660",
+       "stars": 1,
+       "pattern": "P3",
+       "core": true,
+       "pid": "cses-1660"
+      },
+      {
+       "name": "Playlist",
+       "src": "CSES",
+       "url": "https://cses.fi/problemset/task/1141",
+       "stars": 2,
+       "pattern": "P2",
+       "core": true,
+       "pid": "cses-1141"
+      },
+      {
+       "name": "Subarray Distinct Values",
+       "src": "CSES",
+       "url": "https://cses.fi/problemset/task/2428",
+       "stars": 2,
+       "pattern": "P3",
+       "core": true,
+       "pid": "cses-2428"
+      },
+      {
+       "name": "Longest Substring Without Repeating Characters",
+       "src": "LeetCode",
+       "url": "https://leetcode.com/problems/longest-substring-without-repeating-characters/",
+       "stars": 1,
+       "pattern": "P2",
+       "core": false,
+       "pid": "lc-longest-substring-without-repeating-characters"
+      },
+      {
+       "name": "Minimum Window Substring",
+       "src": "LeetCode",
+       "url": "https://leetcode.com/problems/minimum-window-substring/",
+       "stars": 2,
+       "pattern": "P2",
+       "core": false,
+       "pid": "lc-minimum-window-substring"
+      },
+      {
+       "name": "Codeforces EDU — Two Pointers Method (luyện tập)",
+       "src": "Codeforces",
+       "url": "https://codeforces.com/edu/course/2/lesson/9/1/practice",
+       "stars": 2,
+       "pattern": "P2",
+       "core": false,
+       "pid": "x-codeforces-edu-two-pointers-method-luy-n-t-p"
+      }
+     ],
+     "implement": [
+      "Viết khuôn cửa sổ trượt tổng quát (hàm add, remove, good) bằng cả hai ngôn ngữ."
+     ],
+     "lang": {
+      "cpp": "- Khi dùng `map` làm bảng đếm, nhớ xoá khoá khi đếm về 0 nếu cần biết số khoá phân biệt.\n",
+      "py": "- `collections.defaultdict(int)` cho bảng đếm; `len(d)` sai nếu không xoá khoá đếm 0.\n"
+     },
+     "checkpoints": [
+      {
+       "id": "CP1",
+       "text": "Chứng minh độ phức tạp O(n) và điều kiện đơn điệu cho bài Playlist.",
+       "evidence": "Ghi chú"
+      },
+      {
+       "id": "CP2",
+       "text": "AC 4 bài cốt lõi bằng cả hai ngôn ngữ.",
+       "evidence": "Link submission"
+      },
+      {
+       "id": "CP3",
+       "text": "Làm 5 bài trong Codeforces EDU Two Pointers.",
+       "evidence": "Link"
+      }
+     ],
+     "tips": [
+      "Trước khi code, trả lời: nếu đoạn [l, r] hợp lệ thì [l+1, r] có hợp lệ không? Nếu không, hai con trỏ không áp dụng được."
+     ],
+     "insights": [
+      "Hai con trỏ là phiên bản \"không cần log\" của tìm kiếm nhị phân trên đầu trái: tận dụng việc đáp án dịch chuyển đơn điệu.",
+      "Khi có số âm, tổng đoạn mất tính đơn điệu; quay về prefix sum + bảng băm."
+     ],
+     "refs": [
+      {
+       "title": "VNOI Wiki — Hai con trỏ",
+       "url": "https://wiki.vnoi.info/algo/basic/two-pointers"
+      },
+      {
+       "title": "USACO Guide — Two Pointers",
+       "url": "https://usaco.guide/silver/two-pointers?lang=cpp"
+      }
+     ],
+     "tier": "t1"
+    },
+    {
+     "id": "binary-search",
+     "title": "Tìm kiếm nhị phân và tìm kiếm trên đáp án",
+     "title_en": "Binary search & binary search on the answer",
+     "stars": 2,
+     "hours": 8,
+     "prereq": [
+      "sorting"
+     ],
+     "goals": [
+      "Viết tìm kiếm nhị phân không bị lặp vô hạn hay lệch 1, dựa trên bất biến rõ ràng.",
+      "Biến bài tối ưu \"nhỏ nhất/lớn nhất sao cho…\" thành bài kiểm tra một predicate đơn điệu.",
+      "Chứng minh tính đơn điệu của predicate trước khi tìm kiếm nhị phân."
+     ],
+     "knowledge": "**Bất biến.** Giả sử predicate $p: \\{lo, \\dots, hi\\} \\to \\{0,1\\}$ đơn điệu: $p(x) = 1 \\Rightarrow p(x+1) = 1$.\nTa tìm $x^* = \\min\\{x : p(x) = 1\\}$ với bất biến $p(lo) = 0$, $p(hi) = 1$:\n\n```text\nwhile hi - lo > 1:\n    mid = (lo + hi) // 2\n    if p(mid): hi = mid\n    else:      lo = mid\nreturn hi\n```\n\nMỗi bước giảm $hi - lo$ một nửa, nên số bước là $\\lceil \\log_2(hi - lo) \\rceil$.\n\n**Tìm kiếm trên đáp án.** Bài \"chia mảng thành k đoạn sao cho tổng lớn nhất nhỏ nhất\":\n$p(S)$ = \"chia được thành ≤ k đoạn mỗi đoạn tổng ≤ S\" đơn điệu theo $S$, kiểm tra tham lam trong $O(n)$.\nTổng cộng $O(n \\log \\sum a)$.\n\n**Số thực.** Lặp cố định 60–100 lần thay vì so sánh sai số.\n",
+     "patterns": [
+      {
+       "id": "P1",
+       "name": "Tìm trong mảng đã sắp",
+       "signs": "Tìm vị trí đầu tiên ≥ x.",
+       "approach": "`lower_bound` / `bisect_left`."
+      },
+      {
+       "id": "P2",
+       "name": "Min-max / max-min",
+       "signs": "\"tối thiểu hoá giá trị lớn nhất\", \"tối đa hoá giá trị nhỏ nhất\".",
+       "approach": "Tìm nhị phân trên đáp án + kiểm tra tham lam."
+      },
+      {
+       "id": "P3",
+       "name": "Thời gian tối thiểu",
+       "signs": "\"cần ít nhất bao nhiêu thời gian để sản xuất t sản phẩm\".",
+       "approach": "Tìm nhị phân thời gian T; đếm sản phẩm làm được trong T."
+      }
+     ],
+     "problems": [
+      {
+       "name": "Binary Search",
+       "src": "LeetCode",
+       "url": "https://leetcode.com/problems/binary-search/",
+       "stars": 1,
+       "pattern": "P1",
+       "core": true,
+       "pid": "lc-binary-search"
+      },
+      {
+       "name": "Factory Machines",
+       "src": "CSES",
+       "url": "https://cses.fi/problemset/task/1620",
+       "stars": 2,
+       "pattern": "P3",
+       "core": true,
+       "pid": "cses-1620"
+      },
+      {
+       "name": "Array Division",
+       "src": "CSES",
+       "url": "https://cses.fi/problemset/task/1085",
+       "stars": 2,
+       "pattern": "P2",
+       "core": true,
+       "pid": "cses-1085"
+      },
+      {
+       "name": "Koko Eating Bananas",
+       "src": "LeetCode",
+       "url": "https://leetcode.com/problems/koko-eating-bananas/",
+       "stars": 1,
+       "pattern": "P3",
+       "core": false,
+       "pid": "lc-koko-eating-bananas"
+      },
+      {
+       "name": "Find Minimum in Rotated Sorted Array",
+       "src": "LeetCode",
+       "url": "https://leetcode.com/problems/find-minimum-in-rotated-sorted-array/",
+       "stars": 2,
+       "pattern": "P1",
+       "core": true,
+       "pid": "lc-find-minimum-in-rotated-sorted-array"
+      }
+     ],
+     "implement": [
+      "Cài lower_bound và upper_bound từ đầu theo khuôn bất biến, test với 10^4 mảng ngẫu nhiên so với thư viện."
+     ],
+     "lang": {
+      "cpp": "- `lo + (hi - lo) / 2` tránh tràn khi lo, hi gần 2^31; với `long long` cận 1e18, tổng hai cận có thể tràn.\n",
+      "py": "- `bisect.bisect_left(a, x, key=...)` có tham số key từ Python 3.10.\n"
+     },
+     "checkpoints": [
+      {
+       "id": "CP1",
+       "text": "Viết khuôn tìm kiếm nhị phân theo bất biến từ trí nhớ và giải thích vì sao vòng lặp dừng.",
+       "evidence": "Ghi chú"
+      },
+      {
+       "id": "CP2",
+       "text": "Chứng minh predicate của Array Division đơn điệu.",
+       "evidence": "Ghi chú"
+      },
+      {
+       "id": "CP3",
+       "text": "AC 4 bài cốt lõi bằng cả hai ngôn ngữ.",
+       "evidence": "Link submission"
+      }
+     ],
+     "tips": [
+      "Viết hàm `check(x)` riêng và test nó trước; 90% lỗi nằm ở check, không ở vòng tìm kiếm."
+     ],
+     "insights": [
+      "Tìm kiếm trên đáp án biến bài tối ưu thành bài quyết định (decision problem) — cùng ý tưởng với quy dẫn trong lý thuyết độ phức tạp."
+     ],
+     "refs": [
+      {
+       "title": "cp-algorithms — Binary search",
+       "url": "https://cp-algorithms.com/num_methods/binary_search.html"
+      },
+      {
+       "title": "Codeforces EDU — ITMO pilot course",
+       "url": "https://codeforces.com/edu/course/2"
+      }
+     ],
+     "tier": "t1"
+    },
+    {
+     "id": "stack-queue",
+     "title": "Stack, queue, deque và cấu trúc đơn điệu",
+     "title_en": "Stack, queue, deque & monotonic structures",
+     "stars": 2,
+     "hours": 6,
+     "prereq": [
+      "stl"
+     ],
+     "goals": [
+      "Dùng stack đơn điệu tìm phần tử nhỏ hơn gần nhất bên trái/phải trong O(n).",
+      "Dùng deque đơn điệu lấy min/max cửa sổ trượt trong O(n).",
+      "Chứng minh độ phức tạp O(n) bằng phân tích khấu hao."
+     ],
+     "knowledge": "**Stack đơn điệu.** Duyệt từ trái, giữ stack các chỉ số có giá trị tăng dần. Khi gặp $a_i$, pop mọi phần tử $\\ge a_i$;\nđỉnh còn lại là phần tử nhỏ hơn gần nhất bên trái của $i$.\n\n**Khấu hao.** Mỗi chỉ số được push đúng một lần và pop nhiều nhất một lần, nên tổng số thao tác $\\le 2n$\ndù một bước có thể pop nhiều phần tử.\n\n**Deque đơn điệu** cho min cửa sổ độ dài $k$: pop đuôi khi giá trị $\\ge a_i$, pop đầu khi chỉ số ra khỏi cửa sổ; đầu deque là min.\n\n**Hình chữ nhật lớn nhất trong histogram:** với mỗi cột $i$, chiều rộng tối đa là $R_i - L_i - 1$ với $L_i, R_i$ là cột thấp hơn gần nhất hai bên.\n",
+     "patterns": [
+      {
+       "id": "P1",
+       "name": "Phần tử nhỏ/lớn hơn gần nhất",
+       "signs": "\"nearest smaller\", \"ngày tiếp theo nóng hơn\".",
+       "approach": "Stack đơn điệu."
+      },
+      {
+       "id": "P2",
+       "name": "Min/max cửa sổ trượt",
+       "signs": "Cửa sổ độ dài k, hỏi min/max từng cửa sổ.",
+       "approach": "Deque đơn điệu."
+      },
+      {
+       "id": "P3",
+       "name": "Ngoặc và biểu thức",
+       "signs": "Kiểm tra ngoặc hợp lệ, tính biểu thức.",
+       "approach": "Stack."
+      }
+     ],
+     "problems": [
+      {
+       "name": "Valid Parentheses",
+       "src": "LeetCode",
+       "url": "https://leetcode.com/problems/valid-parentheses/",
+       "stars": 1,
+       "pattern": "P3",
+       "core": true,
+       "pid": "lc-valid-parentheses"
+      },
+      {
+       "name": "Nearest Smaller Values",
+       "src": "CSES",
+       "url": "https://cses.fi/problemset/task/1645",
+       "stars": 2,
+       "pattern": "P1",
+       "core": true,
+       "pid": "cses-1645"
+      },
+      {
+       "name": "Daily Temperatures",
+       "src": "LeetCode",
+       "url": "https://leetcode.com/problems/daily-temperatures/",
+       "stars": 1,
+       "pattern": "P1",
+       "core": false,
+       "pid": "lc-daily-temperatures"
+      },
+      {
+       "name": "Sliding Window Maximum",
+       "src": "LeetCode",
+       "url": "https://leetcode.com/problems/sliding-window-maximum/",
+       "stars": 2,
+       "pattern": "P2",
+       "core": true,
+       "pid": "lc-sliding-window-maximum"
+      },
+      {
+       "name": "Largest Rectangle in Histogram",
+       "src": "LeetCode",
+       "url": "https://leetcode.com/problems/largest-rectangle-in-histogram/",
+       "stars": 3,
+       "pattern": "P1",
+       "core": true,
+       "pid": "lc-largest-rectangle-in-histogram"
+      }
+     ],
+     "implement": [
+      "Cài stack đơn điệu và deque đơn điệu bằng cả hai ngôn ngữ, không dùng thư viện stack (dùng mảng + chỉ số đỉnh)."
+     ],
+     "lang": {
+      "cpp": "- `stack<int>` không có duyệt; dùng `vector` làm stack để debug dễ hơn.\n",
+      "py": "- list làm stack (`append`, `pop`) đã là O(1); deque dùng cho cửa sổ.\n"
+     },
+     "checkpoints": [
+      {
+       "id": "CP1",
+       "text": "Viết chứng minh khấu hao O(n) cho stack đơn điệu.",
+       "evidence": "Ghi chú"
+      },
+      {
+       "id": "CP2",
+       "text": "AC 4 bài cốt lõi, Largest Rectangle bằng cả hai ngôn ngữ.",
+       "evidence": "Link submission"
+      }
+     ],
+     "tips": [
+      "Lưu chỉ số trong stack, không lưu giá trị: từ chỉ số luôn lấy lại được giá trị và khoảng cách."
+     ],
+     "insights": [
+      "Phân tích khấu hao ở đây giống mảng động nhân đôi (A1): một bước đắt được \"trả trước\" bởi nhiều bước rẻ."
+     ],
+     "refs": [
+      {
+       "title": "cp-algorithms — Minimum stack / Minimum queue",
+       "url": "https://cp-algorithms.com/data_structures/stack_queue_modification.html"
+      }
+     ],
+     "tier": "t1"
+    },
+    {
+     "id": "heap",
+     "title": "Hàng đợi ưu tiên (heap)",
+     "title_en": "Priority queues",
+     "stars": 2,
+     "hours": 4,
+     "prereq": [
+      "stl"
+     ],
+     "goals": [
+      "Dùng heap cho bài \"lấy phần tử nhỏ nhất/lớn nhất liên tục\".",
+      "Giữ k phần tử lớn nhất, trung vị luồng dữ liệu bằng hai heap.",
+      "Hiểu cấu trúc heap nhị phân và chứng minh thao tác O(log n)."
+     ],
+     "knowledge": "**Heap nhị phân** là cây nhị phân gần đầy lưu trong mảng, nút $i$ có con $2i$ và $2i+1$ (1-based), giá trị cha ≤ con (min-heap).\nChiều cao $\\lfloor \\log_2 n \\rfloor$, nên push/pop là $O(\\log n)$. Xây heap từ mảng chỉ mất $O(n)$.\n\n**Hai heap cho trung vị:** max-heap giữ nửa nhỏ, min-heap giữ nửa lớn, cân bằng kích thước chênh nhau ≤ 1.\n\n**Xoá lười (lazy deletion):** khi cần xoá phần tử bất kỳ, đánh dấu \"đã xoá\" và bỏ qua khi nó lên đỉnh.\n",
+     "patterns": [
+      {
+       "id": "P1",
+       "name": "Phân phòng / tài nguyên",
+       "signs": "Khách đến và đi, cần ít phòng nhất.",
+       "approach": "Sắp theo giờ đến; min-heap giờ trả phòng."
+      },
+      {
+       "id": "P2",
+       "name": "Top k",
+       "signs": "k phần tử lớn nhất trong luồng.",
+       "approach": "Min-heap kích thước k."
+      },
+      {
+       "id": "P3",
+       "name": "Trung vị động",
+       "signs": "Trung vị sau mỗi lần thêm / trong cửa sổ.",
+       "approach": "Hai heap (+ xoá lười cho cửa sổ)."
+      }
+     ],
+     "problems": [
+      {
+       "name": "Kth Largest Element in an Array",
+       "src": "LeetCode",
+       "url": "https://leetcode.com/problems/kth-largest-element-in-an-array/",
+       "stars": 1,
+       "pattern": "P2",
+       "core": true,
+       "pid": "lc-kth-largest-element-in-an-array"
+      },
+      {
+       "name": "Room Allocation",
+       "src": "CSES",
+       "url": "https://cses.fi/problemset/task/1164",
+       "stars": 2,
+       "pattern": "P1",
+       "core": true,
+       "pid": "cses-1164"
+      },
+      {
+       "name": "Find Median from Data Stream",
+       "src": "LeetCode",
+       "url": "https://leetcode.com/problems/find-median-from-data-stream/",
+       "stars": 2,
+       "pattern": "P3",
+       "core": true,
+       "pid": "lc-find-median-from-data-stream"
+      },
+      {
+       "name": "Merge k Sorted Lists",
+       "src": "LeetCode",
+       "url": "https://leetcode.com/problems/merge-k-sorted-lists/",
+       "stars": 2,
+       "pattern": "P2",
+       "core": false,
+       "pid": "lc-merge-k-sorted-lists"
+      },
+      {
+       "name": "Sliding Window Median",
+       "src": "CSES",
+       "url": "https://cses.fi/problemset/task/1076",
+       "stars": 3,
+       "pattern": "P3",
+       "core": false,
+       "pid": "cses-1076"
+      }
+     ],
+     "implement": [
+      "Tự cài min-heap (push, pop, sift-up, sift-down) bằng cả hai ngôn ngữ."
+     ],
+     "lang": {
+      "cpp": "- `priority_queue` mặc định là **max-heap**; min-heap: `priority_queue<int, vector<int>, greater<int>>`.\n",
+      "py": "- `heapq` là **min-heap**; max-heap bằng cách lưu `-x`.\n- Tuple trong heap so sánh theo phần tử thứ hai khi phần tử đầu bằng nhau — có thể lỗi nếu phần tử thứ hai không so sánh được.\n"
+     },
+     "checkpoints": [
+      {
+       "id": "CP1",
+       "text": "Chứng minh xây heap từ mảng là O(n).",
+       "evidence": "Ghi chú"
+      },
+      {
+       "id": "CP2",
+       "text": "AC 3 bài cốt lõi bằng cả hai ngôn ngữ.",
+       "evidence": "Link submission"
+      },
+      {
+       "id": "CP3",
+       "text": "Heap tự cài cho kết quả giống thư viện trên 10^4 thao tác ngẫu nhiên.",
+       "evidence": "Link code"
+      }
+     ],
+     "tips": [
+      "Nhầm max-heap và min-heap giữa C++ và Python là lỗi phổ biến nhất khi viết song song hai ngôn ngữ."
+     ],
+     "insights": [
+      "Heap là xương sống của Dijkstra, Prim, tham lam có hối tiếc và mô phỏng sự kiện."
+     ],
+     "refs": [
+      {
+       "title": "USACO Guide — Priority Queues",
+       "url": "https://usaco.guide/silver/priority-queues"
+      }
+     ],
+     "tier": "t1"
+    },
+    {
+     "id": "greedy",
+     "title": "Tham lam",
+     "title_en": "Greedy",
+     "stars": 2,
+     "hours": 12,
+     "prereq": [
+      "sorting",
+      "heap"
+     ],
+     "goals": [
+      "Chứng minh một thuật toán tham lam đúng bằng lập luận hoán đổi (exchange argument) hoặc \"greedy stays ahead\".",
+      "Nhận ra 5 dạng bài tham lam trong vòng 10 phút đọc đề.",
+      "Tìm phản ví dụ khi một chiến lược tham lam sai, và biết khi nào phải chuyển sang quy hoạch động.",
+      "AC ít nhất 10 bài, trong đó 3 bài từ ★★★ trở lên."
+     ],
+     "knowledge": "**Định nghĩa.** Thuật toán tham lam xây nghiệm từng bước; mỗi bước chọn phương án tốt nhất theo một tiêu chí cố định và không quay lại sửa.\nTham lam cho nghiệm tối ưu khi bài toán có đủ hai tính chất:\n\n- **Greedy-choice property:** tồn tại một nghiệm tối ưu chứa lựa chọn tham lam đầu tiên.\n- **Optimal substructure:** sau lựa chọn đó, phần còn lại là bài con cùng dạng.\n\n**Lập luận hoán đổi.** Gọi $G$ là nghiệm tham lam, $O$ là một nghiệm tối ưu. Xét vị trí đầu tiên $O$ khác $G$, đổi phần tử của $O$\ntại đó thành lựa chọn của $G$ để được $O'$. Nếu chứng minh được\n$$\\operatorname{cost}(O') \\le \\operatorname{cost}(O) \\quad\\text{và } O' \\text{ hợp lệ}$$\nthì lặp lại sẽ biến $O$ thành $G$ mà chi phí không tăng, nên $G$ tối ưu.\n\n**Đổi chỗ hai phần tử kề nhau** dùng cho bài xếp thứ tự. Bài Tasks and Deadlines: điểm là $\\sum (d_i - f_i)$ với $f_i$ là thời điểm xong.\nTổng $d_i$ cố định nên chỉ cần cực tiểu\n$$\\sum_{i=1}^{n} f_i = \\sum_{k=1}^{n} (n-k+1)\\, a_{\\pi(k)}.$$\nHệ số giảm theo $k$, nên theo bất đẳng thức hoán vị, tổng nhỏ nhất khi $a$ sắp tăng dần (làm việc ngắn trước).\n\n**Greedy stays ahead.** Chứng minh bằng quy nạp rằng sau mỗi bước $k$, nghiệm tham lam không tệ hơn bất kỳ nghiệm nào theo một đại lượng đo được.\nVới bài chọn đoạn: $r(G_k) \\le r(O_k)$ với mọi $k$.\n\n**Tham lam có hối tiếc.** Cứ chọn trước nhưng giữ các lựa chọn trong priority queue; khi vi phạm ràng buộc, bỏ lựa chọn tệ nhất.\n",
+     "patterns": [
+      {
+       "id": "D1",
+       "name": "Chọn đoạn không giao nhau",
+       "signs": "Tập đoạn [l, r]; chọn nhiều nhất không giao, hoặc bỏ ít nhất.",
+       "approach": "Sắp theo r tăng, nhận đoạn nếu l ≥ r của đoạn vừa nhận. Có k phòng thì dùng multiset thời điểm rảnh."
+      },
+      {
+       "id": "D2",
+       "name": "Xếp thứ tự bằng đổi chỗ kề nhau",
+       "signs": "\"chọn thứ tự thực hiện\", chi phí phụ thuộc vị trí.",
+       "approach": "So sánh chi phí khi i trước j với khi j trước i; bất đẳng thức thu được là comparator."
+      },
+      {
+       "id": "D3",
+       "name": "Ghép cặp sau khi sắp xếp",
+       "signs": "Ghép phần tử hai tập theo ràng buộc ≤, cần nhiều cặp nhất.",
+       "approach": "Sắp cả hai, hai con trỏ; phần tử nhỏ nhất ghép với ứng viên nhỏ nhất còn hợp lệ."
+      },
+      {
+       "id": "D4",
+       "name": "Priority queue và hối tiếc",
+       "signs": "Quyết định lần lượt theo thời gian, muốn \"đổi ý\" về lựa chọn trước.",
+       "approach": "Cứ nhận, lưu vào min-heap; khi vi phạm thì loại phần tử tệ nhất."
+      },
+      {
+       "id": "D5",
+       "name": "Chọn từ trái sang phải và điểm tối ưu",
+       "signs": "\"số nhỏ nhất có thể\", \"xâu nhỏ nhất theo thứ tự từ điển\", \"một điểm để tổng khoảng cách nhỏ nhất\".",
+       "approach": "Quyết định chữ số trọng số cao trước (stack đơn điệu). Với tổng |x − aᵢ|, điểm tối ưu là trung vị."
+      },
+      {
+       "id": "D0",
+       "name": "Khi tham lam sai",
+       "signs": "Đổi tiền với hệ mệnh giá bất kỳ.",
+       "approach": "Mệnh giá {1, 3, 4}, đổi 6: tham lam 4+1+1 (3 đồng), tối ưu 3+3 (2 đồng). Cần quy hoạch động."
+      }
+     ],
+     "problems": [
+      {
+       "name": "Movie Festival",
+       "src": "CSES",
+       "url": "https://cses.fi/problemset/task/1629",
+       "stars": 2,
+       "pattern": "D1",
+       "core": true,
+       "pid": "cses-1629"
+      },
+      {
+       "name": "Non-overlapping Intervals",
+       "src": "LeetCode",
+       "url": "https://leetcode.com/problems/non-overlapping-intervals/",
+       "stars": 2,
+       "pattern": "D1",
+       "core": false,
+       "pid": "lc-non-overlapping-intervals"
+      },
+      {
+       "name": "Movie Festival II",
+       "src": "CSES",
+       "url": "https://cses.fi/problemset/task/1632",
+       "stars": 3,
+       "pattern": "D1",
+       "core": true,
+       "pid": "cses-1632"
+      },
+      {
+       "name": "Tasks and Deadlines",
+       "src": "CSES",
+       "url": "https://cses.fi/problemset/task/1630",
+       "stars": 2,
+       "pattern": "D2",
+       "core": true,
+       "pid": "cses-1630"
+      },
+      {
+       "name": "Apartments",
+       "src": "CSES",
+       "url": "https://cses.fi/problemset/task/1084",
+       "stars": 2,
+       "pattern": "D3",
+       "core": true,
+       "pid": "cses-1084"
+      },
+      {
+       "name": "Ferris Wheel",
+       "src": "CSES",
+       "url": "https://cses.fi/problemset/task/1090",
+       "stars": 2,
+       "pattern": "D3",
+       "core": false,
+       "pid": "cses-1090"
+      },
+      {
+       "name": "Towers",
+       "src": "CSES",
+       "url": "https://cses.fi/problemset/task/1073",
+       "stars": 2,
+       "pattern": "D4",
+       "core": false,
+       "pid": "cses-1073"
+      },
+      {
+       "name": "Potions (Hard Version)",
+       "src": "Codeforces",
+       "url": "https://codeforces.com/problemset/problem/1526/C2",
+       "stars": 3,
+       "pattern": "D4",
+       "core": true,
+       "pid": "cf-1526C2"
+      },
+      {
+       "name": "Buy Low Sell High",
+       "src": "Codeforces",
+       "url": "https://codeforces.com/problemset/problem/865/D",
+       "stars": 4,
+       "pattern": "D4",
+       "core": false,
+       "pid": "cf-865D"
+      },
+      {
+       "name": "Stick Lengths",
+       "src": "CSES",
+       "url": "https://cses.fi/problemset/task/1074",
+       "stars": 2,
+       "pattern": "D5",
+       "core": false,
+       "pid": "cses-1074"
+      },
+      {
+       "name": "Remove K Digits",
+       "src": "LeetCode",
+       "url": "https://leetcode.com/problems/remove-k-digits/",
+       "stars": 2,
+       "pattern": "D5",
+       "core": true,
+       "pid": "lc-remove-k-digits"
+      },
+      {
+       "name": "Minimizing Coins",
+       "src": "CSES",
+       "url": "https://cses.fi/problemset/task/1634",
+       "stars": 2,
+       "pattern": "D0",
+       "core": false,
+       "pid": "cses-1634"
+      }
+     ],
+     "implement": [
+      "Viết stress test: lời giải vét cạn cho n ≤ 8 + bộ sinh test ngẫu nhiên + so sánh với lời giải tham lam, bằng cả hai ngôn ngữ."
+     ],
+     "lang": {
+      "cpp": "- Comparator cho `std::sort` phải là thứ tự yếu chặt; `<=` thay `<` gây hành vi không xác định.\n- Tổng thời gian và tổng điểm dễ tràn `int`.\n",
+      "py": "- Multiset (Movie Festival II) không có sẵn; dùng sắp xếp + heap, hoặc cấu trúc offline.\n"
+     },
+     "checkpoints": [
+      {
+       "id": "CP1",
+       "text": "Viết lại chứng minh cho Movie Festival (greedy stays ahead) và Tasks and Deadlines (đổi chỗ kề).",
+       "evidence": "Ảnh hoặc ghi chú chứng minh"
+      },
+      {
+       "id": "CP2",
+       "text": "AC các bài cốt lõi của D1–D3, mỗi bài nộp sai không quá 2 lần.",
+       "evidence": "Link submission"
+      },
+      {
+       "id": "CP3",
+       "text": "Tìm phản ví dụ cho 3 chiến lược tham lam sai (chọn đoạn ngắn nhất, chọn đoạn bắt đầu sớm nhất, chọn đoạn giao ít nhất).",
+       "evidence": "Ghi chú"
+      },
+      {
+       "id": "CP4",
+       "text": "AC một bài D4 từ ★★★ trở lên mà không đọc editorial.",
+       "evidence": "Link submission"
+      },
+      {
+       "id": "CP5",
+       "text": "Kiểm tra: Claude ra 2 bài mới và 1 câu chứng minh, đạt từ L2.",
+       "evidence": "Điểm trong tab Hỏi Claude"
+      }
+     ],
+     "tips": [
+      "Đọc VNOI Wiki để có cảm giác, rồi Kleinberg & Tardos chương 4 để học cách chứng minh.",
+      "Trước khi code, trả lời: tiêu chí sắp xếp là gì? Đổi chỗ hai phần tử kề nhau có làm kết quả tệ đi không?",
+      "Bí quá 40 phút: xin gợi ý cấp 1 (chỉ tiêu chí sắp xếp), chưa xem lời giải."
+     ],
+     "insights": [
+      "Phần lớn lời giải tham lam đúng đều có bước sắp xếp, nên độ phức tạp thường là O(n log n).",
+      "Không chứng minh được trong 2–3 câu thì nên nghi ngờ: có thể bài cần quy hoạch động.",
+      "Kruskal, Prim, Dijkstra và Huffman đều là tham lam, chứng minh bằng cut property hoặc lập luận hoán đổi. Matroid là khung tổng quát giải thích khi nào tham lam luôn đúng.",
+      "Greedy decoding trong LLM cũng là tham lam; beam search (A3) là cách nới lỏng nó."
+     ],
+     "refs": [
+      {
+       "title": "VNOI Wiki — Tham lam",
+       "url": "https://wiki.vnoi.info/algo/greedy-new"
+      },
+      {
+       "title": "USACO Guide — Greedy Algorithms with Sorting",
+       "url": "https://usaco.guide/silver/greedy-sorting"
+      },
+      {
+       "title": "Kleinberg & Tardos — chương 4: Greedy Algorithms",
+       "url": ""
+      },
+      {
+       "title": "CPH — chương 6: Greedy algorithms",
+       "url": "https://cses.fi/book/book.pdf"
+      }
+     ],
+     "tier": "t1"
+    },
+    {
+     "id": "dp-intro",
+     "title": "Quy hoạch động nhập môn",
+     "title_en": "Dynamic programming basics",
+     "stars": 2,
+     "hours": 10,
+     "prereq": [
+      "recursion"
+     ],
+     "goals": [
+      "Định nghĩa trạng thái, công thức chuyển, trường hợp cơ sở và thứ tự tính cho một bài DP.",
+      "Phân biệt DP đếm cách (tổ hợp vs chỉnh hợp) và DP tối ưu.",
+      "Viết được cả top-down (ghi nhớ) và bottom-up (lặp), và chuyển qua lại."
+     ],
+     "knowledge": "**Bốn thành phần** của một lời giải DP:\n1. **Trạng thái** $dp[s]$: ý nghĩa chính xác bằng lời.\n2. **Chuyển trạng thái**: $dp[s] = \\bigoplus_{s' \\to s} f(dp[s'])$.\n3. **Cơ sở**: giá trị các trạng thái nhỏ nhất.\n4. **Thứ tự tính**: mỗi trạng thái tính sau mọi trạng thái nó phụ thuộc (thứ tự topo trên DAG trạng thái).\n\n**Ví dụ — đếm cách tung xúc xắc được tổng $n$:**\n$$dp[0] = 1,\\qquad dp[x] = \\sum_{k=1}^{6} dp[x-k].$$\n\n**Đếm có thứ tự vs không thứ tự.** Coin Combinations I (thứ tự quan trọng) lặp tổng ở ngoài, đồng xu ở trong;\nCoin Combinations II (không quan trọng) lặp đồng xu ở ngoài, tổng ở trong. Đổi thứ tự vòng lặp là đổi ý nghĩa trạng thái.\n\n**Độ phức tạp** = số trạng thái × chi phí mỗi chuyển.\n",
+     "patterns": [
+      {
+       "id": "P1",
+       "name": "DP đếm cách 1 chiều",
+       "signs": "\"có bao nhiêu cách\", kết quả modulo 1e9+7.",
+       "approach": "dp[x] = tổng dp các trạng thái trước."
+      },
+      {
+       "id": "P2",
+       "name": "DP tối ưu 1 chiều",
+       "signs": "\"ít nhất/nhiều nhất bao nhiêu bước\".",
+       "approach": "dp[x] = min/max qua các lựa chọn; khởi tạo vô cực."
+      },
+      {
+       "id": "P3",
+       "name": "DP trên lưới",
+       "signs": "Đi từ góc trên trái xuống dưới phải, có ô cấm.",
+       "approach": "dp[i][j] = dp[i−1][j] + dp[i][j−1]."
+      }
+     ],
+     "problems": [
+      {
+       "name": "Dice Combinations",
+       "src": "CSES",
+       "url": "https://cses.fi/problemset/task/1633",
+       "stars": 1,
+       "pattern": "P1",
+       "core": true,
+       "pid": "cses-1633"
+      },
+      {
+       "name": "Minimizing Coins",
+       "src": "CSES",
+       "url": "https://cses.fi/problemset/task/1634",
+       "stars": 2,
+       "pattern": "P2",
+       "core": true,
+       "pid": "cses-1634"
+      },
+      {
+       "name": "Coin Combinations I",
+       "src": "CSES",
+       "url": "https://cses.fi/problemset/task/1635",
+       "stars": 2,
+       "pattern": "P1",
+       "core": true,
+       "pid": "cses-1635"
+      },
+      {
+       "name": "Coin Combinations II",
+       "src": "CSES",
+       "url": "https://cses.fi/problemset/task/1636",
+       "stars": 2,
+       "pattern": "P1",
+       "core": true,
+       "pid": "cses-1636"
+      },
+      {
+       "name": "Removing Digits",
+       "src": "CSES",
+       "url": "https://cses.fi/problemset/task/1637",
+       "stars": 2,
+       "pattern": "P2",
+       "core": false,
+       "pid": "cses-1637"
+      },
+      {
+       "name": "Grid Paths",
+       "src": "CSES",
+       "url": "https://cses.fi/problemset/task/1638",
+       "stars": 1,
+       "pattern": "P3",
+       "core": true,
+       "pid": "cses-1638"
+      },
+      {
+       "name": "Coin Change",
+       "src": "LeetCode",
+       "url": "https://leetcode.com/problems/coin-change/",
+       "stars": 1,
+       "pattern": "P2",
+       "core": false,
+       "pid": "lc-coin-change"
+      }
+     ],
+     "implement": [
+      "Viết Coin Combinations I và II bằng cả top-down và bottom-up, cả hai ngôn ngữ (8 phiên bản)."
+     ],
+     "lang": {
+      "cpp": "- Khởi tạo vô cực bằng `1e9` cho int; tránh `INT_MAX` vì cộng thêm sẽ tràn.\n",
+      "py": "- Top-down với `functools.lru_cache` dễ chạm giới hạn đệ quy; bài n = 1e6 phải viết bottom-up.\n- CSES chấm Python khá chặt; 1e8 phép tính không chạy kịp, cần giảm hằng số hoặc dùng C++.\n"
+     },
+     "checkpoints": [
+      {
+       "id": "CP1",
+       "text": "Với mỗi bài cốt lõi, viết 4 thành phần (trạng thái, chuyển, cơ sở, thứ tự) trước khi code.",
+       "evidence": "Ghi chú"
+      },
+      {
+       "id": "CP2",
+       "text": "Giải thích bằng lời vì sao đổi thứ tự hai vòng lặp làm Coin Combinations I thành II.",
+       "evidence": "Ghi chú"
+      },
+      {
+       "id": "CP3",
+       "text": "AC 5 bài cốt lõi bằng C++, ít nhất 3 bằng Python.",
+       "evidence": "Link submission"
+      }
+     ],
+     "tips": [
+      "Nếu không viết được câu \"dp[x] là …\" bằng lời một cách chính xác, đừng bắt đầu code."
+     ],
+     "insights": [
+      "DP là tìm đường trên DAG các trạng thái: đếm cách = đếm đường, tối ưu = đường ngắn nhất/dài nhất.",
+      "Phương trình Bellman trong học tăng cường (RL) cũng là DP trên trạng thái."
+     ],
+     "refs": [
+      {
+       "title": "cp-algorithms — Introduction to DP",
+       "url": "https://cp-algorithms.com/dynamic_programming/intro-to-dp.html"
+      },
+      {
+       "title": "CPH — chương 7: Dynamic programming",
+       "url": "https://cses.fi/book/book.pdf"
+      },
+      {
+       "title": "Kleinberg & Tardos — chương 6",
+       "url": ""
+      }
+     ],
+     "tier": "t1"
+    },
+    {
+     "id": "graph-basic",
+     "title": "Đồ thị cơ bản — BFS, DFS",
+     "title_en": "Graph basics — BFS & DFS",
+     "stars": 2,
+     "hours": 8,
+     "prereq": [
+      "stl",
+      "recursion"
+     ],
+     "goals": [
+      "Biểu diễn đồ thị bằng danh sách kề và duyệt BFS, DFS trên đồ thị và trên lưới.",
+      "Dùng BFS tìm đường ngắn nhất trên đồ thị không trọng số và truy vết đường đi.",
+      "Kiểm tra đồ thị hai phía và tìm chu trình."
+     ],
+     "knowledge": "**Biểu diễn.** Đồ thị $G = (V, E)$ với $n = |V|$, $m = |E|$. Danh sách kề tốn $O(n + m)$ bộ nhớ, ma trận kề $O(n^2)$.\n\n**BFS** thăm đỉnh theo khoảng cách tăng dần từ nguồn. Bất biến: hàng đợi luôn chứa các đỉnh có khoảng cách $d$ rồi $d+1$, không có gì khác.\nVì vậy khi đỉnh $v$ được lấy ra lần đầu, $dist(v)$ là ngắn nhất. Độ phức tạp $O(n + m)$.\n\n**DFS** đi sâu trước, cho cây DFS và thời điểm vào/ra. Dùng để đếm thành phần liên thông, tìm chu trình (gặp cạnh ngược), topo sort.\n\n**Hai phía.** $G$ hai phía khi và chỉ khi không có chu trình độ dài lẻ. Kiểm tra bằng tô 2 màu khi BFS/DFS.\n\n**BFS đa nguồn**: đưa mọi nguồn vào hàng đợi với khoảng cách 0 — tương đương thêm một siêu nguồn nối với tất cả.\n",
+     "patterns": [
+      {
+       "id": "P1",
+       "name": "Đếm thành phần liên thông",
+       "signs": "Đếm phòng, đảo, nhóm bạn.",
+       "approach": "DFS/BFS từ mỗi đỉnh chưa thăm."
+      },
+      {
+       "id": "P2",
+       "name": "Đường ngắn nhất không trọng số",
+       "signs": "Ít bước nhất trên lưới hoặc đồ thị.",
+       "approach": "BFS + mảng cha để truy vết."
+      },
+      {
+       "id": "P3",
+       "name": "Tô màu hai phía",
+       "signs": "Chia hai nhóm sao cho bạn bè khác nhóm.",
+       "approach": "BFS tô màu xen kẽ; mâu thuẫn thì IMPOSSIBLE."
+      },
+      {
+       "id": "P4",
+       "name": "BFS đa nguồn",
+       "signs": "Nhiều quái vật / nguồn lửa lan đồng thời.",
+       "approach": "Khởi tạo hàng đợi với mọi nguồn."
+      }
+     ],
+     "problems": [
+      {
+       "name": "Counting Rooms",
+       "src": "CSES",
+       "url": "https://cses.fi/problemset/task/1192",
+       "stars": 1,
+       "pattern": "P1",
+       "core": true,
+       "pid": "cses-1192"
+      },
+      {
+       "name": "Labyrinth",
+       "src": "CSES",
+       "url": "https://cses.fi/problemset/task/1193",
+       "stars": 2,
+       "pattern": "P2",
+       "core": true,
+       "pid": "cses-1193"
+      },
+      {
+       "name": "Building Roads",
+       "src": "CSES",
+       "url": "https://cses.fi/problemset/task/1666",
+       "stars": 1,
+       "pattern": "P1",
+       "core": false,
+       "pid": "cses-1666"
+      },
+      {
+       "name": "Message Route",
+       "src": "CSES",
+       "url": "https://cses.fi/problemset/task/1667",
+       "stars": 2,
+       "pattern": "P2",
+       "core": true,
+       "pid": "cses-1667"
+      },
+      {
+       "name": "Building Teams",
+       "src": "CSES",
+       "url": "https://cses.fi/problemset/task/1668",
+       "stars": 2,
+       "pattern": "P3",
+       "core": true,
+       "pid": "cses-1668"
+      },
+      {
+       "name": "Round Trip",
+       "src": "CSES",
+       "url": "https://cses.fi/problemset/task/1669",
+       "stars": 2,
+       "pattern": "P1",
+       "core": false,
+       "pid": "cses-1669"
+      },
+      {
+       "name": "Monsters",
+       "src": "CSES",
+       "url": "https://cses.fi/problemset/task/1194",
+       "stars": 3,
+       "pattern": "P4",
+       "core": true,
+       "pid": "cses-1194"
+      },
+      {
+       "name": "Number of Islands",
+       "src": "LeetCode",
+       "url": "https://leetcode.com/problems/number-of-islands/",
+       "stars": 1,
+       "pattern": "P1",
+       "core": false,
+       "pid": "lc-number-of-islands"
+      }
+     ],
+     "implement": [
+      "Cài BFS và DFS lặp (không đệ quy) bằng cả hai ngôn ngữ."
+     ],
+     "lang": {
+      "cpp": "- Mảng hướng `int dx[] = {1,-1,0,0}, dy[] = {0,0,1,-1};` cho lưới.\n- DFS đệ quy độ sâu 1e5–1e6 có thể tràn stack; cân nhắc DFS lặp.\n",
+      "py": "- DFS đệ quy trong Python với n = 1e5 gần như chắc chắn crash; luôn viết DFS bằng stack.\n- `collections.deque` cho BFS.\n"
+     },
+     "checkpoints": [
+      {
+       "id": "CP1",
+       "text": "Chứng minh BFS cho khoảng cách ngắn nhất bằng bất biến hàng đợi.",
+       "evidence": "Ghi chú"
+      },
+      {
+       "id": "CP2",
+       "text": "Chứng minh: đồ thị hai phía ⇔ không có chu trình lẻ.",
+       "evidence": "Ghi chú"
+      },
+      {
+       "id": "CP3",
+       "text": "AC 5 bài cốt lõi bằng C++, ít nhất 3 bằng Python.",
+       "evidence": "Link submission"
+      }
+     ],
+     "tips": [
+      "Đánh dấu đã thăm khi push vào hàng đợi, không phải khi pop — tránh push trùng."
+     ],
+     "insights": [
+      "BFS là Dijkstra khi mọi cạnh có trọng số 1; 0-1 BFS là trường hợp giữa hai thứ."
+     ],
+     "refs": [
+      {
+       "title": "cp-algorithms — Breadth-first search",
+       "url": "https://cp-algorithms.com/graph/breadth-first-search.html"
+      },
+      {
+       "title": "cp-algorithms — Depth-first search",
+       "url": "https://cp-algorithms.com/graph/depth-first-search.html"
+      },
+      {
+       "title": "Kleinberg & Tardos — chương 3: Graphs",
+       "url": ""
+      }
+     ],
+     "tier": "t2"
+    },
+    {
+     "id": "dag-topo",
+     "title": "DAG, sắp xếp topo và DP trên DAG",
+     "title_en": "DAGs, topological sort & DP on DAGs",
+     "stars": 2,
+     "hours": 5,
+     "prereq": [
+      "graph-basic",
+      "dp-intro"
+     ],
+     "goals": [
+      "Sắp xếp topo bằng Kahn và bằng DFS, phát hiện chu trình.",
+      "Làm DP đếm đường và đường dài nhất trên DAG theo thứ tự topo."
+     ],
+     "knowledge": "**Định lý.** Đồ thị có hướng có thứ tự topo khi và chỉ khi nó không có chu trình (là DAG).\nChiều thuận: mọi DAG có đỉnh bậc vào 0 (nếu không, đi ngược mãi sẽ lặp đỉnh, tạo chu trình); bỏ đỉnh đó và quy nạp.\n\n**Kahn.** Đưa mọi đỉnh bậc vào 0 vào hàng đợi; lấy ra, giảm bậc vào các đỉnh kề. Nếu cuối cùng lấy ra ít hơn $n$ đỉnh thì có chu trình.\n\n**DFS.** Thứ tự đảo ngược của thời điểm rời đỉnh là một thứ tự topo.\n\n**DP trên DAG.** Xử lý đỉnh theo thứ tự topo:\n$$\\text{ways}(v) = \\sum_{(u,v)\\in E} \\text{ways}(u), \\qquad \\text{len}(v) = \\max_{(u,v)\\in E} \\text{len}(u) + 1.$$\n",
+     "patterns": [
+      {
+       "id": "P1",
+       "name": "Thứ tự thực hiện có ràng buộc",
+       "signs": "Môn học tiên quyết, công việc phụ thuộc.",
+       "approach": "Kahn; in IMPOSSIBLE nếu có chu trình."
+      },
+      {
+       "id": "P2",
+       "name": "Đếm đường / đường dài nhất trên DAG",
+       "signs": "Đồ thị có hướng không chu trình, hỏi số đường hoặc đường dài nhất.",
+       "approach": "DP theo thứ tự topo."
+      }
+     ],
+     "problems": [
+      {
+       "name": "Course Schedule",
+       "src": "CSES",
+       "url": "https://cses.fi/problemset/task/1679",
+       "stars": 2,
+       "pattern": "P1",
+       "core": true,
+       "pid": "cses-1679"
+      },
+      {
+       "name": "Longest Flight Route",
+       "src": "CSES",
+       "url": "https://cses.fi/problemset/task/1680",
+       "stars": 2,
+       "pattern": "P2",
+       "core": true,
+       "pid": "cses-1680"
+      },
+      {
+       "name": "Game Routes",
+       "src": "CSES",
+       "url": "https://cses.fi/problemset/task/1681",
+       "stars": 2,
+       "pattern": "P2",
+       "core": true,
+       "pid": "cses-1681"
+      },
+      {
+       "name": "Course Schedule II",
+       "src": "LeetCode",
+       "url": "https://leetcode.com/problems/course-schedule-ii/",
+       "stars": 1,
+       "pattern": "P1",
+       "core": false,
+       "pid": "lc-course-schedule-ii"
+      }
+     ],
+     "implement": [
+      "Cài cả Kahn và topo bằng DFS lặp, cả hai ngôn ngữ, so sánh kết quả."
+     ],
+     "lang": {
+      "cpp": "- Khởi tạo `len` bằng âm vô cực cho đỉnh không tới được từ nguồn.\n",
+      "py": "- Kahn tự nhiên không đệ quy, an toàn hơn DFS trong Python.\n"
+     },
+     "checkpoints": [
+      {
+       "id": "CP1",
+       "text": "Chứng minh: có thứ tự topo ⇔ không có chu trình.",
+       "evidence": "Ghi chú"
+      },
+      {
+       "id": "CP2",
+       "text": "AC 3 bài cốt lõi bằng cả hai ngôn ngữ.",
+       "evidence": "Link submission"
+      }
+     ],
+     "tips": [
+      "Với bài DP trên DAG, chỉ xét các đỉnh tới được từ nguồn; đỉnh không tới được làm sai kết quả nếu khởi tạo bằng 0."
+     ],
+     "insights": [
+      "Mọi bài DP đều là DP trên DAG trạng thái; chủ đề này làm ẩn ý đó thành tường minh."
+     ],
+     "refs": [
+      {
+       "title": "cp-algorithms — Topological sort",
+       "url": "https://cp-algorithms.com/graph/topological-sort.html"
+      }
+     ],
+     "tier": "t2"
+    },
+    {
+     "id": "shortest-path",
+     "title": "Đường đi ngắn nhất",
+     "title_en": "Shortest paths",
+     "stars": 2,
+     "hours": 10,
+     "prereq": [
+      "graph-basic",
+      "heap"
+     ],
+     "goals": [
+      "Chọn đúng thuật toán theo trọng số: BFS, 0-1 BFS, Dijkstra, Bellman-Ford, Floyd-Warshall.",
+      "Chứng minh Dijkstra đúng và giải thích vì sao sai với cạnh âm.",
+      "Dựng đồ thị trạng thái mở rộng (đỉnh × trạng thái) cho bài có thêm điều kiện."
+     ],
+     "knowledge": "**Relax.** Với cạnh $(u, v, w)$: nếu $d(u) + w < d(v)$ thì $d(v) \\leftarrow d(u) + w$.\n\n**Dijkstra** (trọng số không âm). Bất biến: đỉnh lấy ra khỏi heap có $d(v)$ đã là khoảng cách cuối cùng.\nChứng minh: giả sử đường ngắn hơn tới $v$ phải rời tập đã chốt tại cạnh $(x, y)$; vì trọng số không âm, $d(y) \\le$ độ dài đường đó $< d(v)$,\nmâu thuẫn với việc $v$ được lấy ra trước $y$. Độ phức tạp $O((n+m)\\log n)$.\n\n**Bellman-Ford.** Relax mọi cạnh $n-1$ lần; nếu lần thứ $n$ còn relax được thì có chu trình âm. $O(nm)$.\n\n**Floyd-Warshall.**\n$$d_k(i,j) = \\min\\big(d_{k-1}(i,j),\\ d_{k-1}(i,k) + d_{k-1}(k,j)\\big),$$\ný nghĩa: đường ngắn nhất chỉ dùng đỉnh trung gian trong $\\{1..k\\}$. $O(n^3)$.\n\n**0-1 BFS:** trọng số 0 hoặc 1, dùng deque — cạnh 0 push đầu, cạnh 1 push cuối. $O(n + m)$.\n",
+     "patterns": [
+      {
+       "id": "P1",
+       "name": "Dijkstra một nguồn",
+       "signs": "Trọng số không âm, n, m đến 2e5.",
+       "approach": "Heap + bỏ qua phần tử lỗi thời (`if d > dist[u] continue`)."
+      },
+      {
+       "id": "P2",
+       "name": "Mọi cặp đỉnh",
+       "signs": "n ≤ 500, nhiều truy vấn khoảng cách.",
+       "approach": "Floyd-Warshall."
+      },
+      {
+       "id": "P3",
+       "name": "Chu trình âm / dương",
+       "signs": "Có cạnh âm, hỏi điểm cao nhất có thể vô hạn.",
+       "approach": "Bellman-Ford; chỉ quan tâm chu trình nằm trên đường từ nguồn tới đích."
+      },
+      {
+       "id": "P4",
+       "name": "Đồ thị trạng thái mở rộng",
+       "signs": "\"được dùng một phiếu giảm giá\", \"tối đa k lần…\".",
+       "approach": "Đỉnh mới = (đỉnh, số phiếu đã dùng); chạy Dijkstra trên đồ thị đó."
+      }
+     ],
+     "problems": [
+      {
+       "name": "Shortest Routes I",
+       "src": "CSES",
+       "url": "https://cses.fi/problemset/task/1671",
+       "stars": 2,
+       "pattern": "P1",
+       "core": true,
+       "pid": "cses-1671"
+      },
+      {
+       "name": "Shortest Routes II",
+       "src": "CSES",
+       "url": "https://cses.fi/problemset/task/1672",
+       "stars": 2,
+       "pattern": "P2",
+       "core": true,
+       "pid": "cses-1672"
+      },
+      {
+       "name": "High Score",
+       "src": "CSES",
+       "url": "https://cses.fi/problemset/task/1673",
+       "stars": 3,
+       "pattern": "P3",
+       "core": true,
+       "pid": "cses-1673"
+      },
+      {
+       "name": "Flight Discount",
+       "src": "CSES",
+       "url": "https://cses.fi/problemset/task/1195",
+       "stars": 3,
+       "pattern": "P4",
+       "core": true,
+       "pid": "cses-1195"
+      },
+      {
+       "name": "Cycle Finding",
+       "src": "CSES",
+       "url": "https://cses.fi/problemset/task/1197",
+       "stars": 3,
+       "pattern": "P3",
+       "core": false,
+       "pid": "cses-1197"
+      },
+      {
+       "name": "Investigation",
+       "src": "CSES",
+       "url": "https://cses.fi/problemset/task/1202",
+       "stars": 3,
+       "pattern": "P1",
+       "core": false,
+       "pid": "cses-1202"
+      },
+      {
+       "name": "Network Delay Time",
+       "src": "LeetCode",
+       "url": "https://leetcode.com/problems/network-delay-time/",
+       "stars": 1,
+       "pattern": "P1",
+       "core": false,
+       "pid": "lc-network-delay-time"
+      }
+     ],
+     "implement": [
+      "Cài Dijkstra, Bellman-Ford, Floyd bằng cả hai ngôn ngữ; chạy trên cùng đồ thị ngẫu nhiên và so kết quả."
+     ],
+     "lang": {
+      "cpp": "- Khoảng cách dùng `long long`, vô cực `LLONG_MAX / 4` để cộng không tràn.\n- Heap lưu `pair<ll,int>` với `greater<>`.\n",
+      "py": "- `heapq` với tuple `(d, u)`; Dijkstra n = 2e5 bằng CPython có thể TLE trên CSES — so thời gian với C++ và ghi lại.\n"
+     },
+     "checkpoints": [
+      {
+       "id": "CP1",
+       "text": "Viết chứng minh Dijkstra và một phản ví dụ khi có cạnh âm.",
+       "evidence": "Ghi chú"
+      },
+      {
+       "id": "CP2",
+       "text": "Giải thích ý nghĩa trạng thái d_k(i, j) của Floyd.",
+       "evidence": "Ghi chú"
+      },
+      {
+       "id": "CP3",
+       "text": "AC 4 bài cốt lõi; Shortest Routes I bằng cả hai ngôn ngữ.",
+       "evidence": "Link submission"
+      }
+     ],
+     "tips": [
+      "Bảng chọn nhanh: trọng số 1 → BFS; 0/1 → 0-1 BFS; không âm → Dijkstra; có âm → Bellman-Ford; n ≤ 500 mọi cặp → Floyd."
+     ],
+     "insights": [
+      "Floyd-Warshall là quy hoạch động trên tập đỉnh trung gian được phép dùng.",
+      "Đồ thị trạng thái mở rộng là kỹ thuật chung: Dijkstra trên (đỉnh, thời gian), (đỉnh, nhiên liệu), (ô, hướng)…"
+     ],
+     "refs": [
+      {
+       "title": "cp-algorithms — Dijkstra",
+       "url": "https://cp-algorithms.com/graph/dijkstra.html"
+      },
+      {
+       "title": "cp-algorithms — Bellman-Ford",
+       "url": "https://cp-algorithms.com/graph/bellman_ford.html"
+      },
+      {
+       "title": "cp-algorithms — Floyd-Warshall",
+       "url": "https://cp-algorithms.com/graph/all-pair-shortest-path-floyd-warshall.html"
+      },
+      {
+       "title": "cp-algorithms — 0-1 BFS",
+       "url": "https://cp-algorithms.com/graph/01_bfs.html"
+      }
+     ],
+     "tier": "t2"
+    },
+    {
+     "id": "dsu-mst",
+     "title": "DSU và cây khung nhỏ nhất",
+     "title_en": "Disjoint set union & minimum spanning tree",
+     "stars": 2,
+     "hours": 6,
+     "prereq": [
+      "graph-basic",
+      "greedy"
+     ],
+     "goals": [
+      "Cài DSU với nén đường và hợp theo kích thước.",
+      "Chứng minh cut property và tính đúng của Kruskal.",
+      "Dùng DSU cho bài kết nối động (chỉ thêm cạnh) và xử lý offline."
+     ],
+     "knowledge": "**DSU** duy trì phân hoạch tập đỉnh với `find(x)` (đại diện) và `union(a, b)`.\nNén đường + hợp theo kích thước cho độ phức tạp khấu hao $O(\\alpha(n))$ mỗi thao tác, với $\\alpha$ là hàm Ackermann ngược ($\\le 4$ trong thực tế).\n\n**Cut property.** Với mọi lát cắt $(S, V\\setminus S)$, cạnh nhẹ nhất băng qua lát cắt thuộc một cây khung nhỏ nhất.\nChứng minh bằng hoán đổi: nếu cây $T$ không chứa cạnh nhẹ nhất $e$, thêm $e$ tạo chu trình chứa một cạnh $e'$ khác băng qua lát cắt;\n$T - e' + e$ vẫn là cây và không nặng hơn.\n\n**Kruskal**: sắp cạnh theo trọng số tăng, thêm cạnh nếu hai đầu khác thành phần. $O(m \\log m)$.\n",
+     "patterns": [
+      {
+       "id": "P1",
+       "name": "MST",
+       "signs": "Nối mọi thành phố với tổng chi phí nhỏ nhất.",
+       "approach": "Kruskal + DSU."
+      },
+      {
+       "id": "P2",
+       "name": "Kết nối động",
+       "signs": "Thêm dần cạnh, hỏi số thành phần / kích thước lớn nhất sau mỗi lần.",
+       "approach": "DSU lưu size."
+      },
+      {
+       "id": "P3",
+       "name": "Xoá cạnh → đảo ngược thời gian",
+       "signs": "Xoá dần cạnh, hỏi liên thông.",
+       "approach": "Xử lý ngược: thêm cạnh từ cuối về đầu."
+      }
+     ],
+     "problems": [
+      {
+       "name": "Road Reparation",
+       "src": "CSES",
+       "url": "https://cses.fi/problemset/task/1675",
+       "stars": 2,
+       "pattern": "P1",
+       "core": true,
+       "pid": "cses-1675"
+      },
+      {
+       "name": "Road Construction",
+       "src": "CSES",
+       "url": "https://cses.fi/problemset/task/1676",
+       "stars": 2,
+       "pattern": "P2",
+       "core": true,
+       "pid": "cses-1676"
+      },
+      {
+       "name": "Redundant Connection",
+       "src": "LeetCode",
+       "url": "https://leetcode.com/problems/redundant-connection/",
+       "stars": 1,
+       "pattern": "P2",
+       "core": false,
+       "pid": "lc-redundant-connection"
+      },
+      {
+       "name": "Number of Provinces",
+       "src": "LeetCode",
+       "url": "https://leetcode.com/problems/number-of-provinces/",
+       "stars": 1,
+       "pattern": "P2",
+       "core": false,
+       "pid": "lc-number-of-provinces"
+      }
+     ],
+     "implement": [
+      "Cài DSU dạng class/struct bằng cả hai ngôn ngữ; find không đệ quy trong Python."
+     ],
+     "lang": {
+      "cpp": "- `iota(p.begin(), p.end(), 0)` khởi tạo cha.\n",
+      "py": "- find đệ quy với nén đường có thể vượt giới hạn đệ quy trước khi nén; viết bằng vòng lặp hai lượt.\n"
+     },
+     "checkpoints": [
+      {
+       "id": "CP1",
+       "text": "Viết chứng minh cut property bằng hoán đổi.",
+       "evidence": "Ghi chú"
+      },
+      {
+       "id": "CP2",
+       "text": "AC 2 bài cốt lõi bằng cả hai ngôn ngữ.",
+       "evidence": "Link submission"
+      },
+      {
+       "id": "CP3",
+       "text": "Áp dụng DSU cho Concert Tickets (Python) ở chủ đề Thư viện chuẩn.",
+       "evidence": "Link submission"
+      }
+     ],
+     "tips": [
+      "Khi gặp bài xoá phần tử, hãy hỏi: đảo ngược thời gian có biến nó thành bài thêm phần tử không?"
+     ],
+     "insights": [
+      "Kruskal là tham lam trên matroid đồ thị; Prim là Dijkstra với khoá là trọng số cạnh thay vì tổng đường.",
+      "Clustering bằng MST (bỏ k−1 cạnh nặng nhất) là single-linkage clustering — đúng với dự án MST cổ phiếu bạn từng làm."
+     ],
+     "refs": [
+      {
+       "title": "cp-algorithms — Disjoint Set Union",
+       "url": "https://cp-algorithms.com/data_structures/disjoint_set_union.html"
+      },
+      {
+       "title": "cp-algorithms — Kruskal with DSU",
+       "url": "https://cp-algorithms.com/graph/mst_kruskal_with_dsu.html"
+      },
+      {
+       "title": "Kleinberg & Tardos — mục 4.5–4.6",
+       "url": ""
+      }
+     ],
+     "tier": "t2"
+    },
+    {
+     "id": "dp-classic",
+     "title": "Quy hoạch động kinh điển",
+     "title_en": "Classic DP — knapsack, LIS, LCS, interval",
+     "stars": 3,
+     "hours": 12,
+     "prereq": [
+      "dp-intro",
+      "binary-search"
+     ],
+     "goals": [
+      "Giải knapsack 0/1, LIS O(n log n), edit distance, DP đoạn bằng cả hai ngôn ngữ.",
+      "Tối ưu bộ nhớ DP từ O(nW) xuống O(W) và giải thích vì sao lặp ngược.",
+      "Truy vết lại nghiệm từ bảng DP."
+     ],
+     "knowledge": "**Knapsack 0/1.** $dp[i][w]$ = giá trị lớn nhất với $i$ món đầu, tổng nặng $\\le w$:\n$$dp[i][w] = \\max\\big(dp[i-1][w],\\ dp[i-1][w - w_i] + v_i\\big).$$\nNén thành mảng 1 chiều và **lặp $w$ giảm dần** để mỗi món chỉ dùng một lần.\n\n**LIS O(n log n).** Giữ `tails[k]` = phần tử cuối nhỏ nhất của dãy tăng độ dài $k+1$. `tails` luôn tăng chặt, nên mỗi phần tử mới\ntìm vị trí bằng tìm kiếm nhị phân.\n\n**Edit distance.**\n$$dp[i][j] = \\min\\big(dp[i-1][j] + 1,\\ dp[i][j-1] + 1,\\ dp[i-1][j-1] + [s_i \\ne t_j]\\big).$$\n\n**DP đoạn.** $dp[l][r]$ phụ thuộc các đoạn con ngắn hơn; tính theo độ dài tăng dần. Thường $O(n^3)$ hoặc $O(n^2)$.\n\n**Trò chơi hai người tối ưu** (Removal Game): $dp[l][r]$ = chênh lệch điểm người đi trước có thể đạt được trên đoạn $[l, r]$.\n",
+     "patterns": [
+      {
+       "id": "P1",
+       "name": "Knapsack và tổng tập con",
+       "signs": "Chọn món với giới hạn trọng lượng; tổng nào đạt được.",
+       "approach": "DP theo trọng lượng, lặp ngược."
+      },
+      {
+       "id": "P2",
+       "name": "LIS và biến thể",
+       "signs": "Dãy con tăng dài nhất, xếp hộp lồng nhau.",
+       "approach": "tails + lower_bound (tăng chặt) / upper_bound (không giảm)."
+      },
+      {
+       "id": "P3",
+       "name": "DP trên hai xâu",
+       "signs": "Edit distance, LCS.",
+       "approach": "dp[i][j] trên tiền tố."
+      },
+      {
+       "id": "P4",
+       "name": "DP đoạn và trò chơi",
+       "signs": "Cắt hình, lấy hai đầu dãy, ghép đoạn.",
+       "approach": "dp[l][r] theo độ dài tăng dần."
+      }
+     ],
+     "problems": [
+      {
+       "name": "Book Shop",
+       "src": "CSES",
+       "url": "https://cses.fi/problemset/task/1158",
+       "stars": 2,
+       "pattern": "P1",
+       "core": true,
+       "pid": "cses-1158"
+      },
+      {
+       "name": "Money Sums",
+       "src": "CSES",
+       "url": "https://cses.fi/problemset/task/1745",
+       "stars": 2,
+       "pattern": "P1",
+       "core": false,
+       "pid": "cses-1745"
+      },
+      {
+       "name": "Array Description",
+       "src": "CSES",
+       "url": "https://cses.fi/problemset/task/1746",
+       "stars": 2,
+       "pattern": "P1",
+       "core": false,
+       "pid": "cses-1746"
+      },
+      {
+       "name": "Increasing Subsequence",
+       "src": "CSES",
+       "url": "https://cses.fi/problemset/task/1145",
+       "stars": 2,
+       "pattern": "P2",
+       "core": true,
+       "pid": "cses-1145"
+      },
+      {
+       "name": "Edit Distance",
+       "src": "CSES",
+       "url": "https://cses.fi/problemset/task/1639",
+       "stars": 2,
+       "pattern": "P3",
+       "core": true,
+       "pid": "cses-1639"
+      },
+      {
+       "name": "Longest Common Subsequence",
+       "src": "LeetCode",
+       "url": "https://leetcode.com/problems/longest-common-subsequence/",
+       "stars": 1,
+       "pattern": "P3",
+       "core": false,
+       "pid": "lc-longest-common-subsequence"
+      },
+      {
+       "name": "Rectangle Cutting",
+       "src": "CSES",
+       "url": "https://cses.fi/problemset/task/1744",
+       "stars": 2,
+       "pattern": "P4",
+       "core": false,
+       "pid": "cses-1744"
+      },
+      {
+       "name": "Removal Game",
+       "src": "CSES",
+       "url": "https://cses.fi/problemset/task/1097",
+       "stars": 3,
+       "pattern": "P4",
+       "core": true,
+       "pid": "cses-1097"
+      },
+      {
+       "name": "Two Sets II",
+       "src": "CSES",
+       "url": "https://cses.fi/problemset/task/1093",
+       "stars": 3,
+       "pattern": "P1",
+       "core": false,
+       "pid": "cses-1093"
+      }
+     ],
+     "implement": [
+      "Cài LIS O(n log n) kèm truy vết dãy, cả hai ngôn ngữ.",
+      "Cài knapsack 1 chiều, rồi cố tình lặp xuôi để thấy nó thành unbounded knapsack."
+     ],
+     "lang": {
+      "cpp": "- Bảng $10^3 \\times 10^5$ int tốn 400 MB; nén về 1 chiều.\n",
+      "py": "- Book Shop (n·W = 1e8) bằng Python thuần gần như chắc chắn TLE; thử tối ưu bằng phép toán trên list/numpy hoặc ghi nhận đây là giới hạn của Python.\n"
+     },
+     "checkpoints": [
+      {
+       "id": "CP1",
+       "text": "Giải thích vì sao knapsack 0/1 lặp w giảm dần, unbounded lặp tăng dần.",
+       "evidence": "Ghi chú"
+      },
+      {
+       "id": "CP2",
+       "text": "Chứng minh mảng tails trong LIS luôn tăng chặt.",
+       "evidence": "Ghi chú"
+      },
+      {
+       "id": "CP3",
+       "text": "AC 4 bài cốt lõi bằng C++, ít nhất 2 bằng Python.",
+       "evidence": "Link submission"
+      },
+      {
+       "id": "CP4",
+       "text": "Kiểm tra: Claude ra 2 bài DP mới, đạt từ L2.",
+       "evidence": "Điểm"
+      }
+     ],
+     "tips": [
+      "Bài DP mới: viết lời giải đệ quy ngây thơ trước, nhận ra trạng thái lặp lại, rồi mới chuyển sang bảng."
+     ],
+     "insights": [
+      "Edit distance là đường ngắn nhất trên lưới (n+1)×(m+1) — lại một DAG trạng thái.",
+      "Knapsack là bài NP-khó (A1.7) nhưng DP theo W cho thuật toán giả đa thức $O(nW)$: đa thức theo giá trị W, không theo số bit của W."
+     ],
+     "refs": [
+      {
+       "title": "cp-algorithms — Longest increasing subsequence",
+       "url": "https://cp-algorithms.com/sequences/longest_increasing_subsequence.html"
+      },
+      {
+       "title": "cp-algorithms — Knapsack",
+       "url": "https://cp-algorithms.com/dynamic_programming/knapsack.html"
+      },
+      {
+       "title": "Kleinberg & Tardos — chương 6",
+       "url": ""
+      }
+     ],
+     "tier": "t2"
+    },
+    {
+     "id": "combinatorics",
+     "title": "Tổ hợp modulo",
+     "title_en": "Modular combinatorics",
+     "stars": 2,
+     "hours": 8,
+     "prereq": [
+      "number-theory-basic"
+     ],
+     "goals": [
+      "Tính nCr modulo số nguyên tố trong O(1) mỗi truy vấn sau tiền xử lý giai thừa.",
+      "Dùng chia kẹo Euler (stars and bars), bao hàm – loại trừ, số mất thứ tự (derangement).",
+      "Chứng minh công thức tổ hợp bằng lập luận song ánh."
+     ],
+     "knowledge": "**nCr modulo p.** Tiền xử lý $n!$ và $(n!)^{-1}$ (nghịch đảo bằng Fermat), khi đó\n$$\\binom{n}{k} \\equiv n! \\cdot (k!)^{-1} \\cdot ((n-k)!)^{-1} \\pmod p.$$\nTính $(n!)^{-1}$ một lần rồi lùi: $((k-1)!)^{-1} = (k!)^{-1} \\cdot k$.\n\n**Chia kẹo Euler.** Số nghiệm nguyên không âm của $x_1 + \\dots + x_k = n$ là $\\binom{n+k-1}{k-1}$\n(song ánh với cách đặt $k-1$ vạch vào $n+k-1$ ô).\n\n**Bao hàm – loại trừ.**\n$$\\Big|\\bigcup_{i=1}^{k} A_i\\Big| = \\sum_{\\emptyset \\ne S \\subseteq [k]} (-1)^{|S|+1} \\Big|\\bigcap_{i\\in S} A_i\\Big|.$$\n\n**Derangement.** $D_n = (n-1)(D_{n-1} + D_{n-2})$, $D_1 = 0$, $D_2 = 1$.\n",
+     "patterns": [
+      {
+       "id": "P1",
+       "name": "Nhiều truy vấn nCr",
+       "signs": "q đến 1e5 truy vấn, n đến 1e6, modulo nguyên tố.",
+       "approach": "Tiền xử lý giai thừa và nghịch đảo giai thừa."
+      },
+      {
+       "id": "P2",
+       "name": "Hoán vị lặp",
+       "signs": "Đếm xâu khác nhau tạo từ các ký tự có lặp.",
+       "approach": "$n! / \\prod c_i!$."
+      },
+      {
+       "id": "P3",
+       "name": "Bao hàm – loại trừ trên tập con",
+       "signs": "Đếm số chia hết cho ít nhất một trong k số (k ≤ 20).",
+       "approach": "Duyệt mask; dấu theo số bit; cẩn thận tràn khi nhân lcm."
+      }
+     ],
+     "problems": [
+      {
+       "name": "Binomial Coefficients",
+       "src": "CSES",
+       "url": "https://cses.fi/problemset/task/1079",
+       "stars": 2,
+       "pattern": "P1",
+       "core": true,
+       "pid": "cses-1079"
+      },
+      {
+       "name": "Creating Strings II",
+       "src": "CSES",
+       "url": "https://cses.fi/problemset/task/1715",
+       "stars": 2,
+       "pattern": "P2",
+       "core": true,
+       "pid": "cses-1715"
+      },
+      {
+       "name": "Distributing Apples",
+       "src": "CSES",
+       "url": "https://cses.fi/problemset/task/1716",
+       "stars": 2,
+       "pattern": "P1",
+       "core": true,
+       "pid": "cses-1716"
+      },
+      {
+       "name": "Christmas Party",
+       "src": "CSES",
+       "url": "https://cses.fi/problemset/task/1717",
+       "stars": 2,
+       "pattern": "P1",
+       "core": false,
+       "pid": "cses-1717"
+      },
+      {
+       "name": "Prime Multiples",
+       "src": "CSES",
+       "url": "https://cses.fi/problemset/task/2185",
+       "stars": 3,
+       "pattern": "P3",
+       "core": true,
+       "pid": "cses-2185"
+      },
+      {
+       "name": "Bit Strings",
+       "src": "CSES",
+       "url": "https://cses.fi/problemset/task/1617",
+       "stars": 1,
+       "pattern": "P1",
+       "core": false,
+       "pid": "cses-1617"
+      }
+     ],
+     "implement": [
+      "Viết module tổ hợp (fact, inv_fact, nCr) bằng cả hai ngôn ngữ, dùng lại cho mọi bài sau."
+     ],
+     "lang": {
+      "cpp": "- Bao hàm – loại trừ: tích các số nguyên tố có thể vượt 1e18; kiểm tra `prod > n / p` trước khi nhân.\n",
+      "py": "- Số lớn không tràn, nhưng vẫn nên dừng sớm khi tích vượt n để tránh số rất lớn làm chậm.\n"
+     },
+     "checkpoints": [
+      {
+       "id": "CP1",
+       "text": "Chứng minh công thức chia kẹo bằng song ánh.",
+       "evidence": "Ghi chú"
+      },
+      {
+       "id": "CP2",
+       "text": "Chứng minh công thức truy hồi của derangement.",
+       "evidence": "Ghi chú"
+      },
+      {
+       "id": "CP3",
+       "text": "AC 4 bài cốt lõi bằng cả hai ngôn ngữ.",
+       "evidence": "Link submission"
+      }
+     ],
+     "tips": [
+      "Kiểm tra module nCr bằng tam giác Pascal với n ≤ 20."
+     ],
+     "insights": [
+      "Đây là nền xác suất rời rạc (T3): xác suất trên không gian đều là tỉ số hai số đếm."
+     ],
+     "refs": [
+      {
+       "title": "cp-algorithms — Binomial coefficients",
+       "url": "https://cp-algorithms.com/combinatorics/binomial-coefficients.html"
+      },
+      {
+       "title": "cp-algorithms — Inclusion-Exclusion",
+       "url": "https://cp-algorithms.com/combinatorics/inclusion-exclusion.html"
+      }
+     ],
+     "tier": "t2"
+    },
+    {
+     "id": "hashing",
+     "title": "Băm chuỗi và băm an toàn",
+     "title_en": "String hashing & safe hashing",
+     "stars": 2,
+     "hours": 5,
+     "prereq": [
+      "prefix-sum",
+      "number-theory-basic"
+     ],
+     "goals": [
+      "Cài polynomial rolling hash và so sánh hai xâu con trong O(1).",
+      "Ước lượng xác suất va chạm và chọn modulo phù hợp.",
+      "Chống test anti-hash cho bảng băm."
+     ],
+     "knowledge": "**Rolling hash.** $H(s) = \\sum_{i=0}^{n-1} s_i \\cdot b^{n-1-i} \\bmod M$. Với tiền tố $h_i$ và lũy thừa $b^i$,\n$$H(s[l..r)) = h_r - h_l \\cdot b^{r-l} \\pmod M.$$\n\n**Va chạm.** Hai xâu khác nhau cho cùng hash với xác suất xấp xỉ $1/M$ nếu $b$ chọn ngẫu nhiên. So sánh $q$ cặp, xác suất lỗi $\\approx q/M$.\nNếu cần mọi cặp trong $k$ xâu khác nhau thì là $\\approx k^2/(2M)$ (nghịch lý ngày sinh), nên $M \\approx 10^9$ là không đủ khi $k = 10^5$;\ndùng hai modulo hoặc $M = 2^{61} - 1$.\n\n**Anti-hash.** Đối thủ đọc code và tạo test va chạm với $b$ cố định. Chọn $b$ ngẫu nhiên lúc chạy.\n",
+     "patterns": [
+      {
+       "id": "P1",
+       "name": "So sánh xâu con",
+       "signs": "Nhiều truy vấn \"hai đoạn có bằng nhau\".",
+       "approach": "Prefix hash."
+      },
+      {
+       "id": "P2",
+       "name": "Tìm kiếm nhị phân + hash",
+       "signs": "Xâu con lặp dài nhất, tiền tố chung dài nhất.",
+       "approach": "Tìm độ dài bằng nhị phân, kiểm tra bằng tập hash."
+      },
+      {
+       "id": "P3",
+       "name": "Biên và chu kỳ",
+       "signs": "Tiền tố đồng thời là hậu tố.",
+       "approach": "So hash tiền tố và hậu tố từng độ dài (hoặc prefix function ở bậc Expert)."
+      }
+     ],
+     "problems": [
+      {
+       "name": "String Matching",
+       "src": "CSES",
+       "url": "https://cses.fi/problemset/task/1753",
+       "stars": 2,
+       "pattern": "P1",
+       "core": true,
+       "pid": "cses-1753"
+      },
+      {
+       "name": "Finding Borders",
+       "src": "CSES",
+       "url": "https://cses.fi/problemset/task/1732",
+       "stars": 2,
+       "pattern": "P3",
+       "core": true,
+       "pid": "cses-1732"
+      },
+      {
+       "name": "Longest Duplicate Substring",
+       "src": "LeetCode",
+       "url": "https://leetcode.com/problems/longest-duplicate-substring/",
+       "stars": 4,
+       "pattern": "P2",
+       "core": false,
+       "pid": "lc-longest-duplicate-substring"
+      }
+     ],
+     "implement": [
+      "Cài hash với M = 2^61 − 1 trong C++ (dùng __int128) và trong Python; so tốc độ."
+     ],
+     "lang": {
+      "cpp": "- `unsigned long long` tràn tự nhiên = modulo 2^64, nhưng bị phá bởi xâu Thue–Morse; đừng dùng.\n",
+      "py": "- `hash()` của Python với str được ngẫu nhiên hoá mỗi tiến trình, nhưng với int thì không — dict của số nguyên có thể bị anti-hash.\n"
+     },
+     "checkpoints": [
+      {
+       "id": "CP1",
+       "text": "Tính xác suất va chạm khi so mọi cặp trong 1e5 xâu với M = 1e9+7 và giải thích vì sao không đủ.",
+       "evidence": "Ghi chú"
+      },
+      {
+       "id": "CP2",
+       "text": "AC 2 bài cốt lõi bằng cả hai ngôn ngữ.",
+       "evidence": "Link submission"
+      }
+     ],
+     "tips": [
+      "Đặt seed ngẫu nhiên từ thời gian chạy: `chrono::steady_clock::now()` / `random.randrange`."
+     ],
+     "insights": [
+      "Băm là cách đổi so sánh O(n) lấy xác suất lỗi rất nhỏ — một thuật toán Monte Carlo."
+     ],
+     "refs": [
+      {
+       "title": "cp-algorithms — String Hashing",
+       "url": "https://cp-algorithms.com/string/string-hashing.html"
+      },
+      {
+       "title": "Codeforces blog — Blowing up unordered_map (neal)",
+       "url": "https://codeforces.com/blog/entry/62393"
+      }
+     ],
+     "tier": "t2"
+    },
+    {
+     "id": "fenwick",
+     "title": "Cây Fenwick (BIT)",
+     "title_en": "Fenwick tree",
+     "stars": 3,
+     "hours": 5,
+     "prereq": [
+      "prefix-sum",
+      "bits"
+     ],
+     "goals": [
+      "Cài Fenwick cho cập nhật điểm – truy vấn tổng tiền tố trong O(log n).",
+      "Biến đổi sang cập nhật đoạn – truy vấn điểm bằng mảng hiệu.",
+      "Dùng Fenwick trên giá trị đã nén làm ordered set (đặc biệt khi viết Python)."
+     ],
+     "knowledge": "**Ý tưởng.** Nút $i$ lưu tổng đoạn $(i - \\text{lowbit}(i),\\ i]$ với $\\text{lowbit}(i) = i \\,\\&\\, (-i)$.\nTổng tiền tố $[1, i]$ đi lùi $i \\leftarrow i - \\text{lowbit}(i)$; cập nhật vị trí $i$ đi tiến $i \\leftarrow i + \\text{lowbit}(i)$.\nMỗi bước bỏ hoặc thêm một bit, nên $O(\\log n)$.\n\n**Cập nhật đoạn, truy vấn điểm:** Fenwick trên mảng hiệu.\n\n**Đếm nghịch thế / thứ hạng:** duyệt mảng, với mỗi phần tử đếm số phần tử đã thấy lớn hơn nó bằng Fenwick trên giá trị nén.\n\n**Tìm phần tử thứ k** (ordered set): đi xuống theo bit từ cao đến thấp trong $O(\\log n)$.\n",
+     "patterns": [
+      {
+       "id": "P1",
+       "name": "Tổng đoạn động",
+       "signs": "Cập nhật điểm + truy vấn tổng đoạn.",
+       "approach": "Fenwick, tổng đoạn = prefix(r) − prefix(l−1)."
+      },
+      {
+       "id": "P2",
+       "name": "Cập nhật đoạn",
+       "signs": "Cộng đoạn + hỏi giá trị một điểm.",
+       "approach": "Fenwick trên mảng hiệu."
+      },
+      {
+       "id": "P3",
+       "name": "Đếm theo giá trị",
+       "signs": "Số lương trong khoảng [a, b] với cập nhật; nghịch thế.",
+       "approach": "Nén toạ độ offline (gồm cả giá trị trong truy vấn) + Fenwick."
+      },
+      {
+       "id": "P4",
+       "name": "Phần tử thứ k",
+       "signs": "Xoá phần tử ở vị trí k của danh sách.",
+       "approach": "Fenwick đếm + đi xuống theo bit."
+      }
+     ],
+     "problems": [
+      {
+       "name": "Dynamic Range Sum Queries",
+       "src": "CSES",
+       "url": "https://cses.fi/problemset/task/1648",
+       "stars": 2,
+       "pattern": "P1",
+       "core": true,
+       "pid": "cses-1648"
+      },
+      {
+       "name": "Range Update Queries",
+       "src": "CSES",
+       "url": "https://cses.fi/problemset/task/1651",
+       "stars": 2,
+       "pattern": "P2",
+       "core": true,
+       "pid": "cses-1651"
+      },
+      {
+       "name": "Forest Queries II",
+       "src": "CSES",
+       "url": "https://cses.fi/problemset/task/1739",
+       "stars": 3,
+       "pattern": "P1",
+       "core": false,
+       "pid": "cses-1739"
+      },
+      {
+       "name": "Salary Queries",
+       "src": "CSES",
+       "url": "https://cses.fi/problemset/task/1144",
+       "stars": 3,
+       "pattern": "P3",
+       "core": true,
+       "pid": "cses-1144"
+      },
+      {
+       "name": "List Removals",
+       "src": "CSES",
+       "url": "https://cses.fi/problemset/task/1749",
+       "stars": 3,
+       "pattern": "P4",
+       "core": true,
+       "pid": "cses-1749"
+      }
+     ],
+     "implement": [
+      "Cài Fenwick với hàm kth bằng cả hai ngôn ngữ; dùng nó làm lại Concert Tickets bằng Python."
+     ],
+     "lang": {
+      "cpp": "- Fenwick dùng chỉ số 1-based; `i & -i` với `int`.\n",
+      "py": "- Fenwick là cấu trúc \"ordered set\" thực tế nhất trong Python khi thi.\n"
+     },
+     "checkpoints": [
+      {
+       "id": "CP1",
+       "text": "Giải thích vì sao vòng lặp truy vấn và cập nhật đều O(log n).",
+       "evidence": "Ghi chú"
+      },
+      {
+       "id": "CP2",
+       "text": "AC 4 bài cốt lõi bằng C++, ít nhất 2 bằng Python.",
+       "evidence": "Link submission"
+      }
+     ],
+     "tips": [
+      "Khi bài cho giá trị đến 1e9 nhưng chỉ 2e5 giá trị khác nhau: nén toạ độ trước, Fenwick sau."
+     ],
+     "insights": [
+      "Fenwick chỉ làm được phép toán khả nghịch (tổng, XOR); min/max đoạn cần cây phân đoạn."
+     ],
+     "refs": [
+      {
+       "title": "cp-algorithms — Fenwick Tree",
+       "url": "https://cp-algorithms.com/data_structures/fenwick.html"
+      }
+     ],
+     "tier": "t3"
+    },
+    {
+     "id": "segment-tree",
+     "title": "Cây phân đoạn và lazy propagation",
+     "title_en": "Segment tree & lazy propagation",
+     "stars": 3,
+     "hours": 12,
+     "prereq": [
+      "fenwick",
+      "recursion"
+     ],
+     "goals": [
+      "Cài cây phân đoạn cho mọi phép toán kết hợp (tổng, min, gcd, cấu trúc tự định nghĩa).",
+      "Cài lazy propagation cho cập nhật đoạn.",
+      "Đi xuống trên cây (segment tree walk) để tìm vị trí đầu tiên thỏa điều kiện."
+     ],
+     "knowledge": "**Điều kiện.** Cây phân đoạn hoạt động với mọi phép toán **kết hợp** $\\oplus$ có phần tử đơn vị (một monoid):\nnút lưu $\\bigoplus$ của đoạn nó quản lý. Truy vấn đoạn chia thành $O(\\log n)$ nút rời nhau.\n\n**Nút tự định nghĩa.** Đoạn con tổng lớn nhất: mỗi nút lưu $(\\text{sum}, \\text{pref}, \\text{suf}, \\text{best})$ với\n$$\\text{best} = \\max(\\text{best}_L,\\ \\text{best}_R,\\ \\text{suf}_L + \\text{pref}_R).$$\n\n**Lazy propagation.** Nút giữ \"phép cập nhật chưa đẩy xuống\". Yêu cầu: phép cập nhật hợp thành được với nhau và áp được lên giá trị gộp.\nVí dụ \"cộng $v$ lên đoạn\" + \"tổng\": giá trị mới $= \\text{sum} + v \\cdot \\text{len}$.\n\n**Walk.** Tìm vị trí đầu tiên có giá trị $\\ge x$: nếu max con trái $\\ge x$ thì đi trái, không thì đi phải. $O(\\log n)$.\n",
+     "patterns": [
+      {
+       "id": "P1",
+       "name": "Min/max đoạn động",
+       "signs": "Cập nhật điểm + min đoạn.",
+       "approach": "Cây phân đoạn cơ bản (bottom-up iterative cho nhanh)."
+      },
+      {
+       "id": "P2",
+       "name": "Nút gộp phức tạp",
+       "signs": "Đoạn con tổng lớn nhất có cập nhật; tiền tố lớn nhất của đoạn.",
+       "approach": "Thiết kế struct nút và hàm merge."
+      },
+      {
+       "id": "P3",
+       "name": "Cập nhật đoạn",
+       "signs": "Cộng/gán đoạn + truy vấn tổng đoạn.",
+       "approach": "Lazy propagation."
+      },
+      {
+       "id": "P4",
+       "name": "Tìm vị trí trên cây",
+       "signs": "Khách sạn đầu tiên còn đủ phòng.",
+       "approach": "Segment tree walk."
+      }
+     ],
+     "problems": [
+      {
+       "name": "Dynamic Range Minimum Queries",
+       "src": "CSES",
+       "url": "https://cses.fi/problemset/task/1649",
+       "stars": 2,
+       "pattern": "P1",
+       "core": true,
+       "pid": "cses-1649"
+      },
+      {
+       "name": "Hotel Queries",
+       "src": "CSES",
+       "url": "https://cses.fi/problemset/task/1143",
+       "stars": 3,
+       "pattern": "P4",
+       "core": true,
+       "pid": "cses-1143"
+      },
+      {
+       "name": "Subarray Sum Queries",
+       "src": "CSES",
+       "url": "https://cses.fi/problemset/task/1190",
+       "stars": 3,
+       "pattern": "P2",
+       "core": true,
+       "pid": "cses-1190"
+      },
+      {
+       "name": "Prefix Sum Queries",
+       "src": "CSES",
+       "url": "https://cses.fi/problemset/task/2166",
+       "stars": 3,
+       "pattern": "P2",
+       "core": false,
+       "pid": "cses-2166"
+      },
+      {
+       "name": "Range Updates and Sums",
+       "src": "CSES",
+       "url": "https://cses.fi/problemset/task/1735",
+       "stars": 4,
+       "pattern": "P3",
+       "core": true,
+       "pid": "cses-1735"
+      },
+      {
+       "name": "Codeforces EDU — Segment Tree (part 1 và 2)",
+       "src": "Codeforces",
+       "url": "https://codeforces.com/edu/course/2",
+       "stars": 3,
+       "pattern": "P3",
+       "core": false,
+       "pid": "x-codeforces-edu-segment-tree-part-1-v-2"
+      }
+     ],
+     "implement": [
+      "Cài cây phân đoạn tổng quát nhận hàm merge, cả hai ngôn ngữ.",
+      "Cài lazy cho \"gán đoạn + cộng đoạn + tổng đoạn\" và stress test với mảng thô."
+     ],
+     "lang": {
+      "cpp": "- Mảng kích thước 4n; hoặc bản lặp bottom-up kích thước 2n nhanh hơn khoảng 2 lần.\n",
+      "py": "- Cây phân đoạn đệ quy bằng Python thường TLE với n = 2e5; dùng bản lặp bottom-up trên list.\n"
+     },
+     "checkpoints": [
+      {
+       "id": "CP1",
+       "text": "Chứng minh một truy vấn đoạn chạm O(log n) nút.",
+       "evidence": "Ghi chú"
+      },
+      {
+       "id": "CP2",
+       "text": "Viết hàm merge cho Subarray Sum Queries và chứng minh đúng.",
+       "evidence": "Ghi chú"
+      },
+      {
+       "id": "CP3",
+       "text": "AC 4 bài cốt lõi bằng C++, 2 bài bằng Python (bản lặp).",
+       "evidence": "Link submission"
+      },
+      {
+       "id": "CP4",
+       "text": "Kiểm tra: Claude ra 1 bài lazy mới, đạt từ L2.",
+       "evidence": "Điểm"
+      }
+     ],
+     "tips": [
+      "Làm loạt bài Codeforces EDU về segment tree theo thứ tự; đây là bộ bài tốt nhất cho chủ đề này."
+     ],
+     "insights": [
+      "Cây phân đoạn là \"chia để trị có lưu kết quả\": điều kiện duy nhất là phép gộp có tính kết hợp — khái niệm monoid trong đại số."
+     ],
+     "refs": [
+      {
+       "title": "cp-algorithms — Segment Tree",
+       "url": "https://cp-algorithms.com/data_structures/segment_tree.html"
+      },
+      {
+       "title": "Codeforces EDU — ITMO pilot course",
+       "url": "https://codeforces.com/edu/course/2"
+      }
+     ],
+     "tier": "t3"
+    },
+    {
+     "id": "tree-techniques",
+     "title": "Kỹ thuật trên cây",
+     "title_en": "Tree DP, Euler tour & LCA",
+     "stars": 3,
+     "hours": 12,
+     "prereq": [
+      "graph-basic",
+      "segment-tree"
+     ],
+     "goals": [
+      "Làm DP trên cây và kỹ thuật đổi gốc (rerooting).",
+      "Tìm LCA bằng binary lifting và tính khoảng cách hai đỉnh.",
+      "Làm phẳng cây bằng Euler tour để truy vấn cây con bằng Fenwick / cây phân đoạn."
+     ],
+     "knowledge": "**DP trên cây.** Duyệt hậu thứ tự; $dp[v]$ gộp từ $dp$ các con. Ví dụ cặp ghép lớn nhất trên cây:\n$dp[v][0]$ = $v$ chưa ghép, $dp[v][1]$ = $v$ đã ghép với một con.\n\n**Đường kính.** BFS từ đỉnh bất kỳ tới đỉnh xa nhất $a$, BFS từ $a$ tới đỉnh xa nhất $b$; $d(a,b)$ là đường kính.\n\n**Đổi gốc.** Tính đáp án khi gốc là 1, rồi chuyển gốc từ $u$ sang con $v$ trong $O(1)$. Ví dụ tổng khoảng cách:\n$$\\text{ans}(v) = \\text{ans}(u) - \\text{sz}(v) + (n - \\text{sz}(v)).$$\n\n**Binary lifting.** $up[k][v]$ = tổ tiên thứ $2^k$ của $v$; $up[k][v] = up[k-1][\\,up[k-1][v]\\,]$.\nLCA: nâng đỉnh sâu hơn lên cùng độ sâu, rồi nâng cả hai từ bit cao xuống khi tổ tiên còn khác nhau. $O(\\log n)$ mỗi truy vấn.\n$\\text{dist}(u,v) = \\text{depth}(u) + \\text{depth}(v) - 2\\,\\text{depth}(\\text{lca}(u,v))$.\n\n**Euler tour.** Gán $\\text{tin}[v]$, $\\text{tout}[v]$ khi DFS; cây con của $v$ là đoạn $[\\text{tin}[v], \\text{tout}[v]]$ trên mảng phẳng.\n",
+     "patterns": [
+      {
+       "id": "P1",
+       "name": "DP trên cây",
+       "signs": "Kích thước cây con, cặp ghép, tập độc lập trên cây.",
+       "approach": "DFS hậu thứ tự."
+      },
+      {
+       "id": "P2",
+       "name": "Đổi gốc",
+       "signs": "Hỏi đáp án cho mọi đỉnh làm gốc.",
+       "approach": "Hai lượt DFS: xuống rồi lên."
+      },
+      {
+       "id": "P3",
+       "name": "LCA và khoảng cách",
+       "signs": "Truy vấn tổ tiên, khoảng cách hai đỉnh.",
+       "approach": "Binary lifting."
+      },
+      {
+       "id": "P4",
+       "name": "Truy vấn cây con / đường đi",
+       "signs": "Đổi giá trị đỉnh, hỏi tổng cây con hoặc tổng đường từ gốc.",
+       "approach": "Euler tour + Fenwick/segment tree."
+      }
+     ],
+     "problems": [
+      {
+       "name": "Subordinates",
+       "src": "CSES",
+       "url": "https://cses.fi/problemset/task/1674",
+       "stars": 1,
+       "pattern": "P1",
+       "core": true,
+       "pid": "cses-1674"
+      },
+      {
+       "name": "Tree Matching",
+       "src": "CSES",
+       "url": "https://cses.fi/problemset/task/1130",
+       "stars": 2,
+       "pattern": "P1",
+       "core": true,
+       "pid": "cses-1130"
+      },
+      {
+       "name": "Tree Diameter",
+       "src": "CSES",
+       "url": "https://cses.fi/problemset/task/1131",
+       "stars": 2,
+       "pattern": "P1",
+       "core": false,
+       "pid": "cses-1131"
+      },
+      {
+       "name": "Tree Distances II",
+       "src": "CSES",
+       "url": "https://cses.fi/problemset/task/1133",
+       "stars": 3,
+       "pattern": "P2",
+       "core": true,
+       "pid": "cses-1133"
+      },
+      {
+       "name": "Company Queries I",
+       "src": "CSES",
+       "url": "https://cses.fi/problemset/task/1687",
+       "stars": 2,
+       "pattern": "P3",
+       "core": false,
+       "pid": "cses-1687"
+      },
+      {
+       "name": "Distance Queries",
+       "src": "CSES",
+       "url": "https://cses.fi/problemset/task/1135",
+       "stars": 3,
+       "pattern": "P3",
+       "core": true,
+       "pid": "cses-1135"
+      },
+      {
+       "name": "Subtree Queries",
+       "src": "CSES",
+       "url": "https://cses.fi/problemset/task/1137",
+       "stars": 3,
+       "pattern": "P4",
+       "core": true,
+       "pid": "cses-1137"
+      },
+      {
+       "name": "Path Queries",
+       "src": "CSES",
+       "url": "https://cses.fi/problemset/task/1138",
+       "stars": 3,
+       "pattern": "P4",
+       "core": false,
+       "pid": "cses-1138"
+      }
+     ],
+     "implement": [
+      "Cài DFS lặp cho cây trả về thứ tự duyệt, cha, độ sâu, tin/tout — dùng chung cho mọi bài cây, cả hai ngôn ngữ."
+     ],
+     "lang": {
+      "cpp": "- Cây n = 2e5 dạng đường thẳng làm DFS đệ quy tràn stack trên một số judge.\n",
+      "py": "- Bắt buộc DFS lặp; DP trên cây làm bằng cách duyệt thứ tự BFS ngược thay vì đệ quy.\n"
+     },
+     "checkpoints": [
+      {
+       "id": "CP1",
+       "text": "Chứng minh thuật toán đường kính bằng hai lần BFS.",
+       "evidence": "Ghi chú"
+      },
+      {
+       "id": "CP2",
+       "text": "Suy ra công thức đổi gốc cho tổng khoảng cách.",
+       "evidence": "Ghi chú"
+      },
+      {
+       "id": "CP3",
+       "text": "AC 5 bài cốt lõi bằng C++, 2 bằng Python.",
+       "evidence": "Link submission"
+      }
+     ],
+     "tips": [
+      "Vẽ cây 7 đỉnh và tự tính bảng up[k][v] bằng tay một lần."
+     ],
+     "insights": [
+      "Binary lifting là \"lũy thừa nhanh trên hàm cha\"; cùng ý tưởng với nhân ma trận nhanh."
+     ],
+     "refs": [
+      {
+       "title": "cp-algorithms — LCA with binary lifting",
+       "url": "https://cp-algorithms.com/graph/lca_binary_lifting.html"
+      },
+      {
+       "title": "USACO Guide — Gold",
+       "url": "https://usaco.guide/gold"
+      }
+     ],
+     "tier": "t3"
+    },
+    {
+     "id": "dp-advanced",
+     "title": "Quy hoạch động nâng cao — bitmask và chữ số",
+     "title_en": "Bitmask DP & digit DP",
+     "stars": 3,
+     "hours": 12,
+     "prereq": [
+      "dp-classic",
+      "bits"
+     ],
+     "goals": [
+      "Làm DP trên tập con với n ≤ 20 (TSP, chia nhóm).",
+      "Làm digit DP đếm số trong [a, b] thỏa điều kiện về chữ số.",
+      "Kết hợp DP với tìm kiếm nhị phân (lập lịch có trọng số)."
+     ],
+     "knowledge": "**Bitmask DP.** Trạng thái chứa tập đã chọn $S \\subseteq \\{0..n-1\\}$ dạng mask. Hamiltonian path:\n$$dp[S][v] = \\sum_{u \\in S \\setminus \\{v\\},\\ (u,v)\\in E} dp[S \\setminus \\{v\\}][u],$$\n$O(2^n n^2)$.\n\n**Chia nhóm tối ưu (Elevator Rides).** $dp[S] = (\\text{số chuyến}, \\text{tải chuyến cuối})$ nhỏ nhất theo thứ tự từ điển. $O(2^n n)$.\n\n**Digit DP.** Đếm $x \\in [0, N]$ thỏa điều kiện: duyệt chữ số từ trái, trạng thái $(pos, tight, \\text{thông tin cần nhớ})$\nvới `tight` = tiền tố đang bằng tiền tố của $N$. Đáp án đoạn $[a, b]$ = $f(b) - f(a-1)$.\n\n**DP + nhị phân.** Lập lịch có trọng số: sắp theo thời điểm kết thúc, $dp[i] = \\max(dp[i-1],\\ w_i + dp[p(i)])$\nvới $p(i)$ là việc cuối cùng kết thúc trước khi việc $i$ bắt đầu, tìm bằng nhị phân.\n",
+     "patterns": [
+      {
+       "id": "P1",
+       "name": "DP trên tập con",
+       "signs": "n ≤ 20, thứ tự thăm, phân nhóm.",
+       "approach": "dp[mask] hoặc dp[mask][last]."
+      },
+      {
+       "id": "P2",
+       "name": "Digit DP",
+       "signs": "Đếm số trong [a, b] với a, b đến 1e18 theo tính chất chữ số.",
+       "approach": "Trạng thái (pos, tight, last digit, started)."
+      },
+      {
+       "id": "P3",
+       "name": "DP + tìm kiếm nhị phân",
+       "signs": "Chọn khoảng không giao có trọng số.",
+       "approach": "Sắp theo r, dp với p(i) tìm bằng lower_bound."
+      }
+     ],
+     "problems": [
+      {
+       "name": "Projects",
+       "src": "CSES",
+       "url": "https://cses.fi/problemset/task/1140",
+       "stars": 3,
+       "pattern": "P3",
+       "core": true,
+       "pid": "cses-1140"
+      },
+      {
+       "name": "Elevator Rides",
+       "src": "CSES",
+       "url": "https://cses.fi/problemset/task/1653",
+       "stars": 3,
+       "pattern": "P1",
+       "core": true,
+       "pid": "cses-1653"
+      },
+      {
+       "name": "Hamiltonian Flights",
+       "src": "CSES",
+       "url": "https://cses.fi/problemset/task/1690",
+       "stars": 3,
+       "pattern": "P1",
+       "core": true,
+       "pid": "cses-1690"
+      },
+      {
+       "name": "Counting Numbers",
+       "src": "CSES",
+       "url": "https://cses.fi/problemset/task/2220",
+       "stars": 3,
+       "pattern": "P2",
+       "core": true,
+       "pid": "cses-2220"
+      },
+      {
+       "name": "Counting Tilings",
+       "src": "CSES",
+       "url": "https://cses.fi/problemset/task/2181",
+       "stars": 4,
+       "pattern": "P1",
+       "core": false,
+       "pid": "cses-2181"
+      }
+     ],
+     "implement": [
+      "Viết khuôn digit DP tổng quát (memo theo pos, tight, state) bằng cả hai ngôn ngữ."
+     ],
+     "lang": {
+      "cpp": "- Bảng dp[1<<20][20] là 20 triệu phần tử; dùng `int` thay `long long` khi được, đặt toàn cục.\n",
+      "py": "- 2^20 · 20 ≈ 2e7 phép tính trong Python là quá chậm; với bitmask DP lớn hãy dùng C++.\n"
+     },
+     "checkpoints": [
+      {
+       "id": "CP1",
+       "text": "Viết trạng thái và chuyển cho Elevator Rides, giải thích vì sao so sánh theo thứ tự từ điển đúng.",
+       "evidence": "Ghi chú"
+      },
+      {
+       "id": "CP2",
+       "text": "AC 4 bài cốt lõi bằng C++; Counting Numbers bằng cả Python.",
+       "evidence": "Link submission"
+      },
+      {
+       "id": "CP3",
+       "text": "Kiểm tra: Claude ra 1 bài digit DP mới, đạt từ L2.",
+       "evidence": "Điểm"
+      }
+     ],
+     "tips": [
+      "Digit DP: test hàm f(N) với vét cạn cho N ≤ 10^4 trước khi chạy số lớn."
+     ],
+     "insights": [
+      "Bitmask DP biến bài NP-khó (TSP) từ O(n!) xuống O(2^n n^2): vẫn mũ, nhưng đủ cho n = 20."
+     ],
+     "refs": [
+      {
+       "title": "cp-algorithms — DP on broken profile",
+       "url": "https://cp-algorithms.com/dynamic_programming/profile-dynamics.html"
+      },
+      {
+       "title": "CPH — chương 10 (bit-parallel DP)",
+       "url": "https://cses.fi/book/book.pdf"
+      }
+     ],
+     "tier": "t3"
+    },
+    {
+     "id": "string-algorithms",
+     "title": "KMP, prefix function và Z-function",
+     "title_en": "KMP, prefix function & Z-function",
+     "stars": 3,
+     "hours": 6,
+     "prereq": [
+      "hashing"
+     ],
+     "goals": [
+      "Cài prefix function và Z-function, chứng minh O(n).",
+      "Dùng chúng cho tìm mẫu, biên, chu kỳ của xâu."
+     ],
+     "knowledge": "**Prefix function.** $\\pi[i]$ = độ dài tiền tố thực sự dài nhất của $s[0..i]$ đồng thời là hậu tố của nó.\nTính bằng nhảy lùi $j \\leftarrow \\pi[j-1]$ khi không khớp. Mỗi bước $j$ tăng tối đa 1 và mỗi lần nhảy làm $j$ giảm,\nnên tổng số bước $O(n)$ (khấu hao).\n\n**Tìm mẫu (KMP):** tính $\\pi$ trên $p + \\# + s$; vị trí có $\\pi = |p|$ là nơi khớp.\n\n**Chu kỳ.** Chu kỳ nhỏ nhất của $s$ là $n - \\pi[n-1]$; mọi chu kỳ là $n - b$ với $b$ là các biên (theo chuỗi $\\pi$).\n\n**Z-function.** $z[i]$ = độ dài tiền tố chung dài nhất của $s$ và $s[i..]$; duy trì đoạn $[l, r)$ khớp xa nhất. $O(n)$.\n",
+     "patterns": [
+      {
+       "id": "P1",
+       "name": "Tìm mẫu",
+       "signs": "Đếm số lần p xuất hiện trong s.",
+       "approach": "KMP hoặc Z trên p + # + s."
+      },
+      {
+       "id": "P2",
+       "name": "Biên và chu kỳ",
+       "signs": "Liệt kê độ dài biên, chu kỳ.",
+       "approach": "Duyệt chuỗi π hoặc z[i] = n − i."
+      }
+     ],
+     "problems": [
+      {
+       "name": "String Matching",
+       "src": "CSES",
+       "url": "https://cses.fi/problemset/task/1753",
+       "stars": 2,
+       "pattern": "P1",
+       "core": true,
+       "pid": "cses-1753"
+      },
+      {
+       "name": "Finding Borders",
+       "src": "CSES",
+       "url": "https://cses.fi/problemset/task/1732",
+       "stars": 2,
+       "pattern": "P2",
+       "core": true,
+       "pid": "cses-1732"
+      },
+      {
+       "name": "Finding Periods",
+       "src": "CSES",
+       "url": "https://cses.fi/problemset/task/1733",
+       "stars": 3,
+       "pattern": "P2",
+       "core": true,
+       "pid": "cses-1733"
+      },
+      {
+       "name": "Find the Index of the First Occurrence in a String",
+       "src": "LeetCode",
+       "url": "https://leetcode.com/problems/find-the-index-of-the-first-occurrence-in-a-string/",
+       "stars": 1,
+       "pattern": "P1",
+       "core": false,
+       "pid": "lc-find-the-index-of-the-first-occurrence-in-a-string"
+      },
+      {
+       "name": "Shortest Palindrome",
+       "src": "LeetCode",
+       "url": "https://leetcode.com/problems/shortest-palindrome/",
+       "stars": 3,
+       "pattern": "P2",
+       "core": false,
+       "pid": "lc-shortest-palindrome"
+      }
+     ],
+     "implement": [
+      "Cài prefix function và Z-function bằng cả hai ngôn ngữ; kiểm tra chéo với vét cạn O(n^2)."
+     ],
+     "lang": {
+      "cpp": "- Làm việc trên `string` với chỉ số; tránh `substr` trong vòng lặp (O(n) mỗi lần).\n",
+      "py": "- Với tìm mẫu đơn giản, `str.find` trong C nhanh hơn KMP viết bằng Python; KMP vẫn cần cho biên và chu kỳ.\n"
+     },
+     "checkpoints": [
+      {
+       "id": "CP1",
+       "text": "Chứng minh prefix function chạy O(n) bằng khấu hao.",
+       "evidence": "Ghi chú"
+      },
+      {
+       "id": "CP2",
+       "text": "AC 3 bài cốt lõi bằng cả hai ngôn ngữ.",
+       "evidence": "Link submission"
+      }
+     ],
+     "tips": [
+      "So sánh lời giải bằng hash (bậc Specialist) và bằng KMP cho cùng bài để thấy cái giá của xác suất."
+     ],
+     "insights": [
+      "Prefix function là automaton đọc xâu; mở rộng cho nhiều mẫu thành Aho–Corasick ở bậc Master."
+     ],
+     "refs": [
+      {
+       "title": "cp-algorithms — Prefix function, KMP",
+       "url": "https://cp-algorithms.com/string/prefix-function.html"
+      },
+      {
+       "title": "cp-algorithms — Z-function",
+       "url": "https://cp-algorithms.com/string/z-function.html"
+      }
+     ],
+     "tier": "t3"
+    },
+    {
+     "id": "connectivity",
+     "title": "Cầu, khớp, SCC và 2-SAT",
+     "title_en": "Bridges, articulation points, SCC & 2-SAT",
+     "stars": 3,
+     "hours": 10,
+     "prereq": [
+      "graph-basic",
+      "dag-topo"
+     ],
+     "goals": [
+      "Tìm cầu và khớp bằng low-link trong O(n + m).",
+      "Tìm thành phần liên thông mạnh (Tarjan hoặc Kosaraju) và dựng đồ thị nén.",
+      "Giải 2-SAT bằng SCC trên đồ thị kéo theo."
+     ],
+     "knowledge": "**Low-link.** Trong cây DFS, $\\text{low}[v]$ = $\\text{tin}$ nhỏ nhất tới được từ cây con của $v$ bằng tối đa một cạnh ngược.\nCạnh cây $(u, v)$ là cầu khi $\\text{low}[v] > \\text{tin}[u]$; $u$ (không phải gốc) là khớp khi tồn tại con $v$ với $\\text{low}[v] \\ge \\text{tin}[u]$.\n\n**SCC (Kosaraju).** DFS lần 1 ghi thứ tự rời; DFS lần 2 trên đồ thị đảo theo thứ tự rời giảm dần, mỗi lần gọi thu một SCC.\nĐồ thị nén các SCC là DAG.\n\n**2-SAT.** Mỗi mệnh đề $(a \\lor b)$ cho hai cạnh $\\lnot a \\to b$, $\\lnot b \\to a$. Vô nghiệm khi và chỉ khi tồn tại $x$ cùng SCC với $\\lnot x$.\nNghiệm: $x$ = true nếu SCC của $x$ đứng sau SCC của $\\lnot x$ trong thứ tự topo.\n",
+     "patterns": [
+      {
+       "id": "P1",
+       "name": "Cạnh / đỉnh trọng yếu",
+       "signs": "\"bỏ con đường nào làm mất liên thông\".",
+       "approach": "Low-link."
+      },
+      {
+       "id": "P2",
+       "name": "Liên thông mạnh",
+       "signs": "Từ mọi thành phố đi được tới mọi thành phố khác?",
+       "approach": "SCC; kiểm tra số SCC = 1."
+      },
+      {
+       "id": "P3",
+       "name": "DP trên DAG nén",
+       "signs": "Thu xu nhiều nhất trên đồ thị có chu trình.",
+       "approach": "Nén SCC, cộng giá trị, DP đường dài nhất trên DAG."
+      },
+      {
+       "id": "P4",
+       "name": "2-SAT",
+       "signs": "Mỗi người có hai yêu cầu, thỏa ít nhất một.",
+       "approach": "Đồ thị kéo theo + SCC."
+      }
+     ],
+     "problems": [
+      {
+       "name": "Flight Routes Check",
+       "src": "CSES",
+       "url": "https://cses.fi/problemset/task/1682",
+       "stars": 2,
+       "pattern": "P2",
+       "core": true,
+       "pid": "cses-1682"
+      },
+      {
+       "name": "Planets and Kingdoms",
+       "src": "CSES",
+       "url": "https://cses.fi/problemset/task/1683",
+       "stars": 3,
+       "pattern": "P2",
+       "core": true,
+       "pid": "cses-1683"
+      },
+      {
+       "name": "Coin Collector",
+       "src": "CSES",
+       "url": "https://cses.fi/problemset/task/1686",
+       "stars": 3,
+       "pattern": "P3",
+       "core": true,
+       "pid": "cses-1686"
+      },
+      {
+       "name": "Giant Pizza",
+       "src": "CSES",
+       "url": "https://cses.fi/problemset/task/1684",
+       "stars": 4,
+       "pattern": "P4",
+       "core": false,
+       "pid": "cses-1684"
+      },
+      {
+       "name": "Necessary Roads",
+       "src": "CSES",
+       "url": "https://cses.fi/problemset/task/2076",
+       "stars": 3,
+       "pattern": "P1",
+       "core": true,
+       "pid": "cses-2076"
+      },
+      {
+       "name": "Necessary Cities",
+       "src": "CSES",
+       "url": "https://cses.fi/problemset/task/2077",
+       "stars": 3,
+       "pattern": "P1",
+       "core": false,
+       "pid": "cses-2077"
+      }
+     ],
+     "implement": [
+      "Cài Kosaraju lặp (không đệ quy) bằng cả hai ngôn ngữ."
+     ],
+     "lang": {
+      "cpp": "- Tarjan đệ quy ngắn gọn nhưng sâu; với n = 1e5 dạng đường thẳng cần tăng stack hoặc viết lặp.\n",
+      "py": "- Kosaraju lặp dễ viết hơn Tarjan lặp; ưu tiên nó khi dùng Python.\n"
+     },
+     "checkpoints": [
+      {
+       "id": "CP1",
+       "text": "Giải thích vì sao đồ thị nén SCC là DAG.",
+       "evidence": "Ghi chú"
+      },
+      {
+       "id": "CP2",
+       "text": "Chứng minh điều kiện vô nghiệm của 2-SAT.",
+       "evidence": "Ghi chú"
+      },
+      {
+       "id": "CP3",
+       "text": "AC 4 bài cốt lõi bằng C++.",
+       "evidence": "Link submission"
+      }
+     ],
+     "tips": [
+      "Kiểm tra cầu/khớp bằng vét cạn: bỏ từng cạnh/đỉnh rồi đếm thành phần, với n ≤ 50."
+     ],
+     "insights": [
+      "2-SAT giải được trong thời gian tuyến tính, trong khi 3-SAT là NP-đầy đủ (A1.7) — một ranh giới rõ ràng của độ khó."
+     ],
+     "refs": [
+      {
+       "title": "cp-algorithms — Finding bridges",
+       "url": "https://cp-algorithms.com/graph/bridge-searching.html"
+      },
+      {
+       "title": "cp-algorithms — Strongly connected components",
+       "url": "https://cp-algorithms.com/graph/strongly-connected-components.html"
+      },
+      {
+       "title": "cp-algorithms — 2-SAT",
+       "url": "https://cp-algorithms.com/graph/2SAT.html"
+      }
+     ],
+     "tier": "t3"
+    },
+    {
+     "id": "number-theory-advanced",
+     "title": "Số học nâng cao và lũy thừa ma trận",
+     "title_en": "Advanced number theory & matrix exponentiation",
+     "stars": 3,
+     "hours": 6,
+     "prereq": [
+      "number-theory-basic",
+      "combinatorics"
+     ],
+     "goals": [
+      "Dùng hàm phi Euler, định lý Euler và Euclid mở rộng.",
+      "Tính hệ thức truy hồi tuyến tính bậc k tại n = 1e18 bằng lũy thừa ma trận.",
+      "Tính số ước, tổng ước, tích ước từ phân tích thừa số."
+     ],
+     "knowledge": "**Phi Euler.** $\\varphi(n) = n \\prod_{p \\mid n} \\left(1 - \\frac{1}{p}\\right)$. Định lý Euler: $\\gcd(a, n) = 1 \\Rightarrow a^{\\varphi(n)} \\equiv 1 \\pmod n$.\n\n**Euclid mở rộng** tìm $x, y$ với $ax + by = \\gcd(a, b)$; cho nghịch đảo modulo khi modulo không nguyên tố.\n\n**Lũy thừa ma trận.** Fibonacci:\n$$\\begin{pmatrix} F_{n+1} \\\\ F_n \\end{pmatrix} = \\begin{pmatrix} 1 & 1 \\\\ 1 & 0 \\end{pmatrix}^n \\begin{pmatrix} 1 \\\\ 0 \\end{pmatrix}.$$\nHệ thức bậc $k$ cho ma trận $k \\times k$, chi phí $O(k^3 \\log n)$.\n\n**Tích các ước** của $n$ là $n^{d(n)/2}$; khi lấy modulo $p$, số mũ tính modulo $p - 1$ (Fermat), cẩn thận khi $d(n)$ lẻ.\n",
+     "patterns": [
+      {
+       "id": "P1",
+       "name": "Truy hồi tuyến tính n rất lớn",
+       "signs": "Fibonacci, đếm cách tung xúc xắc với n = 1e18.",
+       "approach": "Lũy thừa ma trận."
+      },
+      {
+       "id": "P2",
+       "name": "Hàm số học",
+       "signs": "Số ước, tổng ước, tích ước, φ.",
+       "approach": "Phân tích thừa số, áp công thức nhân tính."
+      }
+     ],
+     "problems": [
+      {
+       "name": "Fibonacci Numbers",
+       "src": "CSES",
+       "url": "https://cses.fi/problemset/task/1722",
+       "stars": 2,
+       "pattern": "P1",
+       "core": true,
+       "pid": "cses-1722"
+      },
+      {
+       "name": "Throwing Dice",
+       "src": "CSES",
+       "url": "https://cses.fi/problemset/task/1096",
+       "stars": 3,
+       "pattern": "P1",
+       "core": true,
+       "pid": "cses-1096"
+      },
+      {
+       "name": "Divisor Analysis",
+       "src": "CSES",
+       "url": "https://cses.fi/problemset/task/2182",
+       "stars": 3,
+       "pattern": "P2",
+       "core": true,
+       "pid": "cses-2182"
+      },
+      {
+       "name": "Sum of Divisors",
+       "src": "CSES",
+       "url": "https://cses.fi/problemset/task/1082",
+       "stars": 3,
+       "pattern": "P2",
+       "core": false,
+       "pid": "cses-1082"
+      }
+     ],
+     "implement": [
+      "Cài nhân ma trận và lũy thừa ma trận tổng quát, cả hai ngôn ngữ."
+     ],
+     "lang": {
+      "cpp": "- Tích hai số < 1e9+7 vừa `long long`; với modulo đến 1e18 cần `__int128`.\n",
+      "py": "- Nhân ma trận 6×6 bằng Python thuần đủ nhanh cho log n = 60 bước.\n"
+     },
+     "checkpoints": [
+      {
+       "id": "CP1",
+       "text": "Chứng minh công thức tích các ước.",
+       "evidence": "Ghi chú"
+      },
+      {
+       "id": "CP2",
+       "text": "AC 3 bài cốt lõi bằng cả hai ngôn ngữ.",
+       "evidence": "Link submission"
+      }
+     ],
+     "tips": [
+      "Kiểm tra ma trận chuyển bằng cách nhân tay cho n = 1, 2, 3."
+     ],
+     "insights": [
+      "Lũy thừa ma trận là nền của chuỗi Markov (T3, chương 11 Blitzstein): phân phối sau n bước = vector đầu × ma trận^n."
+     ],
+     "refs": [
+      {
+       "title": "cp-algorithms — Euler totient function",
+       "url": "https://cp-algorithms.com/algebra/phi-function.html"
+      },
+      {
+       "title": "cp-algorithms — Extended Euclidean Algorithm",
+       "url": "https://cp-algorithms.com/algebra/extended-euclid-algorithm.html"
+      }
+     ],
+     "tier": "t3"
+    },
+    {
+     "id": "game-theory",
+     "title": "Lý thuyết trò chơi tổ hợp",
+     "title_en": "Combinatorial game theory",
+     "stars": 3,
+     "hours": 4,
+     "prereq": [
+      "bits",
+      "dp-intro"
+     ],
+     "goals": [
+      "Phân loại trạng thái thắng/thua bằng DP.",
+      "Chứng minh định lý Nim (XOR) và dùng Sprague–Grundy cho tổng các trò chơi."
+     ],
+     "knowledge": "**Trạng thái.** Trạng thái là thua (P-position) nếu mọi nước đi đều tới trạng thái thắng; thắng (N-position) nếu tồn tại nước đi tới trạng thái thua.\n\n**Nim.** Với các đống $a_1, \\dots, a_k$, người đi trước thua khi và chỉ khi $a_1 \\oplus \\dots \\oplus a_k = 0$.\nChứng minh: từ XOR = 0, mọi nước đi làm XOR ≠ 0; từ XOR = $x \\ne 0$, lấy bit cao nhất của $x$, có đống $a_i$ chứa bit đó với $a_i \\oplus x < a_i$, giảm nó về $a_i \\oplus x$ làm XOR = 0.\n\n**Sprague–Grundy.** $g(s) = \\operatorname{mex}\\{g(t) : s \\to t\\}$. Tổng các trò chơi độc lập có $g = \\bigoplus g_i$, và trạng thái thua khi $g = 0$.\n",
+     "patterns": [
+      {
+       "id": "P1",
+       "name": "DP thắng/thua",
+       "signs": "Một đống, tập nước đi cho trước.",
+       "approach": "dp[n] = tồn tại nước đi tới trạng thái thua."
+      },
+      {
+       "id": "P2",
+       "name": "Nim và biến thể",
+       "signs": "Nhiều đống độc lập.",
+       "approach": "XOR; biến thể thì tìm quy luật Grundy bằng in bảng."
+      }
+     ],
+     "problems": [
+      {
+       "name": "Stick Game",
+       "src": "CSES",
+       "url": "https://cses.fi/problemset/task/1729",
+       "stars": 2,
+       "pattern": "P1",
+       "core": true,
+       "pid": "cses-1729"
+      },
+      {
+       "name": "Nim Game I",
+       "src": "CSES",
+       "url": "https://cses.fi/problemset/task/1730",
+       "stars": 2,
+       "pattern": "P2",
+       "core": true,
+       "pid": "cses-1730"
+      },
+      {
+       "name": "Nim Game II",
+       "src": "CSES",
+       "url": "https://cses.fi/problemset/task/1098",
+       "stars": 3,
+       "pattern": "P2",
+       "core": true,
+       "pid": "cses-1098"
+      },
+      {
+       "name": "Stair Game",
+       "src": "CSES",
+       "url": "https://cses.fi/problemset/task/1099",
+       "stars": 3,
+       "pattern": "P2",
+       "core": false,
+       "pid": "cses-1099"
+      }
+     ],
+     "implement": [
+      "Viết chương trình in bảng Grundy cho n ≤ 100 rồi đoán quy luật Nim Game II."
+     ],
+     "lang": {
+      "cpp": "- mex trên tập nhỏ: dùng mảng bool đánh dấu thay vì set.\n",
+      "py": "- `functools.reduce(operator.xor, a)` cho XOR cả mảng.\n"
+     },
+     "checkpoints": [
+      {
+       "id": "CP1",
+       "text": "Viết chứng minh định lý Nim.",
+       "evidence": "Ghi chú"
+      },
+      {
+       "id": "CP2",
+       "text": "AC 3 bài cốt lõi bằng cả hai ngôn ngữ.",
+       "evidence": "Link submission"
+      }
+     ],
+     "tips": [
+      "Với trò chơi lạ: in bảng Grundy cho n nhỏ trước khi suy nghĩ."
+     ],
+     "insights": [
+      "Minimax và alpha-beta (A3) là phiên bản tổng quát của DP thắng/thua cho trò chơi có điểm số."
+     ],
+     "refs": [
+      {
+       "title": "cp-algorithms — Sprague-Grundy theorem",
+       "url": "https://cp-algorithms.com/game_theory/sprague-grundy-nim.html"
+      }
+     ],
+     "tier": "t3"
+    }
+   ]
+  }
+ },
+ "schedule": {
+  "start_date": "2026-12-07",
+  "daily_minutes": {
+   "0": 360,
+   "1": 120,
+   "2": 240,
+   "3": 240,
+   "4": 240,
+   "5": 120,
+   "6": 360
+  },
+  "blocks": [
+   {
+    "id": "K1",
+    "name": "Toán / lý thuyết",
+    "minutes": 80,
+    "kind": "deep"
+   },
+   {
+    "id": "K2",
+    "name": "Track kỹ thuật",
+    "minutes": 80,
+    "kind": "deep"
+   },
+   {
+    "id": "K3",
+    "name": "Luyện tay (CP / code)",
+    "minutes": 55,
+    "kind": "practice"
+   },
+   {
+    "id": "K4",
+    "name": "Ôn tập & nhật ký lỗi",
+    "minutes": 15,
+    "kind": "review"
+   }
+  ],
+  "focus_presets": [
+   25,
+   50,
+   80
+  ],
+  "light_week_every": 4,
+  "phases": [
+   {
+    "id": "GD0",
+    "name": "Kiểm tra đầu vào",
+    "weeks": 3
+   },
+   {
+    "id": "GD1",
+    "name": "Nền chứng minh và lập trình",
+    "weeks": 8
+   },
+   {
+    "id": "GD2",
+    "name": "Đại số tuyến tính và hệ thống",
+    "weeks": 8
+   },
+   {
+    "id": "GD3",
+    "name": "Giải tích, xác suất, ML cổ điển",
+    "weeks": 8
+   },
+   {
+    "id": "GD4",
+    "name": "Thống kê, tối ưu, deep learning",
+    "weeks": 8
+   },
+   {
+    "id": "GD5",
+    "name": "Sách advanced và LLM",
+    "weeks": 8
+   }
+  ]
+ },
+ "references": [
+  {
+   "id": "cph",
+   "title": "Competitive Programmer's Handbook",
+   "author": "Antti Laaksonen",
+   "type": "book",
+   "subject": [
+    "algo"
+   ],
+   "free": true,
+   "lang": "en",
+   "url": "https://cses.fi/book/book.pdf",
+   "note": "Sách gối đầu cho CP, đi kèm CSES."
+  },
+  {
+   "id": "cses",
+   "title": "CSES Problem Set",
+   "author": "CSES",
+   "type": "problems",
+   "subject": [
+    "algo"
+   ],
+   "free": true,
+   "lang": "en",
+   "url": "https://cses.fi/problemset/",
+   "note": "Bộ bài chính của nhóm Thuật toán."
+  },
+  {
+   "id": "cpalgo",
+   "title": "cp-algorithms",
+   "author": "Cộng đồng e-maxx",
+   "type": "site",
+   "subject": [
+    "algo"
+   ],
+   "free": true,
+   "lang": "en",
+   "url": "https://cp-algorithms.com/",
+   "note": "Tra cứu cài đặt và chứng minh."
+  },
+  {
+   "id": "usaco",
+   "title": "USACO Guide",
+   "author": "Competitive Programming Initiative",
+   "type": "course",
+   "subject": [
+    "algo"
+   ],
+   "free": true,
+   "lang": "en",
+   "url": "https://usaco.guide/",
+   "note": "Module theo bậc Bronze → Platinum, có bảng bài."
+  },
+  {
+   "id": "vnoi",
+   "title": "VNOI Wiki",
+   "author": "VNOI",
+   "type": "site",
+   "subject": [
+    "algo"
+   ],
+   "free": true,
+   "lang": "vi",
+   "url": "https://wiki.vnoi.info/",
+   "note": "Bài viết tiếng Việt theo chủ đề."
+  },
+  {
+   "id": "vnoi-roadmap",
+   "title": "VNOI Roadmap (roadmap.sh)",
+   "author": "Nguyễn Minh Hiển",
+   "type": "site",
+   "subject": [
+    "algo"
+   ],
+   "free": true,
+   "lang": "vi",
+   "url": "https://roadmap.sh/r/vnoi-roadmap",
+   "note": "Bản đồ chủ đề có độ khó ★."
+  },
+  {
+   "id": "cf-edu",
+   "title": "Codeforces EDU — ITMO pilot course",
+   "author": "ITMO",
+   "type": "course",
+   "subject": [
+    "algo"
+   ],
+   "free": true,
+   "lang": "en",
+   "url": "https://codeforces.com/edu/course/2",
+   "note": "Segment tree, binary search, DSU, two pointers kèm bài luyện."
+  },
+  {
+   "id": "kt",
+   "title": "Algorithm Design",
+   "author": "Kleinberg & Tardos",
+   "type": "book",
+   "subject": [
+    "algo"
+   ],
+   "free": false,
+   "lang": "en",
+   "url": "",
+   "note": "Chương 2–8 cho phần chứng minh (A1)."
+  },
+  {
+   "id": "clrs",
+   "title": "Introduction to Algorithms (4th ed.)",
+   "author": "Cormen",
+   "Leiserson": null,
+   "Rivest": null,
+   "Stein": null,
+   "type": "book",
+   "subject": [
+    "algo"
+   ],
+   "free": false,
+   "lang": "en",
+   "url": "",
+   "note": "Tra cứu: khấu hao, cận dưới sắp xếp."
+  },
+  {
+   "id": "erickson",
+   "title": "Algorithms",
+   "author": "Jeff Erickson",
+   "type": "book",
+   "subject": [
+    "algo"
+   ],
+   "free": true,
+   "lang": "en",
+   "url": "https://jeffe.cs.illinois.edu/teaching/algorithms/",
+   "note": "Bổ trợ miễn phí cho A1."
+  },
+  {
+   "id": "velleman",
+   "title": "How to Prove It (3rd ed.)",
+   "author": "Daniel Velleman",
+   "type": "book",
+   "subject": [
+    "math"
+   ],
+   "free": false,
+   "lang": "en",
+   "url": "",
+   "note": "T0 — tư duy chứng minh."
+  },
+  {
+   "id": "hammack",
+   "title": "Book of Proof",
+   "author": "Richard Hammack",
+   "type": "book",
+   "subject": [
+    "math"
+   ],
+   "free": true,
+   "lang": "en",
+   "url": "https://richardhammack.github.io/BookOfProof/",
+   "note": "Bổ trợ T0."
+  },
+  {
+   "id": "strang",
+   "title": "Introduction to Linear Algebra + MIT 18.06",
+   "author": "Gilbert Strang",
+   "type": "course",
+   "subject": [
+    "math"
+   ],
+   "free": true,
+   "lang": "en",
+   "url": "https://ocw.mit.edu/courses/18-06-linear-algebra-spring-2010/",
+   "note": "T1 phần tính toán."
+  },
+  {
+   "id": "axler",
+   "title": "Linear Algebra Done Right (4th ed.)",
+   "author": "Sheldon Axler",
+   "type": "book",
+   "subject": [
+    "math"
+   ],
+   "free": true,
+   "lang": "en",
+   "url": "https://linear.axler.net/",
+   "note": "T1 phần chứng minh."
+  },
+  {
+   "id": "mml",
+   "title": "Mathematics for Machine Learning",
+   "author": "Deisenroth",
+   "Faisal": null,
+   "Ong": null,
+   "type": "book",
+   "subject": [
+    "math",
+    "ml"
+   ],
+   "free": true,
+   "lang": "en",
+   "url": "https://mml-book.github.io/",
+   "note": "T2 (ch. 5), T5 (ch. 7)."
+  },
+  {
+   "id": "blitzstein",
+   "title": "Introduction to Probability (2nd ed.)",
+   "author": "Blitzstein & Hwang",
+   "type": "book",
+   "subject": [
+    "math"
+   ],
+   "free": true,
+   "lang": "en",
+   "url": "https://projects.iq.harvard.edu/stat110",
+   "note": "T3 + bài giảng Stat 110."
+  },
+  {
+   "id": "wasserman",
+   "title": "All of Statistics",
+   "author": "Larry Wasserman",
+   "type": "book",
+   "subject": [
+    "math"
+   ],
+   "free": false,
+   "lang": "en",
+   "url": "",
+   "note": "T4."
+  },
+  {
+   "id": "boyd",
+   "title": "Convex Optimization",
+   "author": "Boyd & Vandenberghe",
+   "type": "book",
+   "subject": [
+    "math"
+   ],
+   "free": true,
+   "lang": "en",
+   "url": "https://web.stanford.edu/~boyd/cvxbook/",
+   "note": "T5."
+  },
+  {
+   "id": "fluent",
+   "title": "Fluent Python (2nd ed.)",
+   "author": "Luciano Ramalho",
+   "type": "book",
+   "subject": [
+    "prog"
+   ],
+   "free": false,
+   "lang": "en",
+   "url": "",
+   "note": "P1."
+  },
+  {
+   "id": "cosmic",
+   "title": "Architecture Patterns with Python",
+   "author": "Percival & Gregory",
+   "type": "book",
+   "subject": [
+    "prog"
+   ],
+   "free": true,
+   "lang": "en",
+   "url": "https://www.cosmicpython.com/",
+   "note": "P2."
+  },
+  {
+   "id": "ostep",
+   "title": "Operating Systems: Three Easy Pieces",
+   "author": "Arpaci-Dusseau",
+   "type": "book",
+   "subject": [
+    "prog"
+   ],
+   "free": true,
+   "lang": "en",
+   "url": "https://pages.cs.wisc.edu/~remzi/OSTEP/",
+   "note": "P3."
+  },
+  {
+   "id": "kurose",
+   "title": "Computer Networking: A Top-Down Approach",
+   "author": "Kurose & Ross",
+   "type": "book",
+   "subject": [
+    "prog"
+   ],
+   "free": false,
+   "lang": "en",
+   "url": "",
+   "note": "P3."
+  },
+  {
+   "id": "cmu445",
+   "title": "CMU 15-445 Database Systems",
+   "author": "CMU",
+   "type": "course",
+   "subject": [
+    "prog"
+   ],
+   "free": true,
+   "lang": "en",
+   "url": "https://15445.courses.cs.cmu.edu/",
+   "note": "P4."
+  },
+  {
+   "id": "ddia",
+   "title": "Designing Data-Intensive Applications (2nd ed.",
+   "2026)": null,
+   "author": "Kleppmann & Riccomini",
+   "type": "book",
+   "subject": [
+    "sys"
+   ],
+   "free": false,
+   "lang": "en",
+   "url": "https://martin.kleppmann.com/2026/03/24/designing-data-intensive-applications-2e.html",
+   "note": "S1, S2."
+  },
+  {
+   "id": "fde",
+   "title": "Fundamentals of Data Engineering",
+   "author": "Reis & Housley",
+   "type": "book",
+   "subject": [
+    "sys"
+   ],
+   "free": false,
+   "lang": "en",
+   "url": "",
+   "note": "S2."
+  },
+  {
+   "id": "dmls",
+   "title": "Designing Machine Learning Systems",
+   "author": "Chip Huyen",
+   "type": "book",
+   "subject": [
+    "sys",
+    "ml"
+   ],
+   "free": false,
+   "lang": "en",
+   "url": "",
+   "note": "S3."
+  },
+  {
+   "id": "islp",
+   "title": "An Introduction to Statistical Learning with Python",
+   "author": "James et al.",
+   "type": "book",
+   "subject": [
+    "ml"
+   ],
+   "free": true,
+   "lang": "en",
+   "url": "https://www.statlearning.com/",
+   "note": "M1."
+  },
+  {
+   "id": "esl",
+   "title": "The Elements of Statistical Learning",
+   "author": "Hastie",
+   "Tibshirani": null,
+   "Friedman": null,
+   "type": "book",
+   "subject": [
+    "ml"
+   ],
+   "free": true,
+   "lang": "en",
+   "url": "https://hastie.su.domains/ElemStatLearn/",
+   "note": "M1 nâng cao, GĐ5."
+  },
+  {
+   "id": "udl",
+   "title": "Understanding Deep Learning",
+   "author": "Simon Prince",
+   "type": "book",
+   "subject": [
+    "ml"
+   ],
+   "free": true,
+   "lang": "en",
+   "url": "https://udlbook.github.io/udlbook/",
+   "note": "M2."
+  },
+  {
+   "id": "karpathy",
+   "title": "Neural Networks: Zero to Hero",
+   "author": "Andrej Karpathy",
+   "type": "video",
+   "subject": [
+    "ml"
+   ],
+   "free": true,
+   "lang": "en",
+   "url": "https://karpathy.ai/zero-to-hero.html",
+   "note": "M2, M3."
+  },
+  {
+   "id": "raschka",
+   "title": "Build a Large Language Model (From Scratch)",
+   "author": "Sebastian Raschka",
+   "type": "book",
+   "subject": [
+    "ml"
+   ],
+   "free": false,
+   "lang": "en",
+   "url": "",
+   "note": "M3."
+  },
+  {
+   "id": "aieng",
+   "title": "AI Engineering",
+   "author": "Chip Huyen",
+   "type": "book",
+   "subject": [
+    "ml",
+    "sys"
+   ],
+   "free": false,
+   "lang": "en",
+   "url": "",
+   "note": "M3, S3."
+  }
+ ]
+}

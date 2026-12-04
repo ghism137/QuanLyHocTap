@@ -1,0 +1,439 @@
+# Bậc 2 — Đồ thị & quy hoạch động cổ điển (Specialist, 1400 – 1599)
+
+- id: graph-basic
+  title: Đồ thị cơ bản — BFS, DFS
+  title_en: Graph basics — BFS & DFS
+  stars: 2
+  hours: 8
+  prereq: [stl, recursion]
+  goals:
+    - 'Biểu diễn đồ thị bằng danh sách kề và duyệt BFS, DFS trên đồ thị và trên lưới.'
+    - 'Dùng BFS tìm đường ngắn nhất trên đồ thị không trọng số và truy vết đường đi.'
+    - 'Kiểm tra đồ thị hai phía và tìm chu trình.'
+  knowledge: |
+    **Biểu diễn.** Đồ thị $G = (V, E)$ với $n = |V|$, $m = |E|$. Danh sách kề tốn $O(n + m)$ bộ nhớ, ma trận kề $O(n^2)$.
+
+    **BFS** thăm đỉnh theo khoảng cách tăng dần từ nguồn. Bất biến: hàng đợi luôn chứa các đỉnh có khoảng cách $d$ rồi $d+1$, không có gì khác.
+    Vì vậy khi đỉnh $v$ được lấy ra lần đầu, $dist(v)$ là ngắn nhất. Độ phức tạp $O(n + m)$.
+
+    **DFS** đi sâu trước, cho cây DFS và thời điểm vào/ra. Dùng để đếm thành phần liên thông, tìm chu trình (gặp cạnh ngược), topo sort.
+
+    **Hai phía.** $G$ hai phía khi và chỉ khi không có chu trình độ dài lẻ. Kiểm tra bằng tô 2 màu khi BFS/DFS.
+
+    **BFS đa nguồn**: đưa mọi nguồn vào hàng đợi với khoảng cách 0 — tương đương thêm một siêu nguồn nối với tất cả.
+  patterns:
+    - id: P1
+      name: Đếm thành phần liên thông
+      signs: 'Đếm phòng, đảo, nhóm bạn.'
+      approach: 'DFS/BFS từ mỗi đỉnh chưa thăm.'
+    - id: P2
+      name: Đường ngắn nhất không trọng số
+      signs: 'Ít bước nhất trên lưới hoặc đồ thị.'
+      approach: 'BFS + mảng cha để truy vết.'
+    - id: P3
+      name: Tô màu hai phía
+      signs: 'Chia hai nhóm sao cho bạn bè khác nhóm.'
+      approach: 'BFS tô màu xen kẽ; mâu thuẫn thì IMPOSSIBLE.'
+    - id: P4
+      name: BFS đa nguồn
+      signs: 'Nhiều quái vật / nguồn lửa lan đồng thời.'
+      approach: 'Khởi tạo hàng đợi với mọi nguồn.'
+  problems:
+    - {name: 'Counting Rooms', src: CSES, url: 'https://cses.fi/problemset/task/1192', stars: 1, pattern: P1, core: true}
+    - {name: 'Labyrinth', src: CSES, url: 'https://cses.fi/problemset/task/1193', stars: 2, pattern: P2, core: true}
+    - {name: 'Building Roads', src: CSES, url: 'https://cses.fi/problemset/task/1666', stars: 1, pattern: P1, core: false}
+    - {name: 'Message Route', src: CSES, url: 'https://cses.fi/problemset/task/1667', stars: 2, pattern: P2, core: true}
+    - {name: 'Building Teams', src: CSES, url: 'https://cses.fi/problemset/task/1668', stars: 2, pattern: P3, core: true}
+    - {name: 'Round Trip', src: CSES, url: 'https://cses.fi/problemset/task/1669', stars: 2, pattern: P1, core: false}
+    - {name: 'Monsters', src: CSES, url: 'https://cses.fi/problemset/task/1194', stars: 3, pattern: P4, core: true}
+    - {name: 'Number of Islands', src: LeetCode, url: 'https://leetcode.com/problems/number-of-islands/', stars: 1, pattern: P1, core: false}
+  implement:
+    - 'Cài BFS và DFS lặp (không đệ quy) bằng cả hai ngôn ngữ.'
+  lang:
+    cpp: |
+      - Mảng hướng `int dx[] = {1,-1,0,0}, dy[] = {0,0,1,-1};` cho lưới.
+      - DFS đệ quy độ sâu 1e5–1e6 có thể tràn stack; cân nhắc DFS lặp.
+    py: |
+      - DFS đệ quy trong Python với n = 1e5 gần như chắc chắn crash; luôn viết DFS bằng stack.
+      - `collections.deque` cho BFS.
+  checkpoints:
+    - {id: CP1, text: 'Chứng minh BFS cho khoảng cách ngắn nhất bằng bất biến hàng đợi.', evidence: 'Ghi chú'}
+    - {id: CP2, text: 'Chứng minh: đồ thị hai phía ⇔ không có chu trình lẻ.', evidence: 'Ghi chú'}
+    - {id: CP3, text: 'AC 5 bài cốt lõi bằng C++, ít nhất 3 bằng Python.', evidence: 'Link submission'}
+  tips:
+    - 'Đánh dấu đã thăm khi push vào hàng đợi, không phải khi pop — tránh push trùng.'
+  insights:
+    - 'BFS là Dijkstra khi mọi cạnh có trọng số 1; 0-1 BFS là trường hợp giữa hai thứ.'
+  refs:
+    - {title: 'cp-algorithms — Breadth-first search', url: 'https://cp-algorithms.com/graph/breadth-first-search.html'}
+    - {title: 'cp-algorithms — Depth-first search', url: 'https://cp-algorithms.com/graph/depth-first-search.html'}
+    - {title: 'Kleinberg & Tardos — chương 3: Graphs', url: ''}
+
+- id: dag-topo
+  title: DAG, sắp xếp topo và DP trên DAG
+  title_en: DAGs, topological sort & DP on DAGs
+  stars: 2
+  hours: 5
+  prereq: [graph-basic, dp-intro]
+  goals:
+    - 'Sắp xếp topo bằng Kahn và bằng DFS, phát hiện chu trình.'
+    - 'Làm DP đếm đường và đường dài nhất trên DAG theo thứ tự topo.'
+  knowledge: |
+    **Định lý.** Đồ thị có hướng có thứ tự topo khi và chỉ khi nó không có chu trình (là DAG).
+    Chiều thuận: mọi DAG có đỉnh bậc vào 0 (nếu không, đi ngược mãi sẽ lặp đỉnh, tạo chu trình); bỏ đỉnh đó và quy nạp.
+
+    **Kahn.** Đưa mọi đỉnh bậc vào 0 vào hàng đợi; lấy ra, giảm bậc vào các đỉnh kề. Nếu cuối cùng lấy ra ít hơn $n$ đỉnh thì có chu trình.
+
+    **DFS.** Thứ tự đảo ngược của thời điểm rời đỉnh là một thứ tự topo.
+
+    **DP trên DAG.** Xử lý đỉnh theo thứ tự topo:
+    $$\text{ways}(v) = \sum_{(u,v)\in E} \text{ways}(u), \qquad \text{len}(v) = \max_{(u,v)\in E} \text{len}(u) + 1.$$
+  patterns:
+    - id: P1
+      name: Thứ tự thực hiện có ràng buộc
+      signs: 'Môn học tiên quyết, công việc phụ thuộc.'
+      approach: 'Kahn; in IMPOSSIBLE nếu có chu trình.'
+    - id: P2
+      name: Đếm đường / đường dài nhất trên DAG
+      signs: 'Đồ thị có hướng không chu trình, hỏi số đường hoặc đường dài nhất.'
+      approach: 'DP theo thứ tự topo.'
+  problems:
+    - {name: 'Course Schedule', src: CSES, url: 'https://cses.fi/problemset/task/1679', stars: 2, pattern: P1, core: true}
+    - {name: 'Longest Flight Route', src: CSES, url: 'https://cses.fi/problemset/task/1680', stars: 2, pattern: P2, core: true}
+    - {name: 'Game Routes', src: CSES, url: 'https://cses.fi/problemset/task/1681', stars: 2, pattern: P2, core: true}
+    - {name: 'Course Schedule II', src: LeetCode, url: 'https://leetcode.com/problems/course-schedule-ii/', stars: 1, pattern: P1, core: false}
+  implement:
+    - 'Cài cả Kahn và topo bằng DFS lặp, cả hai ngôn ngữ, so sánh kết quả.'
+  lang:
+    cpp: |
+      - Khởi tạo `len` bằng âm vô cực cho đỉnh không tới được từ nguồn.
+    py: |
+      - Kahn tự nhiên không đệ quy, an toàn hơn DFS trong Python.
+  checkpoints:
+    - {id: CP1, text: 'Chứng minh: có thứ tự topo ⇔ không có chu trình.', evidence: 'Ghi chú'}
+    - {id: CP2, text: 'AC 3 bài cốt lõi bằng cả hai ngôn ngữ.', evidence: 'Link submission'}
+  tips:
+    - 'Với bài DP trên DAG, chỉ xét các đỉnh tới được từ nguồn; đỉnh không tới được làm sai kết quả nếu khởi tạo bằng 0.'
+  insights:
+    - 'Mọi bài DP đều là DP trên DAG trạng thái; chủ đề này làm ẩn ý đó thành tường minh.'
+  refs:
+    - {title: 'cp-algorithms — Topological sort', url: 'https://cp-algorithms.com/graph/topological-sort.html'}
+
+- id: shortest-path
+  title: Đường đi ngắn nhất
+  title_en: Shortest paths
+  stars: 2
+  hours: 10
+  prereq: [graph-basic, heap]
+  goals:
+    - 'Chọn đúng thuật toán theo trọng số: BFS, 0-1 BFS, Dijkstra, Bellman-Ford, Floyd-Warshall.'
+    - 'Chứng minh Dijkstra đúng và giải thích vì sao sai với cạnh âm.'
+    - 'Dựng đồ thị trạng thái mở rộng (đỉnh × trạng thái) cho bài có thêm điều kiện.'
+  knowledge: |
+    **Relax.** Với cạnh $(u, v, w)$: nếu $d(u) + w < d(v)$ thì $d(v) \leftarrow d(u) + w$.
+
+    **Dijkstra** (trọng số không âm). Bất biến: đỉnh lấy ra khỏi heap có $d(v)$ đã là khoảng cách cuối cùng.
+    Chứng minh: giả sử đường ngắn hơn tới $v$ phải rời tập đã chốt tại cạnh $(x, y)$; vì trọng số không âm, $d(y) \le$ độ dài đường đó $< d(v)$,
+    mâu thuẫn với việc $v$ được lấy ra trước $y$. Độ phức tạp $O((n+m)\log n)$.
+
+    **Bellman-Ford.** Relax mọi cạnh $n-1$ lần; nếu lần thứ $n$ còn relax được thì có chu trình âm. $O(nm)$.
+
+    **Floyd-Warshall.**
+    $$d_k(i,j) = \min\big(d_{k-1}(i,j),\ d_{k-1}(i,k) + d_{k-1}(k,j)\big),$$
+    ý nghĩa: đường ngắn nhất chỉ dùng đỉnh trung gian trong $\{1..k\}$. $O(n^3)$.
+
+    **0-1 BFS:** trọng số 0 hoặc 1, dùng deque — cạnh 0 push đầu, cạnh 1 push cuối. $O(n + m)$.
+  patterns:
+    - id: P1
+      name: Dijkstra một nguồn
+      signs: 'Trọng số không âm, n, m đến 2e5.'
+      approach: 'Heap + bỏ qua phần tử lỗi thời (`if d > dist[u] continue`).'
+    - id: P2
+      name: Mọi cặp đỉnh
+      signs: 'n ≤ 500, nhiều truy vấn khoảng cách.'
+      approach: 'Floyd-Warshall.'
+    - id: P3
+      name: Chu trình âm / dương
+      signs: 'Có cạnh âm, hỏi điểm cao nhất có thể vô hạn.'
+      approach: 'Bellman-Ford; chỉ quan tâm chu trình nằm trên đường từ nguồn tới đích.'
+    - id: P4
+      name: Đồ thị trạng thái mở rộng
+      signs: '"được dùng một phiếu giảm giá", "tối đa k lần…".'
+      approach: 'Đỉnh mới = (đỉnh, số phiếu đã dùng); chạy Dijkstra trên đồ thị đó.'
+  problems:
+    - {name: 'Shortest Routes I', src: CSES, url: 'https://cses.fi/problemset/task/1671', stars: 2, pattern: P1, core: true}
+    - {name: 'Shortest Routes II', src: CSES, url: 'https://cses.fi/problemset/task/1672', stars: 2, pattern: P2, core: true}
+    - {name: 'High Score', src: CSES, url: 'https://cses.fi/problemset/task/1673', stars: 3, pattern: P3, core: true}
+    - {name: 'Flight Discount', src: CSES, url: 'https://cses.fi/problemset/task/1195', stars: 3, pattern: P4, core: true}
+    - {name: 'Cycle Finding', src: CSES, url: 'https://cses.fi/problemset/task/1197', stars: 3, pattern: P3, core: false}
+    - {name: 'Investigation', src: CSES, url: 'https://cses.fi/problemset/task/1202', stars: 3, pattern: P1, core: false}
+    - {name: 'Network Delay Time', src: LeetCode, url: 'https://leetcode.com/problems/network-delay-time/', stars: 1, pattern: P1, core: false}
+  implement:
+    - 'Cài Dijkstra, Bellman-Ford, Floyd bằng cả hai ngôn ngữ; chạy trên cùng đồ thị ngẫu nhiên và so kết quả.'
+  lang:
+    cpp: |
+      - Khoảng cách dùng `long long`, vô cực `LLONG_MAX / 4` để cộng không tràn.
+      - Heap lưu `pair<ll,int>` với `greater<>`.
+    py: |
+      - `heapq` với tuple `(d, u)`; Dijkstra n = 2e5 bằng CPython có thể TLE trên CSES — so thời gian với C++ và ghi lại.
+  checkpoints:
+    - {id: CP1, text: 'Viết chứng minh Dijkstra và một phản ví dụ khi có cạnh âm.', evidence: 'Ghi chú'}
+    - {id: CP2, text: 'Giải thích ý nghĩa trạng thái d_k(i, j) của Floyd.', evidence: 'Ghi chú'}
+    - {id: CP3, text: 'AC 4 bài cốt lõi; Shortest Routes I bằng cả hai ngôn ngữ.', evidence: 'Link submission'}
+  tips:
+    - 'Bảng chọn nhanh: trọng số 1 → BFS; 0/1 → 0-1 BFS; không âm → Dijkstra; có âm → Bellman-Ford; n ≤ 500 mọi cặp → Floyd.'
+  insights:
+    - 'Floyd-Warshall là quy hoạch động trên tập đỉnh trung gian được phép dùng.'
+    - 'Đồ thị trạng thái mở rộng là kỹ thuật chung: Dijkstra trên (đỉnh, thời gian), (đỉnh, nhiên liệu), (ô, hướng)…'
+  refs:
+    - {title: 'cp-algorithms — Dijkstra', url: 'https://cp-algorithms.com/graph/dijkstra.html'}
+    - {title: 'cp-algorithms — Bellman-Ford', url: 'https://cp-algorithms.com/graph/bellman_ford.html'}
+    - {title: 'cp-algorithms — Floyd-Warshall', url: 'https://cp-algorithms.com/graph/all-pair-shortest-path-floyd-warshall.html'}
+    - {title: 'cp-algorithms — 0-1 BFS', url: 'https://cp-algorithms.com/graph/01_bfs.html'}
+
+- id: dsu-mst
+  title: DSU và cây khung nhỏ nhất
+  title_en: Disjoint set union & minimum spanning tree
+  stars: 2
+  hours: 6
+  prereq: [graph-basic, greedy]
+  goals:
+    - 'Cài DSU với nén đường và hợp theo kích thước.'
+    - 'Chứng minh cut property và tính đúng của Kruskal.'
+    - 'Dùng DSU cho bài kết nối động (chỉ thêm cạnh) và xử lý offline.'
+  knowledge: |
+    **DSU** duy trì phân hoạch tập đỉnh với `find(x)` (đại diện) và `union(a, b)`.
+    Nén đường + hợp theo kích thước cho độ phức tạp khấu hao $O(\alpha(n))$ mỗi thao tác, với $\alpha$ là hàm Ackermann ngược ($\le 4$ trong thực tế).
+
+    **Cut property.** Với mọi lát cắt $(S, V\setminus S)$, cạnh nhẹ nhất băng qua lát cắt thuộc một cây khung nhỏ nhất.
+    Chứng minh bằng hoán đổi: nếu cây $T$ không chứa cạnh nhẹ nhất $e$, thêm $e$ tạo chu trình chứa một cạnh $e'$ khác băng qua lát cắt;
+    $T - e' + e$ vẫn là cây và không nặng hơn.
+
+    **Kruskal**: sắp cạnh theo trọng số tăng, thêm cạnh nếu hai đầu khác thành phần. $O(m \log m)$.
+  patterns:
+    - id: P1
+      name: MST
+      signs: 'Nối mọi thành phố với tổng chi phí nhỏ nhất.'
+      approach: 'Kruskal + DSU.'
+    - id: P2
+      name: Kết nối động
+      signs: 'Thêm dần cạnh, hỏi số thành phần / kích thước lớn nhất sau mỗi lần.'
+      approach: 'DSU lưu size.'
+    - id: P3
+      name: Xoá cạnh → đảo ngược thời gian
+      signs: 'Xoá dần cạnh, hỏi liên thông.'
+      approach: 'Xử lý ngược: thêm cạnh từ cuối về đầu.'
+  problems:
+    - {name: 'Road Reparation', src: CSES, url: 'https://cses.fi/problemset/task/1675', stars: 2, pattern: P1, core: true}
+    - {name: 'Road Construction', src: CSES, url: 'https://cses.fi/problemset/task/1676', stars: 2, pattern: P2, core: true}
+    - {name: 'Redundant Connection', src: LeetCode, url: 'https://leetcode.com/problems/redundant-connection/', stars: 1, pattern: P2, core: false}
+    - {name: 'Number of Provinces', src: LeetCode, url: 'https://leetcode.com/problems/number-of-provinces/', stars: 1, pattern: P2, core: false}
+  implement:
+    - 'Cài DSU dạng class/struct bằng cả hai ngôn ngữ; find không đệ quy trong Python.'
+  lang:
+    cpp: |
+      - `iota(p.begin(), p.end(), 0)` khởi tạo cha.
+    py: |
+      - find đệ quy với nén đường có thể vượt giới hạn đệ quy trước khi nén; viết bằng vòng lặp hai lượt.
+  checkpoints:
+    - {id: CP1, text: 'Viết chứng minh cut property bằng hoán đổi.', evidence: 'Ghi chú'}
+    - {id: CP2, text: 'AC 2 bài cốt lõi bằng cả hai ngôn ngữ.', evidence: 'Link submission'}
+    - {id: CP3, text: 'Áp dụng DSU cho Concert Tickets (Python) ở chủ đề Thư viện chuẩn.', evidence: 'Link submission'}
+  tips:
+    - 'Khi gặp bài xoá phần tử, hãy hỏi: đảo ngược thời gian có biến nó thành bài thêm phần tử không?'
+  insights:
+    - 'Kruskal là tham lam trên matroid đồ thị; Prim là Dijkstra với khoá là trọng số cạnh thay vì tổng đường.'
+    - 'Clustering bằng MST (bỏ k−1 cạnh nặng nhất) là single-linkage clustering — đúng với dự án MST cổ phiếu bạn từng làm.'
+  refs:
+    - {title: 'cp-algorithms — Disjoint Set Union', url: 'https://cp-algorithms.com/data_structures/disjoint_set_union.html'}
+    - {title: 'cp-algorithms — Kruskal with DSU', url: 'https://cp-algorithms.com/graph/mst_kruskal_with_dsu.html'}
+    - {title: 'Kleinberg & Tardos — mục 4.5–4.6', url: ''}
+
+- id: dp-classic
+  title: Quy hoạch động kinh điển
+  title_en: Classic DP — knapsack, LIS, LCS, interval
+  stars: 3
+  hours: 12
+  prereq: [dp-intro, binary-search]
+  goals:
+    - 'Giải knapsack 0/1, LIS O(n log n), edit distance, DP đoạn bằng cả hai ngôn ngữ.'
+    - 'Tối ưu bộ nhớ DP từ O(nW) xuống O(W) và giải thích vì sao lặp ngược.'
+    - 'Truy vết lại nghiệm từ bảng DP.'
+  knowledge: |
+    **Knapsack 0/1.** $dp[i][w]$ = giá trị lớn nhất với $i$ món đầu, tổng nặng $\le w$:
+    $$dp[i][w] = \max\big(dp[i-1][w],\ dp[i-1][w - w_i] + v_i\big).$$
+    Nén thành mảng 1 chiều và **lặp $w$ giảm dần** để mỗi món chỉ dùng một lần.
+
+    **LIS O(n log n).** Giữ `tails[k]` = phần tử cuối nhỏ nhất của dãy tăng độ dài $k+1$. `tails` luôn tăng chặt, nên mỗi phần tử mới
+    tìm vị trí bằng tìm kiếm nhị phân.
+
+    **Edit distance.**
+    $$dp[i][j] = \min\big(dp[i-1][j] + 1,\ dp[i][j-1] + 1,\ dp[i-1][j-1] + [s_i \ne t_j]\big).$$
+
+    **DP đoạn.** $dp[l][r]$ phụ thuộc các đoạn con ngắn hơn; tính theo độ dài tăng dần. Thường $O(n^3)$ hoặc $O(n^2)$.
+
+    **Trò chơi hai người tối ưu** (Removal Game): $dp[l][r]$ = chênh lệch điểm người đi trước có thể đạt được trên đoạn $[l, r]$.
+  patterns:
+    - id: P1
+      name: Knapsack và tổng tập con
+      signs: 'Chọn món với giới hạn trọng lượng; tổng nào đạt được.'
+      approach: 'DP theo trọng lượng, lặp ngược.'
+    - id: P2
+      name: LIS và biến thể
+      signs: 'Dãy con tăng dài nhất, xếp hộp lồng nhau.'
+      approach: 'tails + lower_bound (tăng chặt) / upper_bound (không giảm).'
+    - id: P3
+      name: DP trên hai xâu
+      signs: 'Edit distance, LCS.'
+      approach: 'dp[i][j] trên tiền tố.'
+    - id: P4
+      name: DP đoạn và trò chơi
+      signs: 'Cắt hình, lấy hai đầu dãy, ghép đoạn.'
+      approach: 'dp[l][r] theo độ dài tăng dần.'
+  problems:
+    - {name: 'Book Shop', src: CSES, url: 'https://cses.fi/problemset/task/1158', stars: 2, pattern: P1, core: true}
+    - {name: 'Money Sums', src: CSES, url: 'https://cses.fi/problemset/task/1745', stars: 2, pattern: P1, core: false}
+    - {name: 'Array Description', src: CSES, url: 'https://cses.fi/problemset/task/1746', stars: 2, pattern: P1, core: false}
+    - {name: 'Increasing Subsequence', src: CSES, url: 'https://cses.fi/problemset/task/1145', stars: 2, pattern: P2, core: true}
+    - {name: 'Edit Distance', src: CSES, url: 'https://cses.fi/problemset/task/1639', stars: 2, pattern: P3, core: true}
+    - {name: 'Longest Common Subsequence', src: LeetCode, url: 'https://leetcode.com/problems/longest-common-subsequence/', stars: 1, pattern: P3, core: false}
+    - {name: 'Rectangle Cutting', src: CSES, url: 'https://cses.fi/problemset/task/1744', stars: 2, pattern: P4, core: false}
+    - {name: 'Removal Game', src: CSES, url: 'https://cses.fi/problemset/task/1097', stars: 3, pattern: P4, core: true}
+    - {name: 'Two Sets II', src: CSES, url: 'https://cses.fi/problemset/task/1093', stars: 3, pattern: P1, core: false}
+  implement:
+    - 'Cài LIS O(n log n) kèm truy vết dãy, cả hai ngôn ngữ.'
+    - 'Cài knapsack 1 chiều, rồi cố tình lặp xuôi để thấy nó thành unbounded knapsack.'
+  lang:
+    cpp: |
+      - Bảng $10^3 \times 10^5$ int tốn 400 MB; nén về 1 chiều.
+    py: |
+      - Book Shop (n·W = 1e8) bằng Python thuần gần như chắc chắn TLE; thử tối ưu bằng phép toán trên list/numpy hoặc ghi nhận đây là giới hạn của Python.
+  checkpoints:
+    - {id: CP1, text: 'Giải thích vì sao knapsack 0/1 lặp w giảm dần, unbounded lặp tăng dần.', evidence: 'Ghi chú'}
+    - {id: CP2, text: 'Chứng minh mảng tails trong LIS luôn tăng chặt.', evidence: 'Ghi chú'}
+    - {id: CP3, text: 'AC 4 bài cốt lõi bằng C++, ít nhất 2 bằng Python.', evidence: 'Link submission'}
+    - {id: CP4, text: 'Kiểm tra: Claude ra 2 bài DP mới, đạt từ L2.', evidence: 'Điểm'}
+  tips:
+    - 'Bài DP mới: viết lời giải đệ quy ngây thơ trước, nhận ra trạng thái lặp lại, rồi mới chuyển sang bảng.'
+  insights:
+    - 'Edit distance là đường ngắn nhất trên lưới (n+1)×(m+1) — lại một DAG trạng thái.'
+    - 'Knapsack là bài NP-khó (A1.7) nhưng DP theo W cho thuật toán giả đa thức $O(nW)$: đa thức theo giá trị W, không theo số bit của W.'
+  refs:
+    - {title: 'cp-algorithms — Longest increasing subsequence', url: 'https://cp-algorithms.com/sequences/longest_increasing_subsequence.html'}
+    - {title: 'cp-algorithms — Knapsack', url: 'https://cp-algorithms.com/dynamic_programming/knapsack.html'}
+    - {title: 'Kleinberg & Tardos — chương 6', url: ''}
+
+- id: combinatorics
+  title: Tổ hợp modulo
+  title_en: Modular combinatorics
+  stars: 2
+  hours: 8
+  prereq: [number-theory-basic]
+  goals:
+    - 'Tính nCr modulo số nguyên tố trong O(1) mỗi truy vấn sau tiền xử lý giai thừa.'
+    - 'Dùng chia kẹo Euler (stars and bars), bao hàm – loại trừ, số mất thứ tự (derangement).'
+    - 'Chứng minh công thức tổ hợp bằng lập luận song ánh.'
+  knowledge: |
+    **nCr modulo p.** Tiền xử lý $n!$ và $(n!)^{-1}$ (nghịch đảo bằng Fermat), khi đó
+    $$\binom{n}{k} \equiv n! \cdot (k!)^{-1} \cdot ((n-k)!)^{-1} \pmod p.$$
+    Tính $(n!)^{-1}$ một lần rồi lùi: $((k-1)!)^{-1} = (k!)^{-1} \cdot k$.
+
+    **Chia kẹo Euler.** Số nghiệm nguyên không âm của $x_1 + \dots + x_k = n$ là $\binom{n+k-1}{k-1}$
+    (song ánh với cách đặt $k-1$ vạch vào $n+k-1$ ô).
+
+    **Bao hàm – loại trừ.**
+    $$\Big|\bigcup_{i=1}^{k} A_i\Big| = \sum_{\emptyset \ne S \subseteq [k]} (-1)^{|S|+1} \Big|\bigcap_{i\in S} A_i\Big|.$$
+
+    **Derangement.** $D_n = (n-1)(D_{n-1} + D_{n-2})$, $D_1 = 0$, $D_2 = 1$.
+  patterns:
+    - id: P1
+      name: Nhiều truy vấn nCr
+      signs: 'q đến 1e5 truy vấn, n đến 1e6, modulo nguyên tố.'
+      approach: 'Tiền xử lý giai thừa và nghịch đảo giai thừa.'
+    - id: P2
+      name: Hoán vị lặp
+      signs: 'Đếm xâu khác nhau tạo từ các ký tự có lặp.'
+      approach: '$n! / \prod c_i!$.'
+    - id: P3
+      name: Bao hàm – loại trừ trên tập con
+      signs: 'Đếm số chia hết cho ít nhất một trong k số (k ≤ 20).'
+      approach: 'Duyệt mask; dấu theo số bit; cẩn thận tràn khi nhân lcm.'
+  problems:
+    - {name: 'Binomial Coefficients', src: CSES, url: 'https://cses.fi/problemset/task/1079', stars: 2, pattern: P1, core: true}
+    - {name: 'Creating Strings II', src: CSES, url: 'https://cses.fi/problemset/task/1715', stars: 2, pattern: P2, core: true}
+    - {name: 'Distributing Apples', src: CSES, url: 'https://cses.fi/problemset/task/1716', stars: 2, pattern: P1, core: true}
+    - {name: 'Christmas Party', src: CSES, url: 'https://cses.fi/problemset/task/1717', stars: 2, pattern: P1, core: false}
+    - {name: 'Prime Multiples', src: CSES, url: 'https://cses.fi/problemset/task/2185', stars: 3, pattern: P3, core: true}
+    - {name: 'Bit Strings', src: CSES, url: 'https://cses.fi/problemset/task/1617', stars: 1, pattern: P1, core: false}
+  implement:
+    - 'Viết module tổ hợp (fact, inv_fact, nCr) bằng cả hai ngôn ngữ, dùng lại cho mọi bài sau.'
+  lang:
+    cpp: |
+      - Bao hàm – loại trừ: tích các số nguyên tố có thể vượt 1e18; kiểm tra `prod > n / p` trước khi nhân.
+    py: |
+      - Số lớn không tràn, nhưng vẫn nên dừng sớm khi tích vượt n để tránh số rất lớn làm chậm.
+  checkpoints:
+    - {id: CP1, text: 'Chứng minh công thức chia kẹo bằng song ánh.', evidence: 'Ghi chú'}
+    - {id: CP2, text: 'Chứng minh công thức truy hồi của derangement.', evidence: 'Ghi chú'}
+    - {id: CP3, text: 'AC 4 bài cốt lõi bằng cả hai ngôn ngữ.', evidence: 'Link submission'}
+  tips:
+    - 'Kiểm tra module nCr bằng tam giác Pascal với n ≤ 20.'
+  insights:
+    - 'Đây là nền xác suất rời rạc (T3): xác suất trên không gian đều là tỉ số hai số đếm.'
+  refs:
+    - {title: 'cp-algorithms — Binomial coefficients', url: 'https://cp-algorithms.com/combinatorics/binomial-coefficients.html'}
+    - {title: 'cp-algorithms — Inclusion-Exclusion', url: 'https://cp-algorithms.com/combinatorics/inclusion-exclusion.html'}
+
+- id: hashing
+  title: Băm chuỗi và băm an toàn
+  title_en: String hashing & safe hashing
+  stars: 2
+  hours: 5
+  prereq: [prefix-sum, number-theory-basic]
+  goals:
+    - 'Cài polynomial rolling hash và so sánh hai xâu con trong O(1).'
+    - 'Ước lượng xác suất va chạm và chọn modulo phù hợp.'
+    - 'Chống test anti-hash cho bảng băm.'
+  knowledge: |
+    **Rolling hash.** $H(s) = \sum_{i=0}^{n-1} s_i \cdot b^{n-1-i} \bmod M$. Với tiền tố $h_i$ và lũy thừa $b^i$,
+    $$H(s[l..r)) = h_r - h_l \cdot b^{r-l} \pmod M.$$
+
+    **Va chạm.** Hai xâu khác nhau cho cùng hash với xác suất xấp xỉ $1/M$ nếu $b$ chọn ngẫu nhiên. So sánh $q$ cặp, xác suất lỗi $\approx q/M$.
+    Nếu cần mọi cặp trong $k$ xâu khác nhau thì là $\approx k^2/(2M)$ (nghịch lý ngày sinh), nên $M \approx 10^9$ là không đủ khi $k = 10^5$;
+    dùng hai modulo hoặc $M = 2^{61} - 1$.
+
+    **Anti-hash.** Đối thủ đọc code và tạo test va chạm với $b$ cố định. Chọn $b$ ngẫu nhiên lúc chạy.
+  patterns:
+    - id: P1
+      name: So sánh xâu con
+      signs: 'Nhiều truy vấn "hai đoạn có bằng nhau".'
+      approach: 'Prefix hash.'
+    - id: P2
+      name: Tìm kiếm nhị phân + hash
+      signs: 'Xâu con lặp dài nhất, tiền tố chung dài nhất.'
+      approach: 'Tìm độ dài bằng nhị phân, kiểm tra bằng tập hash.'
+    - id: P3
+      name: Biên và chu kỳ
+      signs: 'Tiền tố đồng thời là hậu tố.'
+      approach: 'So hash tiền tố và hậu tố từng độ dài (hoặc prefix function ở bậc Expert).'
+  problems:
+    - {name: 'String Matching', src: CSES, url: 'https://cses.fi/problemset/task/1753', stars: 2, pattern: P1, core: true}
+    - {name: 'Finding Borders', src: CSES, url: 'https://cses.fi/problemset/task/1732', stars: 2, pattern: P3, core: true}
+    - {name: 'Longest Duplicate Substring', src: LeetCode, url: 'https://leetcode.com/problems/longest-duplicate-substring/', stars: 4, pattern: P2, core: false}
+  implement:
+    - 'Cài hash với M = 2^61 − 1 trong C++ (dùng __int128) và trong Python; so tốc độ.'
+  lang:
+    cpp: |
+      - `unsigned long long` tràn tự nhiên = modulo 2^64, nhưng bị phá bởi xâu Thue–Morse; đừng dùng.
+    py: |
+      - `hash()` của Python với str được ngẫu nhiên hoá mỗi tiến trình, nhưng với int thì không — dict của số nguyên có thể bị anti-hash.
+  checkpoints:
+    - {id: CP1, text: 'Tính xác suất va chạm khi so mọi cặp trong 1e5 xâu với M = 1e9+7 và giải thích vì sao không đủ.', evidence: 'Ghi chú'}
+    - {id: CP2, text: 'AC 2 bài cốt lõi bằng cả hai ngôn ngữ.', evidence: 'Link submission'}
+  tips:
+    - 'Đặt seed ngẫu nhiên từ thời gian chạy: `chrono::steady_clock::now()` / `random.randrange`.'
+  insights:
+    - 'Băm là cách đổi so sánh O(n) lấy xác suất lỗi rất nhỏ — một thuật toán Monte Carlo.'
+  refs:
+    - {title: 'cp-algorithms — String Hashing', url: 'https://cp-algorithms.com/string/string-hashing.html'}
+    - {title: 'Codeforces blog — Blowing up unordered_map (neal)', url: 'https://codeforces.com/blog/entry/62393'}

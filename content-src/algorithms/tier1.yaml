@@ -1,0 +1,474 @@
+# Bậc 1 — Nền tảng kỹ thuật (Pupil, 1200 – 1399)
+
+- id: prefix-sum
+  title: Mảng cộng dồn và mảng hiệu
+  title_en: Prefix sums & difference arrays
+  stars: 1
+  hours: 5
+  prereq: [sorting]
+  goals:
+    - 'Trả lời truy vấn tổng đoạn 1D và 2D trong O(1) sau tiền xử lý O(n).'
+    - 'Dùng mảng hiệu để cộng một giá trị lên cả đoạn trong O(1).'
+    - 'Kết hợp prefix sum với bảng băm để đếm đoạn con có tổng cho trước.'
+  knowledge: |
+    **Định nghĩa.** Với mảng $a_1..a_n$, đặt $P_0 = 0$ và $P_i = P_{i-1} + a_i$. Khi đó
+    $$\sum_{k=l}^{r} a_k = P_r - P_{l-1}.$$
+
+    **2D.** $S_{i,j} = a_{i,j} + S_{i-1,j} + S_{i,j-1} - S_{i-1,j-1}$, và tổng hình chữ nhật $[x_1..x_2]\times[y_1..y_2]$ là
+    $S_{x_2,y_2} - S_{x_1-1,y_2} - S_{x_2,y_1-1} + S_{x_1-1,y_1-1}$ (bao hàm – loại trừ).
+
+    **Mảng hiệu.** $D_i = a_i - a_{i-1}$. Cộng $v$ lên đoạn $[l, r]$: $D_l \mathrel{+}= v$, $D_{r+1} \mathrel{-}= v$; cộng dồn $D$ để lấy lại $a$.
+
+    **Đếm đoạn có tổng bằng x.** Đoạn $(l, r]$ có tổng $x$ khi $P_r - P_l = x$. Duyệt $r$, đếm số $l < r$ có $P_l = P_r - x$ bằng bảng băm.
+    Tổng chia hết cho $n$ thì đếm theo $P \bmod n$.
+  patterns:
+    - id: P1
+      name: Truy vấn tổng đoạn tĩnh
+      signs: 'Mảng không đổi, nhiều truy vấn tổng.'
+      approach: 'Prefix sum 1D hoặc 2D.'
+    - id: P2
+      name: Cập nhật đoạn offline
+      signs: 'Nhiều thao tác cộng đoạn, chỉ hỏi kết quả cuối.'
+      approach: 'Mảng hiệu.'
+    - id: P3
+      name: Đếm đoạn theo prefix
+      signs: '"số đoạn con có tổng bằng x / chia hết cho k", có số âm.'
+      approach: 'Prefix sum + bảng băm đếm tần suất.'
+    - id: P4
+      name: Đoạn con tổng lớn nhất
+      signs: 'Max subarray sum.'
+      approach: 'Kadane: $\max_r (P_r - \min_{l<r} P_l)$.'
+  problems:
+    - {name: 'Static Range Sum Queries', src: CSES, url: 'https://cses.fi/problemset/task/1646', stars: 1, pattern: P1, core: true}
+    - {name: 'Forest Queries', src: CSES, url: 'https://cses.fi/problemset/task/1652', stars: 1, pattern: P1, core: true}
+    - {name: 'Maximum Subarray Sum', src: CSES, url: 'https://cses.fi/problemset/task/1643', stars: 1, pattern: P4, core: true}
+    - {name: 'Subarray Sums II', src: CSES, url: 'https://cses.fi/problemset/task/1661', stars: 2, pattern: P3, core: true}
+    - {name: 'Subarray Divisibility', src: CSES, url: 'https://cses.fi/problemset/task/1662', stars: 2, pattern: P3, core: false}
+    - {name: 'Corporate Flight Bookings', src: LeetCode, url: 'https://leetcode.com/problems/corporate-flight-bookings/', stars: 1, pattern: P2, core: true}
+  implement:
+    - 'Cài prefix sum 2D với chỉ số bắt đầu từ 1 để tránh xử lý biên, cả hai ngôn ngữ.'
+  lang:
+    cpp: |
+      - Tổng của 2e5 số đến 1e9 cần `long long`.
+      - `(P % n + n) % n` để lấy số dư không âm khi P âm.
+    py: |
+      - `itertools.accumulate(a, initial=0)` tạo mảng P nhanh.
+      - `%` trong Python luôn trả số dư không âm khi số chia dương.
+  checkpoints:
+    - {id: CP1, text: 'Chứng minh công thức tổng hình chữ nhật 2D bằng bao hàm – loại trừ.', evidence: 'Ghi chú'}
+    - {id: CP2, text: 'AC 4 bài cốt lõi, ít nhất 2 bài bằng cả hai ngôn ngữ.', evidence: 'Link submission'}
+    - {id: CP3, text: 'Giải thích vì sao Kadane đúng bằng công thức prefix.', evidence: 'Ghi chú'}
+  tips:
+    - 'Luôn dùng chỉ số 1-based cho prefix sum; $P_0 = 0$ loại bỏ toàn bộ trường hợp biên.'
+  insights:
+    - 'Prefix sum là "tích phân rời rạc", mảng hiệu là "đạo hàm rời rạc": cộng dồn mảng hiệu cho lại mảng gốc.'
+    - 'Mẫu "prefix + bảng băm" xuất hiện lại trong bài đếm xâu con có số chữ cân bằng, XOR đoạn bằng 0…'
+  refs:
+    - {title: 'USACO Guide — Silver', url: 'https://usaco.guide/silver'}
+    - {title: 'CPH — chương 9: Range queries', url: 'https://cses.fi/book/book.pdf'}
+
+- id: two-pointers
+  title: Hai con trỏ và cửa sổ trượt
+  title_en: Two pointers & sliding window
+  stars: 1
+  hours: 6
+  prereq: [sorting, prefix-sum]
+  goals:
+    - 'Nhận ra khi nào hai con trỏ áp dụng được: tính đơn điệu khi mở rộng hoặc thu hẹp đoạn.'
+    - 'Chứng minh độ phức tạp O(n) bằng lập luận mỗi con trỏ chỉ đi một chiều.'
+    - 'Cài cửa sổ trượt với bảng đếm cho bài "đoạn dài nhất / ngắn nhất thỏa điều kiện".'
+  knowledge: |
+    **Điều kiện áp dụng.** Gọi $f(l, r)$ là "đoạn $[l, r]$ hợp lệ". Nếu $[l, r]$ hợp lệ kéo theo mọi đoạn con $[l', r'] \subseteq [l, r]$ hợp lệ
+    (tính đóng với đoạn con), thì khi $r$ tăng, $l$ tốt nhất không bao giờ giảm. Đó là lý do hai con trỏ chạy trong $O(n)$:
+    tổng số bước của $l$ và $r$ không quá $2n$.
+
+    **Hai biến thể.**
+    - Hai con trỏ cùng chiều (cửa sổ trượt): đoạn dài nhất/ngắn nhất, đếm đoạn.
+    - Hai con trỏ ngược chiều trên mảng đã sắp: tìm cặp tổng bằng $x$.
+
+    **Đếm số đoạn hợp lệ:** với mỗi $r$, nếu $l$ là đầu trái nhỏ nhất còn hợp lệ thì có $r - l + 1$ đoạn kết thúc tại $r$.
+  patterns:
+    - id: P1
+      name: Cặp tổng trên mảng đã sắp
+      signs: 'Tìm hai/ba phần tử có tổng x.'
+      approach: 'Sắp xếp, đặt con trỏ hai đầu, dịch theo so sánh tổng với x. Ba phần tử: cố định một, chạy hai con trỏ cho phần còn lại.'
+    - id: P2
+      name: Cửa sổ dài nhất thỏa điều kiện
+      signs: '"đoạn con dài nhất không có phần tử trùng / có tổng ≤ x".'
+      approach: 'Tăng r, khi vi phạm thì tăng l đến khi hợp lệ lại.'
+    - id: P3
+      name: Đếm số đoạn
+      signs: '"có bao nhiêu đoạn con thỏa…".'
+      approach: 'Cộng r − l + 1 cho mỗi r.'
+  problems:
+    - {name: 'Sum of Two Values', src: CSES, url: 'https://cses.fi/problemset/task/1640', stars: 1, pattern: P1, core: true}
+    - {name: 'Sum of Three Values', src: CSES, url: 'https://cses.fi/problemset/task/1641', stars: 2, pattern: P1, core: false}
+    - {name: 'Subarray Sums I', src: CSES, url: 'https://cses.fi/problemset/task/1660', stars: 1, pattern: P3, core: true}
+    - {name: 'Playlist', src: CSES, url: 'https://cses.fi/problemset/task/1141', stars: 2, pattern: P2, core: true}
+    - {name: 'Subarray Distinct Values', src: CSES, url: 'https://cses.fi/problemset/task/2428', stars: 2, pattern: P3, core: true}
+    - {name: 'Longest Substring Without Repeating Characters', src: LeetCode, url: 'https://leetcode.com/problems/longest-substring-without-repeating-characters/', stars: 1, pattern: P2, core: false}
+    - {name: 'Minimum Window Substring', src: LeetCode, url: 'https://leetcode.com/problems/minimum-window-substring/', stars: 2, pattern: P2, core: false}
+    - {name: 'Codeforces EDU — Two Pointers Method (luyện tập)', src: Codeforces, url: 'https://codeforces.com/edu/course/2/lesson/9/1/practice', stars: 2, pattern: P2, core: false}
+  implement:
+    - 'Viết khuôn cửa sổ trượt tổng quát (hàm add, remove, good) bằng cả hai ngôn ngữ.'
+  lang:
+    cpp: |
+      - Khi dùng `map` làm bảng đếm, nhớ xoá khoá khi đếm về 0 nếu cần biết số khoá phân biệt.
+    py: |
+      - `collections.defaultdict(int)` cho bảng đếm; `len(d)` sai nếu không xoá khoá đếm 0.
+  checkpoints:
+    - {id: CP1, text: 'Chứng minh độ phức tạp O(n) và điều kiện đơn điệu cho bài Playlist.', evidence: 'Ghi chú'}
+    - {id: CP2, text: 'AC 4 bài cốt lõi bằng cả hai ngôn ngữ.', evidence: 'Link submission'}
+    - {id: CP3, text: 'Làm 5 bài trong Codeforces EDU Two Pointers.', evidence: 'Link'}
+  tips:
+    - 'Trước khi code, trả lời: nếu đoạn [l, r] hợp lệ thì [l+1, r] có hợp lệ không? Nếu không, hai con trỏ không áp dụng được.'
+  insights:
+    - 'Hai con trỏ là phiên bản "không cần log" của tìm kiếm nhị phân trên đầu trái: tận dụng việc đáp án dịch chuyển đơn điệu.'
+    - 'Khi có số âm, tổng đoạn mất tính đơn điệu; quay về prefix sum + bảng băm.'
+  refs:
+    - {title: 'VNOI Wiki — Hai con trỏ', url: 'https://wiki.vnoi.info/algo/basic/two-pointers'}
+    - {title: 'USACO Guide — Two Pointers', url: 'https://usaco.guide/silver/two-pointers?lang=cpp'}
+
+- id: binary-search
+  title: Tìm kiếm nhị phân và tìm kiếm trên đáp án
+  title_en: Binary search & binary search on the answer
+  stars: 2
+  hours: 8
+  prereq: [sorting]
+  goals:
+    - 'Viết tìm kiếm nhị phân không bị lặp vô hạn hay lệch 1, dựa trên bất biến rõ ràng.'
+    - 'Biến bài tối ưu "nhỏ nhất/lớn nhất sao cho…" thành bài kiểm tra một predicate đơn điệu.'
+    - 'Chứng minh tính đơn điệu của predicate trước khi tìm kiếm nhị phân.'
+  knowledge: |
+    **Bất biến.** Giả sử predicate $p: \{lo, \dots, hi\} \to \{0,1\}$ đơn điệu: $p(x) = 1 \Rightarrow p(x+1) = 1$.
+    Ta tìm $x^* = \min\{x : p(x) = 1\}$ với bất biến $p(lo) = 0$, $p(hi) = 1$:
+
+    ```text
+    while hi - lo > 1:
+        mid = (lo + hi) // 2
+        if p(mid): hi = mid
+        else:      lo = mid
+    return hi
+    ```
+
+    Mỗi bước giảm $hi - lo$ một nửa, nên số bước là $\lceil \log_2(hi - lo) \rceil$.
+
+    **Tìm kiếm trên đáp án.** Bài "chia mảng thành k đoạn sao cho tổng lớn nhất nhỏ nhất":
+    $p(S)$ = "chia được thành ≤ k đoạn mỗi đoạn tổng ≤ S" đơn điệu theo $S$, kiểm tra tham lam trong $O(n)$.
+    Tổng cộng $O(n \log \sum a)$.
+
+    **Số thực.** Lặp cố định 60–100 lần thay vì so sánh sai số.
+  patterns:
+    - id: P1
+      name: Tìm trong mảng đã sắp
+      signs: 'Tìm vị trí đầu tiên ≥ x.'
+      approach: '`lower_bound` / `bisect_left`.'
+    - id: P2
+      name: Min-max / max-min
+      signs: '"tối thiểu hoá giá trị lớn nhất", "tối đa hoá giá trị nhỏ nhất".'
+      approach: 'Tìm nhị phân trên đáp án + kiểm tra tham lam.'
+    - id: P3
+      name: Thời gian tối thiểu
+      signs: '"cần ít nhất bao nhiêu thời gian để sản xuất t sản phẩm".'
+      approach: 'Tìm nhị phân thời gian T; đếm sản phẩm làm được trong T.'
+  problems:
+    - {name: 'Binary Search', src: LeetCode, url: 'https://leetcode.com/problems/binary-search/', stars: 1, pattern: P1, core: true}
+    - {name: 'Factory Machines', src: CSES, url: 'https://cses.fi/problemset/task/1620', stars: 2, pattern: P3, core: true}
+    - {name: 'Array Division', src: CSES, url: 'https://cses.fi/problemset/task/1085', stars: 2, pattern: P2, core: true}
+    - {name: 'Koko Eating Bananas', src: LeetCode, url: 'https://leetcode.com/problems/koko-eating-bananas/', stars: 1, pattern: P3, core: false}
+    - {name: 'Find Minimum in Rotated Sorted Array', src: LeetCode, url: 'https://leetcode.com/problems/find-minimum-in-rotated-sorted-array/', stars: 2, pattern: P1, core: true}
+  implement:
+    - 'Cài lower_bound và upper_bound từ đầu theo khuôn bất biến, test với 10^4 mảng ngẫu nhiên so với thư viện.'
+  lang:
+    cpp: |
+      - `lo + (hi - lo) / 2` tránh tràn khi lo, hi gần 2^31; với `long long` cận 1e18, tổng hai cận có thể tràn.
+    py: |
+      - `bisect.bisect_left(a, x, key=...)` có tham số key từ Python 3.10.
+  checkpoints:
+    - {id: CP1, text: 'Viết khuôn tìm kiếm nhị phân theo bất biến từ trí nhớ và giải thích vì sao vòng lặp dừng.', evidence: 'Ghi chú'}
+    - {id: CP2, text: 'Chứng minh predicate của Array Division đơn điệu.', evidence: 'Ghi chú'}
+    - {id: CP3, text: 'AC 4 bài cốt lõi bằng cả hai ngôn ngữ.', evidence: 'Link submission'}
+  tips:
+    - 'Viết hàm `check(x)` riêng và test nó trước; 90% lỗi nằm ở check, không ở vòng tìm kiếm.'
+  insights:
+    - 'Tìm kiếm trên đáp án biến bài tối ưu thành bài quyết định (decision problem) — cùng ý tưởng với quy dẫn trong lý thuyết độ phức tạp.'
+  refs:
+    - {title: 'cp-algorithms — Binary search', url: 'https://cp-algorithms.com/num_methods/binary_search.html'}
+    - {title: 'Codeforces EDU — ITMO pilot course', url: 'https://codeforces.com/edu/course/2'}
+
+- id: stack-queue
+  title: Stack, queue, deque và cấu trúc đơn điệu
+  title_en: Stack, queue, deque & monotonic structures
+  stars: 2
+  hours: 6
+  prereq: [stl]
+  goals:
+    - 'Dùng stack đơn điệu tìm phần tử nhỏ hơn gần nhất bên trái/phải trong O(n).'
+    - 'Dùng deque đơn điệu lấy min/max cửa sổ trượt trong O(n).'
+    - 'Chứng minh độ phức tạp O(n) bằng phân tích khấu hao.'
+  knowledge: |
+    **Stack đơn điệu.** Duyệt từ trái, giữ stack các chỉ số có giá trị tăng dần. Khi gặp $a_i$, pop mọi phần tử $\ge a_i$;
+    đỉnh còn lại là phần tử nhỏ hơn gần nhất bên trái của $i$.
+
+    **Khấu hao.** Mỗi chỉ số được push đúng một lần và pop nhiều nhất một lần, nên tổng số thao tác $\le 2n$
+    dù một bước có thể pop nhiều phần tử.
+
+    **Deque đơn điệu** cho min cửa sổ độ dài $k$: pop đuôi khi giá trị $\ge a_i$, pop đầu khi chỉ số ra khỏi cửa sổ; đầu deque là min.
+
+    **Hình chữ nhật lớn nhất trong histogram:** với mỗi cột $i$, chiều rộng tối đa là $R_i - L_i - 1$ với $L_i, R_i$ là cột thấp hơn gần nhất hai bên.
+  patterns:
+    - id: P1
+      name: Phần tử nhỏ/lớn hơn gần nhất
+      signs: '"nearest smaller", "ngày tiếp theo nóng hơn".'
+      approach: 'Stack đơn điệu.'
+    - id: P2
+      name: Min/max cửa sổ trượt
+      signs: 'Cửa sổ độ dài k, hỏi min/max từng cửa sổ.'
+      approach: 'Deque đơn điệu.'
+    - id: P3
+      name: Ngoặc và biểu thức
+      signs: 'Kiểm tra ngoặc hợp lệ, tính biểu thức.'
+      approach: 'Stack.'
+  problems:
+    - {name: 'Valid Parentheses', src: LeetCode, url: 'https://leetcode.com/problems/valid-parentheses/', stars: 1, pattern: P3, core: true}
+    - {name: 'Nearest Smaller Values', src: CSES, url: 'https://cses.fi/problemset/task/1645', stars: 2, pattern: P1, core: true}
+    - {name: 'Daily Temperatures', src: LeetCode, url: 'https://leetcode.com/problems/daily-temperatures/', stars: 1, pattern: P1, core: false}
+    - {name: 'Sliding Window Maximum', src: LeetCode, url: 'https://leetcode.com/problems/sliding-window-maximum/', stars: 2, pattern: P2, core: true}
+    - {name: 'Largest Rectangle in Histogram', src: LeetCode, url: 'https://leetcode.com/problems/largest-rectangle-in-histogram/', stars: 3, pattern: P1, core: true}
+  implement:
+    - 'Cài stack đơn điệu và deque đơn điệu bằng cả hai ngôn ngữ, không dùng thư viện stack (dùng mảng + chỉ số đỉnh).'
+  lang:
+    cpp: |
+      - `stack<int>` không có duyệt; dùng `vector` làm stack để debug dễ hơn.
+    py: |
+      - list làm stack (`append`, `pop`) đã là O(1); deque dùng cho cửa sổ.
+  checkpoints:
+    - {id: CP1, text: 'Viết chứng minh khấu hao O(n) cho stack đơn điệu.', evidence: 'Ghi chú'}
+    - {id: CP2, text: 'AC 4 bài cốt lõi, Largest Rectangle bằng cả hai ngôn ngữ.', evidence: 'Link submission'}
+  tips:
+    - 'Lưu chỉ số trong stack, không lưu giá trị: từ chỉ số luôn lấy lại được giá trị và khoảng cách.'
+  insights:
+    - 'Phân tích khấu hao ở đây giống mảng động nhân đôi (A1): một bước đắt được "trả trước" bởi nhiều bước rẻ.'
+  refs:
+    - {title: 'cp-algorithms — Minimum stack / Minimum queue', url: 'https://cp-algorithms.com/data_structures/stack_queue_modification.html'}
+
+- id: heap
+  title: Hàng đợi ưu tiên (heap)
+  title_en: Priority queues
+  stars: 2
+  hours: 4
+  prereq: [stl]
+  goals:
+    - 'Dùng heap cho bài "lấy phần tử nhỏ nhất/lớn nhất liên tục".'
+    - 'Giữ k phần tử lớn nhất, trung vị luồng dữ liệu bằng hai heap.'
+    - 'Hiểu cấu trúc heap nhị phân và chứng minh thao tác O(log n).'
+  knowledge: |
+    **Heap nhị phân** là cây nhị phân gần đầy lưu trong mảng, nút $i$ có con $2i$ và $2i+1$ (1-based), giá trị cha ≤ con (min-heap).
+    Chiều cao $\lfloor \log_2 n \rfloor$, nên push/pop là $O(\log n)$. Xây heap từ mảng chỉ mất $O(n)$.
+
+    **Hai heap cho trung vị:** max-heap giữ nửa nhỏ, min-heap giữ nửa lớn, cân bằng kích thước chênh nhau ≤ 1.
+
+    **Xoá lười (lazy deletion):** khi cần xoá phần tử bất kỳ, đánh dấu "đã xoá" và bỏ qua khi nó lên đỉnh.
+  patterns:
+    - id: P1
+      name: Phân phòng / tài nguyên
+      signs: 'Khách đến và đi, cần ít phòng nhất.'
+      approach: 'Sắp theo giờ đến; min-heap giờ trả phòng.'
+    - id: P2
+      name: Top k
+      signs: 'k phần tử lớn nhất trong luồng.'
+      approach: 'Min-heap kích thước k.'
+    - id: P3
+      name: Trung vị động
+      signs: 'Trung vị sau mỗi lần thêm / trong cửa sổ.'
+      approach: 'Hai heap (+ xoá lười cho cửa sổ).'
+  problems:
+    - {name: 'Kth Largest Element in an Array', src: LeetCode, url: 'https://leetcode.com/problems/kth-largest-element-in-an-array/', stars: 1, pattern: P2, core: true}
+    - {name: 'Room Allocation', src: CSES, url: 'https://cses.fi/problemset/task/1164', stars: 2, pattern: P1, core: true}
+    - {name: 'Find Median from Data Stream', src: LeetCode, url: 'https://leetcode.com/problems/find-median-from-data-stream/', stars: 2, pattern: P3, core: true}
+    - {name: 'Merge k Sorted Lists', src: LeetCode, url: 'https://leetcode.com/problems/merge-k-sorted-lists/', stars: 2, pattern: P2, core: false}
+    - {name: 'Sliding Window Median', src: CSES, url: 'https://cses.fi/problemset/task/1076', stars: 3, pattern: P3, core: false}
+  implement:
+    - 'Tự cài min-heap (push, pop, sift-up, sift-down) bằng cả hai ngôn ngữ.'
+  lang:
+    cpp: |
+      - `priority_queue` mặc định là **max-heap**; min-heap: `priority_queue<int, vector<int>, greater<int>>`.
+    py: |
+      - `heapq` là **min-heap**; max-heap bằng cách lưu `-x`.
+      - Tuple trong heap so sánh theo phần tử thứ hai khi phần tử đầu bằng nhau — có thể lỗi nếu phần tử thứ hai không so sánh được.
+  checkpoints:
+    - {id: CP1, text: 'Chứng minh xây heap từ mảng là O(n).', evidence: 'Ghi chú'}
+    - {id: CP2, text: 'AC 3 bài cốt lõi bằng cả hai ngôn ngữ.', evidence: 'Link submission'}
+    - {id: CP3, text: 'Heap tự cài cho kết quả giống thư viện trên 10^4 thao tác ngẫu nhiên.', evidence: 'Link code'}
+  tips:
+    - 'Nhầm max-heap và min-heap giữa C++ và Python là lỗi phổ biến nhất khi viết song song hai ngôn ngữ.'
+  insights:
+    - 'Heap là xương sống của Dijkstra, Prim, tham lam có hối tiếc và mô phỏng sự kiện.'
+  refs:
+    - {title: 'USACO Guide — Priority Queues', url: 'https://usaco.guide/silver/priority-queues'}
+
+- id: greedy
+  title: Tham lam
+  title_en: Greedy
+  stars: 2
+  hours: 12
+  prereq: [sorting, heap]
+  goals:
+    - 'Chứng minh một thuật toán tham lam đúng bằng lập luận hoán đổi (exchange argument) hoặc "greedy stays ahead".'
+    - 'Nhận ra 5 dạng bài tham lam trong vòng 10 phút đọc đề.'
+    - 'Tìm phản ví dụ khi một chiến lược tham lam sai, và biết khi nào phải chuyển sang quy hoạch động.'
+    - 'AC ít nhất 10 bài, trong đó 3 bài từ ★★★ trở lên.'
+  knowledge: |
+    **Định nghĩa.** Thuật toán tham lam xây nghiệm từng bước; mỗi bước chọn phương án tốt nhất theo một tiêu chí cố định và không quay lại sửa.
+    Tham lam cho nghiệm tối ưu khi bài toán có đủ hai tính chất:
+
+    - **Greedy-choice property:** tồn tại một nghiệm tối ưu chứa lựa chọn tham lam đầu tiên.
+    - **Optimal substructure:** sau lựa chọn đó, phần còn lại là bài con cùng dạng.
+
+    **Lập luận hoán đổi.** Gọi $G$ là nghiệm tham lam, $O$ là một nghiệm tối ưu. Xét vị trí đầu tiên $O$ khác $G$, đổi phần tử của $O$
+    tại đó thành lựa chọn của $G$ để được $O'$. Nếu chứng minh được
+    $$\operatorname{cost}(O') \le \operatorname{cost}(O) \quad\text{và } O' \text{ hợp lệ}$$
+    thì lặp lại sẽ biến $O$ thành $G$ mà chi phí không tăng, nên $G$ tối ưu.
+
+    **Đổi chỗ hai phần tử kề nhau** dùng cho bài xếp thứ tự. Bài Tasks and Deadlines: điểm là $\sum (d_i - f_i)$ với $f_i$ là thời điểm xong.
+    Tổng $d_i$ cố định nên chỉ cần cực tiểu
+    $$\sum_{i=1}^{n} f_i = \sum_{k=1}^{n} (n-k+1)\, a_{\pi(k)}.$$
+    Hệ số giảm theo $k$, nên theo bất đẳng thức hoán vị, tổng nhỏ nhất khi $a$ sắp tăng dần (làm việc ngắn trước).
+
+    **Greedy stays ahead.** Chứng minh bằng quy nạp rằng sau mỗi bước $k$, nghiệm tham lam không tệ hơn bất kỳ nghiệm nào theo một đại lượng đo được.
+    Với bài chọn đoạn: $r(G_k) \le r(O_k)$ với mọi $k$.
+
+    **Tham lam có hối tiếc.** Cứ chọn trước nhưng giữ các lựa chọn trong priority queue; khi vi phạm ràng buộc, bỏ lựa chọn tệ nhất.
+  patterns:
+    - id: D1
+      name: Chọn đoạn không giao nhau
+      signs: 'Tập đoạn [l, r]; chọn nhiều nhất không giao, hoặc bỏ ít nhất.'
+      approach: 'Sắp theo r tăng, nhận đoạn nếu l ≥ r của đoạn vừa nhận. Có k phòng thì dùng multiset thời điểm rảnh.'
+    - id: D2
+      name: Xếp thứ tự bằng đổi chỗ kề nhau
+      signs: '"chọn thứ tự thực hiện", chi phí phụ thuộc vị trí.'
+      approach: 'So sánh chi phí khi i trước j với khi j trước i; bất đẳng thức thu được là comparator.'
+    - id: D3
+      name: Ghép cặp sau khi sắp xếp
+      signs: 'Ghép phần tử hai tập theo ràng buộc ≤, cần nhiều cặp nhất.'
+      approach: 'Sắp cả hai, hai con trỏ; phần tử nhỏ nhất ghép với ứng viên nhỏ nhất còn hợp lệ.'
+    - id: D4
+      name: Priority queue và hối tiếc
+      signs: 'Quyết định lần lượt theo thời gian, muốn "đổi ý" về lựa chọn trước.'
+      approach: 'Cứ nhận, lưu vào min-heap; khi vi phạm thì loại phần tử tệ nhất.'
+    - id: D5
+      name: Chọn từ trái sang phải và điểm tối ưu
+      signs: '"số nhỏ nhất có thể", "xâu nhỏ nhất theo thứ tự từ điển", "một điểm để tổng khoảng cách nhỏ nhất".'
+      approach: 'Quyết định chữ số trọng số cao trước (stack đơn điệu). Với tổng |x − aᵢ|, điểm tối ưu là trung vị.'
+    - id: D0
+      name: Khi tham lam sai
+      signs: 'Đổi tiền với hệ mệnh giá bất kỳ.'
+      approach: 'Mệnh giá {1, 3, 4}, đổi 6: tham lam 4+1+1 (3 đồng), tối ưu 3+3 (2 đồng). Cần quy hoạch động.'
+  problems:
+    - {name: 'Movie Festival', src: CSES, url: 'https://cses.fi/problemset/task/1629', stars: 2, pattern: D1, core: true}
+    - {name: 'Non-overlapping Intervals', src: LeetCode, url: 'https://leetcode.com/problems/non-overlapping-intervals/', stars: 2, pattern: D1, core: false}
+    - {name: 'Movie Festival II', src: CSES, url: 'https://cses.fi/problemset/task/1632', stars: 3, pattern: D1, core: true}
+    - {name: 'Tasks and Deadlines', src: CSES, url: 'https://cses.fi/problemset/task/1630', stars: 2, pattern: D2, core: true}
+    - {name: 'Apartments', src: CSES, url: 'https://cses.fi/problemset/task/1084', stars: 2, pattern: D3, core: true}
+    - {name: 'Ferris Wheel', src: CSES, url: 'https://cses.fi/problemset/task/1090', stars: 2, pattern: D3, core: false}
+    - {name: 'Towers', src: CSES, url: 'https://cses.fi/problemset/task/1073', stars: 2, pattern: D4, core: false}
+    - {name: 'Potions (Hard Version)', src: Codeforces, url: 'https://codeforces.com/problemset/problem/1526/C2', stars: 3, pattern: D4, core: true}
+    - {name: 'Buy Low Sell High', src: Codeforces, url: 'https://codeforces.com/problemset/problem/865/D', stars: 4, pattern: D4, core: false}
+    - {name: 'Stick Lengths', src: CSES, url: 'https://cses.fi/problemset/task/1074', stars: 2, pattern: D5, core: false}
+    - {name: 'Remove K Digits', src: LeetCode, url: 'https://leetcode.com/problems/remove-k-digits/', stars: 2, pattern: D5, core: true}
+    - {name: 'Minimizing Coins', src: CSES, url: 'https://cses.fi/problemset/task/1634', stars: 2, pattern: D0, core: false}
+  implement:
+    - 'Viết stress test: lời giải vét cạn cho n ≤ 8 + bộ sinh test ngẫu nhiên + so sánh với lời giải tham lam, bằng cả hai ngôn ngữ.'
+  lang:
+    cpp: |
+      - Comparator cho `std::sort` phải là thứ tự yếu chặt; `<=` thay `<` gây hành vi không xác định.
+      - Tổng thời gian và tổng điểm dễ tràn `int`.
+    py: |
+      - Multiset (Movie Festival II) không có sẵn; dùng sắp xếp + heap, hoặc cấu trúc offline.
+  checkpoints:
+    - {id: CP1, text: 'Viết lại chứng minh cho Movie Festival (greedy stays ahead) và Tasks and Deadlines (đổi chỗ kề).', evidence: 'Ảnh hoặc ghi chú chứng minh'}
+    - {id: CP2, text: 'AC các bài cốt lõi của D1–D3, mỗi bài nộp sai không quá 2 lần.', evidence: 'Link submission'}
+    - {id: CP3, text: 'Tìm phản ví dụ cho 3 chiến lược tham lam sai (chọn đoạn ngắn nhất, chọn đoạn bắt đầu sớm nhất, chọn đoạn giao ít nhất).', evidence: 'Ghi chú'}
+    - {id: CP4, text: 'AC một bài D4 từ ★★★ trở lên mà không đọc editorial.', evidence: 'Link submission'}
+    - {id: CP5, text: 'Kiểm tra: Claude ra 2 bài mới và 1 câu chứng minh, đạt từ L2.', evidence: 'Điểm trong tab Hỏi Claude'}
+  tips:
+    - 'Đọc VNOI Wiki để có cảm giác, rồi Kleinberg & Tardos chương 4 để học cách chứng minh.'
+    - 'Trước khi code, trả lời: tiêu chí sắp xếp là gì? Đổi chỗ hai phần tử kề nhau có làm kết quả tệ đi không?'
+    - 'Bí quá 40 phút: xin gợi ý cấp 1 (chỉ tiêu chí sắp xếp), chưa xem lời giải.'
+  insights:
+    - 'Phần lớn lời giải tham lam đúng đều có bước sắp xếp, nên độ phức tạp thường là O(n log n).'
+    - 'Không chứng minh được trong 2–3 câu thì nên nghi ngờ: có thể bài cần quy hoạch động.'
+    - 'Kruskal, Prim, Dijkstra và Huffman đều là tham lam, chứng minh bằng cut property hoặc lập luận hoán đổi. Matroid là khung tổng quát giải thích khi nào tham lam luôn đúng.'
+    - 'Greedy decoding trong LLM cũng là tham lam; beam search (A3) là cách nới lỏng nó.'
+  refs:
+    - {title: 'VNOI Wiki — Tham lam', url: 'https://wiki.vnoi.info/algo/greedy-new'}
+    - {title: 'USACO Guide — Greedy Algorithms with Sorting', url: 'https://usaco.guide/silver/greedy-sorting'}
+    - {title: 'Kleinberg & Tardos — chương 4: Greedy Algorithms', url: ''}
+    - {title: 'CPH — chương 6: Greedy algorithms', url: 'https://cses.fi/book/book.pdf'}
+
+- id: dp-intro
+  title: Quy hoạch động nhập môn
+  title_en: Dynamic programming basics
+  stars: 2
+  hours: 10
+  prereq: [recursion]
+  goals:
+    - 'Định nghĩa trạng thái, công thức chuyển, trường hợp cơ sở và thứ tự tính cho một bài DP.'
+    - 'Phân biệt DP đếm cách (tổ hợp vs chỉnh hợp) và DP tối ưu.'
+    - 'Viết được cả top-down (ghi nhớ) và bottom-up (lặp), và chuyển qua lại.'
+  knowledge: |
+    **Bốn thành phần** của một lời giải DP:
+    1. **Trạng thái** $dp[s]$: ý nghĩa chính xác bằng lời.
+    2. **Chuyển trạng thái**: $dp[s] = \bigoplus_{s' \to s} f(dp[s'])$.
+    3. **Cơ sở**: giá trị các trạng thái nhỏ nhất.
+    4. **Thứ tự tính**: mỗi trạng thái tính sau mọi trạng thái nó phụ thuộc (thứ tự topo trên DAG trạng thái).
+
+    **Ví dụ — đếm cách tung xúc xắc được tổng $n$:**
+    $$dp[0] = 1,\qquad dp[x] = \sum_{k=1}^{6} dp[x-k].$$
+
+    **Đếm có thứ tự vs không thứ tự.** Coin Combinations I (thứ tự quan trọng) lặp tổng ở ngoài, đồng xu ở trong;
+    Coin Combinations II (không quan trọng) lặp đồng xu ở ngoài, tổng ở trong. Đổi thứ tự vòng lặp là đổi ý nghĩa trạng thái.
+
+    **Độ phức tạp** = số trạng thái × chi phí mỗi chuyển.
+  patterns:
+    - id: P1
+      name: DP đếm cách 1 chiều
+      signs: '"có bao nhiêu cách", kết quả modulo 1e9+7.'
+      approach: 'dp[x] = tổng dp các trạng thái trước.'
+    - id: P2
+      name: DP tối ưu 1 chiều
+      signs: '"ít nhất/nhiều nhất bao nhiêu bước".'
+      approach: 'dp[x] = min/max qua các lựa chọn; khởi tạo vô cực.'
+    - id: P3
+      name: DP trên lưới
+      signs: 'Đi từ góc trên trái xuống dưới phải, có ô cấm.'
+      approach: 'dp[i][j] = dp[i−1][j] + dp[i][j−1].'
+  problems:
+    - {name: 'Dice Combinations', src: CSES, url: 'https://cses.fi/problemset/task/1633', stars: 1, pattern: P1, core: true}
+    - {name: 'Minimizing Coins', src: CSES, url: 'https://cses.fi/problemset/task/1634', stars: 2, pattern: P2, core: true}
+    - {name: 'Coin Combinations I', src: CSES, url: 'https://cses.fi/problemset/task/1635', stars: 2, pattern: P1, core: true}
+    - {name: 'Coin Combinations II', src: CSES, url: 'https://cses.fi/problemset/task/1636', stars: 2, pattern: P1, core: true}
+    - {name: 'Removing Digits', src: CSES, url: 'https://cses.fi/problemset/task/1637', stars: 2, pattern: P2, core: false}
+    - {name: 'Grid Paths', src: CSES, url: 'https://cses.fi/problemset/task/1638', stars: 1, pattern: P3, core: true}
+    - {name: 'Coin Change', src: LeetCode, url: 'https://leetcode.com/problems/coin-change/', stars: 1, pattern: P2, core: false}
+  implement:
+    - 'Viết Coin Combinations I và II bằng cả top-down và bottom-up, cả hai ngôn ngữ (8 phiên bản).'
+  lang:
+    cpp: |
+      - Khởi tạo vô cực bằng `1e9` cho int; tránh `INT_MAX` vì cộng thêm sẽ tràn.
+    py: |
+      - Top-down với `functools.lru_cache` dễ chạm giới hạn đệ quy; bài n = 1e6 phải viết bottom-up.
+      - CSES chấm Python khá chặt; 1e8 phép tính không chạy kịp, cần giảm hằng số hoặc dùng C++.
+  checkpoints:
+    - {id: CP1, text: 'Với mỗi bài cốt lõi, viết 4 thành phần (trạng thái, chuyển, cơ sở, thứ tự) trước khi code.', evidence: 'Ghi chú'}
+    - {id: CP2, text: 'Giải thích bằng lời vì sao đổi thứ tự hai vòng lặp làm Coin Combinations I thành II.', evidence: 'Ghi chú'}
+    - {id: CP3, text: 'AC 5 bài cốt lõi bằng C++, ít nhất 3 bằng Python.', evidence: 'Link submission'}
+  tips:
+    - 'Nếu không viết được câu "dp[x] là …" bằng lời một cách chính xác, đừng bắt đầu code.'
+  insights:
+    - 'DP là tìm đường trên DAG các trạng thái: đếm cách = đếm đường, tối ưu = đường ngắn nhất/dài nhất.'
+    - 'Phương trình Bellman trong học tăng cường (RL) cũng là DP trên trạng thái.'
+  refs:
+    - {title: 'cp-algorithms — Introduction to DP', url: 'https://cp-algorithms.com/dynamic_programming/intro-to-dp.html'}
+    - {title: 'CPH — chương 7: Dynamic programming', url: 'https://cses.fi/book/book.pdf'}
+    - {title: 'Kleinberg & Tardos — chương 6', url: ''}

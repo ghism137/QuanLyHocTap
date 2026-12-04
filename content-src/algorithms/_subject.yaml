@@ -1,0 +1,74 @@
+# Metadata cho môn Thuật toán (gộp A1 lý thuyết + A2 luyện bài)
+id: algo
+code: A
+title: Thuật toán & Competitive Programming
+title_en: Algorithms & Competitive Programming
+summary: |
+  Lộ trình làm lại từ đầu sau hơn 1 năm không code tay. Mỗi bậc tương ứng một hạng Codeforces.
+  Nội dung đầy đủ từ **Newbie** đến **Expert** (mục tiêu performance 1900); các bậc cao hơn mới liệt kê chủ đề.
+  Mọi bài cài đặt tay làm bằng **cả C++ và Python**: hai ngôn ngữ buộc tư duy khác nhau về kiểu dữ liệu, bộ nhớ và hiệu năng.
+languages: [cpp, py]
+tiers:
+  - key: t0
+    name: Khởi động lại
+    rank: Newbie
+    rating: '< 1200'
+    color: gray
+    file: tier0.yaml
+  - key: t1
+    name: Nền tảng kỹ thuật
+    rank: Pupil
+    rating: '1200 – 1399'
+    color: green
+    file: tier1.yaml
+  - key: t2
+    name: Đồ thị & quy hoạch động cổ điển
+    rank: Specialist
+    rating: '1400 – 1599'
+    color: cyan
+    file: tier2.yaml
+  - key: t3
+    name: Cấu trúc dữ liệu & kỹ thuật nâng cao
+    rank: Expert
+    rating: '1600 – 1899'
+    color: blue
+    file: tier3.yaml
+  - key: t4
+    name: Candidate Master
+    rank: Candidate Master
+    rating: '1900 – 2099'
+    color: violet
+    locked: true
+    topics:
+      - 'Luồng cực đại và cặp ghép hai phía (Dinic, Hopcroft–Karp)'
+      - 'Chia căn (sqrt decomposition) và thuật toán Mo'
+      - 'Convex Hull Trick và Li Chao tree'
+      - 'Small-to-large / DSU on tree'
+      - 'Tối ưu DP chia để trị (divide & conquer optimization)'
+      - 'Suffix array + LCP'
+      - 'Centroid decomposition'
+      - 'Xác suất và kỳ vọng trong bài đếm'
+  - key: t5
+    name: Master
+    rank: Master / International Master
+    rating: '2100 – 2399'
+    color: orange
+    locked: true
+    topics:
+      - 'Heavy-light decomposition'
+      - 'Persistent segment tree'
+      - 'FFT / NTT và nhân đa thức'
+      - 'Suffix automaton, Aho–Corasick'
+      - 'Min-cost max-flow'
+      - 'Knuth optimization, slope trick'
+  - key: t6
+    name: Grandmaster
+    rank: Grandmaster+
+    rating: '≥ 2400'
+    color: red
+    locked: true
+    topics:
+      - 'Chuỗi lũy thừa hình thức (formal power series)'
+      - 'Matroid intersection'
+      - 'Link-cut tree'
+      - 'Hình học tính toán nâng cao'

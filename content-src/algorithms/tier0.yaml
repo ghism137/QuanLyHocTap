@@ -1,0 +1,524 @@
+# Bậc 0 — Khởi động lại (Newbie, < 1200)
+# Mục đích: lấy lại phản xạ gõ code tay bằng C++ và Python, không IDE autocomplete, không AI.
+
+- id: env
+  title: Môi trường, I/O và khuôn code
+  title_en: Setup, fast I/O & templates
+  stars: 1
+  hours: 4
+  prereq: []
+  goals:
+    - 'Gõ lại khuôn code C++ và Python từ trí nhớ trong dưới 3 phút, không cần tra.'
+    - 'Đọc input nhiều test, đọc đến hết file, in nhiều dòng mà không bị TLE vì I/O.'
+    - 'Biết giới hạn của int, long long trong C++ và chi phí của số nguyên lớn trong Python.'
+  knowledge: |
+    **Vì sao bắt đầu từ đây.** Sau thời gian dài không code tay, lỗi đầu tiên thường không nằm ở thuật toán
+    mà ở cú pháp, I/O và tràn số. Chủ đề này dựng lại "phản xạ cơ bắp" trước khi học kỹ thuật.
+
+    **Giới hạn kiểu số trong C++.** `int` 32 bit chứa được đến $2^{31}-1 \approx 2.1\times 10^9$;
+    `long long` chứa được đến $2^{63}-1 \approx 9.2\times 10^{18}$. Quy tắc thực hành: tích hai số cỡ $10^9$
+    luôn cần `long long`, và phép nhân trong modulo $10^9+7$ phải ép kiểu trước khi nhân.
+
+    **Python.** Số nguyên không bao giờ tràn, nhưng mỗi phép toán chậm hơn C++ khoảng 10–50 lần.
+    Đọc input bằng `sys.stdin.buffer` nhanh hơn `input()` nhiều lần khi có $10^5$ dòng trở lên.
+
+    **Khuôn C++**
+    ```cpp
+    #include <bits/stdc++.h>
+    using namespace std;
+    using ll = long long;
+    int main() {
+        ios::sync_with_stdio(false);
+        cin.tie(nullptr);
+        int t; cin >> t;
+        while (t--) { /* giải từng test */ }
+    }
+    ```
+
+    **Khuôn Python**
+    ```python
+    import sys
+    input = sys.stdin.buffer.readline
+    def main():
+        t = int(input())
+        out = []
+        for _ in range(t):
+            n = int(input())
+            a = list(map(int, input().split()))
+            out.append(str(sum(a)))
+        sys.stdout.write("\n".join(out) + "\n")
+    main()
+    ```
+  patterns:
+    - id: P1
+      name: Nhiều test case trong một input
+      signs: 'Dòng đầu là t, sau đó t bộ dữ liệu.'
+      approach: 'Reset mọi biến toàn cục giữa các test; gom output vào một buffer rồi in một lần.'
+    - id: P2
+      name: Đọc đến hết file
+      signs: 'Đề không cho số dòng.'
+      approach: 'C++: `while (cin >> x)`. Python: `data = sys.stdin.buffer.read().split()` rồi duyệt bằng chỉ số.'
+    - id: P3
+      name: Bẫy tràn số
+      signs: 'Giá trị đến 1e9, có phép nhân hoặc tổng của 1e5 phần tử.'
+      approach: 'Dùng long long cho tổng và tích; in kết quả modulo sau mỗi phép nhân.'
+  problems:
+    - {name: 'Weird Algorithm', src: CSES, url: 'https://cses.fi/problemset/task/1068', stars: 1, pattern: P3, core: true}
+    - {name: 'Missing Number', src: CSES, url: 'https://cses.fi/problemset/task/1083', stars: 1, pattern: P3, core: true}
+    - {name: 'Repetitions', src: CSES, url: 'https://cses.fi/problemset/task/1069', stars: 1, pattern: P2, core: false}
+    - {name: 'Increasing Array', src: CSES, url: 'https://cses.fi/problemset/task/1094', stars: 1, pattern: P3, core: true}
+  implement:
+    - 'Viết khuôn C++ và Python ra giấy trước, rồi mới gõ vào máy.'
+    - 'Viết hàm đọc nhanh tự làm cho Python: đọc toàn bộ input một lần, trả về iterator các số.'
+  lang:
+    cpp: |
+      - `endl` flush bộ đệm mỗi lần in, rất chậm khi in $10^5$ dòng; dùng `'\n'`.
+      - `int x = 1e9; x * x` tràn **trước** khi gán vào `long long`. Viết `1LL * x * x`.
+    py: |
+      - `print` trong vòng lặp $10^5$ lần chậm; gom vào list rồi `"\n".join`.
+      - Codeforces có PyPy: nhanh hơn CPython nhiều với vòng lặp, nhưng đệ quy sâu lại chậm.
+  checkpoints:
+    - {id: CP1, text: 'Gõ khuôn C++ và Python từ trí nhớ, mỗi khuôn dưới 3 phút.', evidence: 'Ghi thời gian vào ghi chú'}
+    - {id: CP2, text: 'AC cả 4 bài bằng C++ và bằng Python (8 submission).', evidence: 'Link submission'}
+    - {id: CP3, text: 'Tắt Copilot/autocomplete trong editor dùng để luyện và giữ tắt suốt lộ trình.', evidence: 'Ghi lại editor đang dùng'}
+  tips:
+    - 'Dùng một editor đơn giản (Vim, Sublime hoặc VS Code đã tắt gợi ý AI) để luyện; mục tiêu là tay nhớ cú pháp.'
+    - 'Mỗi bài AC xong, xoá code và gõ lại từ đầu một lần nữa trong ngày hôm sau.'
+  insights:
+    - 'Phần lớn WA của người mới quay lại đến từ tràn số và quên reset dữ liệu giữa các test, không phải từ thuật toán.'
+    - 'Viết cùng một bài bằng hai ngôn ngữ giúp tách "ý tưởng" khỏi "cú pháp": nếu chỉ viết được bằng một ngôn ngữ, bạn đang nhớ code chứ chưa nhớ ý tưởng.'
+  refs:
+    - {title: 'CSES Problem Set', url: 'https://cses.fi/problemset/'}
+    - {title: 'Competitive Programmer''s Handbook (Laaksonen) — chương 1', url: 'https://cses.fi/book/book.pdf'}
+
+- id: complexity
+  title: Độ phức tạp và ước lượng thời gian
+  title_en: Complexity & time estimation
+  stars: 1
+  hours: 3
+  prereq: [env]
+  goals:
+    - 'Đọc ràng buộc n và đoán ngay độ phức tạp cần đạt.'
+    - 'Phát biểu và dùng đúng định nghĩa hình thức của O, Ω, Θ.'
+    - 'Thay vòng lặp bằng công thức đóng khi có thể.'
+  knowledge: |
+    **Định nghĩa.** Với $f, g: \mathbb{N} \to \mathbb{R}_{\ge 0}$,
+    $$f(n) = O(g(n)) \iff \exists\, c > 0,\ n_0 : \forall n \ge n_0,\ f(n) \le c \cdot g(n).$$
+    $f = \Omega(g)$ là chiều ngược lại, và $f = \Theta(g)$ khi có cả hai.
+
+    **Quy tắc ước lượng.** C++ làm được khoảng $10^8$ phép toán đơn giản mỗi giây, Python (CPython) khoảng $10^7$.
+    Từ giới hạn thời gian 1 giây, suy ra:
+
+    | n tối đa | Độ phức tạp chấp nhận | Kỹ thuật thường gặp |
+    |---|---|---|
+    | 10 | $O(n!)$ | duyệt hoán vị |
+    | 20 | $O(2^n \cdot n)$ | duyệt tập con, bitmask DP |
+    | 500 | $O(n^3)$ | Floyd, DP 3 chiều |
+    | 5 000 | $O(n^2)$ | DP 2 chiều |
+    | $10^6$ | $O(n \log n)$ | sắp xếp, cây phân đoạn |
+    | $10^8$ | $O(n)$ hoặc $O(\log n)$ | công thức, hai con trỏ |
+
+    **Độ phức tạp trung bình và khấu hao** sẽ gặp lại ở phần cấu trúc dữ liệu; ở đây chỉ cần phân biệt được trường hợp xấu nhất.
+  patterns:
+    - id: P1
+      name: Suy độ phức tạp từ ràng buộc
+      signs: 'Mọi đề bài.'
+      approach: 'Đọc n, giới hạn thời gian; tra bảng; loại các hướng quá chậm trước khi nghĩ chi tiết.'
+    - id: P2
+      name: Công thức đóng thay vòng lặp
+      signs: 'Đếm cấu hình trên lưới, n đến 1e9 hoặc 1e18.'
+      approach: 'Đếm theo hàng, theo cặp, rồi rút gọn thành biểu thức của n.'
+    - id: P3
+      name: Đếm bằng phần bù
+      signs: 'Đếm cặp "không tấn công nhau", "không trùng".'
+      approach: 'Tổng số cách trừ số cách xấu: $\binom{n^2}{2} - \text{xấu}$.'
+  problems:
+    - {name: 'Number Spiral', src: CSES, url: 'https://cses.fi/problemset/task/1071', stars: 1, pattern: P2, core: true}
+    - {name: 'Two Knights', src: CSES, url: 'https://cses.fi/problemset/task/1072', stars: 2, pattern: P3, core: true}
+    - {name: 'Trailing Zeros', src: CSES, url: 'https://cses.fi/problemset/task/1618', stars: 1, pattern: P2, core: true}
+    - {name: 'Coin Piles', src: CSES, url: 'https://cses.fi/problemset/task/1754', stars: 1, pattern: P2, core: false}
+  implement:
+    - 'Viết chương trình đo thời gian một vòng lặp 1e8 phép cộng bằng C++ và 1e7 bằng Python trên máy của bạn; ghi lại con số thật.'
+  lang:
+    cpp: |
+      - `-O2` thay đổi thời gian chạy rất nhiều; online judge luôn bật nó.
+    py: |
+      - Vòng lặp Python thuần là nút cổ chai; `sum`, `sorted`, list comprehension chạy bằng C bên dưới nên nhanh hơn nhiều.
+  checkpoints:
+    - {id: CP1, text: 'Viết lại bảng ràng buộc–độ phức tạp từ trí nhớ.', evidence: 'Ảnh hoặc ghi chú'}
+    - {id: CP2, text: 'Chứng minh Two Knights bằng công thức và AC bằng cả hai ngôn ngữ.', evidence: 'Link submission + công thức trong ghi chú'}
+    - {id: CP3, text: 'Ghi số phép toán/giây đo được trên máy bạn cho C++ và Python.', evidence: 'Ghi chú'}
+  tips:
+    - 'Trước khi code, viết độ phức tạp dự kiến lên dòng đầu file dưới dạng comment.'
+  insights:
+    - 'Số trailing zeros của n! bằng $\sum_{k\ge1} \lfloor n/5^k \rfloor$ — một ví dụ điển hình của việc đếm theo đóng góp của từng thừa số.'
+    - 'Ước lượng sai một bậc (1e7 thay vì 1e8) với Python là lý do phổ biến nhất khiến lời giải đúng vẫn TLE.'
+  refs:
+    - {title: 'CPH — chương 2: Time complexity', url: 'https://cses.fi/book/book.pdf'}
+    - {title: 'Kleinberg & Tardos — chương 2: Basics of Algorithm Analysis', url: ''}
+
+- id: implementation
+  title: Mô phỏng và cài đặt
+  title_en: Implementation & ad-hoc
+  stars: 1
+  hours: 6
+  prereq: [complexity]
+  goals:
+    - 'Chuyển mô tả bằng lời thành code đúng ngay lần nộp đầu với bài ★.'
+    - 'Tự viết test biên (n = 1, giá trị bằng nhau, giá trị lớn nhất) trước khi nộp.'
+    - 'Nhận ra khi nào bài "mô phỏng" thật ra cần một quan sát toán học.'
+  knowledge: |
+    **Mô phỏng** là làm đúng những gì đề mô tả. Độ khó nằm ở việc không sót trường hợp, không nằm ở ý tưởng.
+
+    **Quy trình 4 bước** cho bài cài đặt:
+    1. Viết lại đề bằng 2–3 câu của mình.
+    2. Liệt kê trường hợp biên: $n=1$, mọi phần tử bằng nhau, giá trị cực đại, chuỗi rỗng.
+    3. Chọn cấu trúc dữ liệu đơn giản nhất đủ dùng.
+    4. Chạy tay ví dụ của đề trên code, từng dòng.
+
+    **Bài xây dựng (constructive)** yêu cầu in ra một cấu hình thỏa điều kiện. Cách tiếp cận: thử với n nhỏ bằng tay,
+    tìm quy luật, rồi chứng minh quy luật đúng cho mọi n hoặc chỉ ra n nào vô nghiệm.
+  patterns:
+    - id: P1
+      name: Mô phỏng trực tiếp
+      signs: 'Đề mô tả từng bước, n nhỏ.'
+      approach: 'Cài đúng mô tả; kiểm tra biên.'
+    - id: P2
+      name: Xây dựng theo quy luật
+      signs: '"In ra một hoán vị/xâu thỏa…", "nếu không tồn tại in NO SOLUTION".'
+      approach: 'Thử n = 1..6 bằng tay, tìm quy luật, chứng minh, rồi mới code.'
+    - id: P3
+      name: Đếm theo tần suất
+      signs: 'Hỏi có sắp lại được thành palindrome, chia đều thành hai nhóm…'
+      approach: 'Đếm số lần xuất hiện; điều kiện thường là "số ký tự lẻ ≤ 1" hoặc "tổng chia hết".'
+  problems:
+    - {name: 'Permutations', src: CSES, url: 'https://cses.fi/problemset/task/1070', stars: 1, pattern: P2, core: true}
+    - {name: 'Palindrome Reorder', src: CSES, url: 'https://cses.fi/problemset/task/1755', stars: 1, pattern: P3, core: true}
+    - {name: 'Two Sets', src: CSES, url: 'https://cses.fi/problemset/task/1092', stars: 2, pattern: P2, core: true}
+    - {name: 'Gray Code', src: CSES, url: 'https://cses.fi/problemset/task/2205', stars: 2, pattern: P2, core: false}
+    - {name: 'Spiral Matrix', src: LeetCode, url: 'https://leetcode.com/problems/spiral-matrix/', stars: 1, pattern: P1, core: false}
+  implement:
+    - 'Two Sets: chứng minh điều kiện tồn tại $n(n+1)/2$ chẵn trước khi code, rồi code bằng cả hai ngôn ngữ.'
+  lang:
+    cpp: |
+      - Dùng `string` và `vector` thay mảng C để tránh tràn chỉ số.
+    py: |
+      - Xâu Python bất biến: nối xâu trong vòng lặp là $O(n^2)$; dùng list ký tự rồi `"".join`.
+  checkpoints:
+    - {id: CP1, text: 'AC 3 bài cốt lõi, mỗi bài nộp sai không quá 1 lần.', evidence: 'Link submission'}
+    - {id: CP2, text: 'Viết chứng minh điều kiện tồn tại cho Two Sets.', evidence: 'Ghi chú'}
+    - {id: CP3, text: 'Với mỗi bài, liệt kê ít nhất 3 test biên trước khi nộp.', evidence: 'Ghi chú'}
+  tips:
+    - 'Nếu nộp sai, đừng sửa ngay: viết ra test nào có thể làm sai trước.'
+  insights:
+    - 'Bài "xây dựng" là cầu nối sang tư duy chứng minh (T0): bạn phải chứng minh cấu hình mình in ra luôn hợp lệ.'
+  refs:
+    - {title: 'CSES Problem Set — Introductory Problems', url: 'https://cses.fi/problemset/'}
+
+- id: recursion
+  title: Đệ quy và quay lui
+  title_en: Recursion & backtracking
+  stars: 1
+  hours: 8
+  prereq: [implementation]
+  goals:
+    - 'Viết đệ quy liệt kê tập con, hoán vị, cấu hình N-queens bằng cả C++ và Python.'
+    - 'Lập hệ thức truy hồi cho thời gian chạy và giải được các dạng cơ bản.'
+    - 'Cắt nhánh (pruning) để bài $O(2^n)$ chạy kịp với n ≈ 20.'
+  knowledge: |
+    **Đệ quy** gồm trường hợp cơ sở và bước đệ quy thu nhỏ bài toán. Tính đúng chứng minh bằng quy nạp theo kích thước đầu vào (liên hệ T0.7).
+
+    **Thời gian chạy** mô tả bằng hệ thức truy hồi. Ví dụ tháp Hà Nội:
+    $$T(n) = 2T(n-1) + 1,\ T(1) = 1 \ \Rightarrow\ T(n) = 2^n - 1.$$
+
+    **Khuôn quay lui**
+    ```text
+    solve(state):
+        if state hoàn chỉnh: ghi nhận; return
+        for lựa chọn c hợp lệ:
+            áp dụng c
+            solve(state mới)
+            hoàn tác c
+    ```
+
+    **Cắt nhánh**: bỏ nhánh không thể cho kết quả tốt hơn hiện tại (branch & bound), hoặc vi phạm ràng buộc sớm.
+  patterns:
+    - id: P1
+      name: Liệt kê tập con
+      signs: 'n ≤ 20, chia hai nhóm, chọn hay không chọn.'
+      approach: 'Đệ quy chọn/không chọn từng phần tử, hoặc duyệt mask từ 0 đến $2^n - 1$.'
+    - id: P2
+      name: Liệt kê hoán vị
+      signs: 'n ≤ 8–10, mọi thứ tự.'
+      approach: 'Đánh dấu đã dùng, hoặc `next_permutation` / `itertools.permutations`.'
+    - id: P3
+      name: Quay lui có ràng buộc
+      signs: 'Đặt quân hậu, điền ô, tìm đường trên lưới nhỏ.'
+      approach: 'Kiểm tra ràng buộc ngay khi đặt; dùng mảng đánh dấu cột và đường chéo.'
+  problems:
+    - {name: 'Tower of Hanoi', src: CSES, url: 'https://cses.fi/problemset/task/2165', stars: 1, pattern: P3, core: true}
+    - {name: 'Creating Strings', src: CSES, url: 'https://cses.fi/problemset/task/1622', stars: 1, pattern: P2, core: true}
+    - {name: 'Apple Division', src: CSES, url: 'https://cses.fi/problemset/task/1623', stars: 1, pattern: P1, core: true}
+    - {name: 'Chessboard and Queens', src: CSES, url: 'https://cses.fi/problemset/task/1624', stars: 2, pattern: P3, core: true}
+    - {name: 'Subsets', src: LeetCode, url: 'https://leetcode.com/problems/subsets/', stars: 1, pattern: P1, core: false}
+    - {name: 'Permutations', src: LeetCode, url: 'https://leetcode.com/problems/permutations/', stars: 1, pattern: P2, core: false}
+    - {name: 'N-Queens', src: LeetCode, url: 'https://leetcode.com/problems/n-queens/', stars: 2, pattern: P3, core: false}
+  implement:
+    - 'Cài sinh mọi hoán vị bằng đệ quy (không dùng thư viện) bằng cả hai ngôn ngữ.'
+    - 'Cài N-queens đếm nghiệm với n = 8 và so với đáp án 92.'
+  lang:
+    cpp: |
+      - Truyền `vector` theo tham chiếu (`vector<int>& a`) để tránh copy mỗi lần gọi.
+    py: |
+      - Giới hạn đệ quy mặc định là 1000; `sys.setrecursionlimit` không tăng stack C, đệ quy sâu có thể crash. Với độ sâu > 10^4 hãy khử đệ quy.
+      - Đệ quy trong Python chậm; với n ≈ 20 dùng duyệt mask thường nhanh hơn.
+  checkpoints:
+    - {id: CP1, text: 'Giải hệ thức T(n) = 2T(n−1) + 1 bằng quy nạp và viết trong ghi chú.', evidence: 'Ghi chú'}
+    - {id: CP2, text: 'AC 4 bài cốt lõi bằng C++, ít nhất 2 bài bằng Python.', evidence: 'Link submission'}
+    - {id: CP3, text: 'Viết khuôn quay lui tổng quát từ trí nhớ.', evidence: 'Ghi chú'}
+  tips:
+    - 'Vẽ cây đệ quy cho n = 3 trên giấy trước khi code bất kỳ bài quay lui nào.'
+  insights:
+    - 'Quay lui có ghi nhớ (memoization) chính là quy hoạch động top-down; bạn sẽ gặp lại ở chủ đề DP.'
+  refs:
+    - {title: 'CPH — chương 5: Complete search', url: 'https://cses.fi/book/book.pdf'}
+
+- id: sorting
+  title: Sắp xếp và comparator
+  title_en: Sorting & custom comparators
+  stars: 1
+  hours: 4
+  prereq: [complexity]
+  goals:
+    - 'Viết comparator đúng trong C++ và key đúng trong Python cho sắp xếp nhiều tiêu chí.'
+    - 'Dùng sắp xếp + quét (sweep) để giải bài sự kiện theo thời gian.'
+    - 'Nén toạ độ (coordinate compression) khi giá trị lớn nhưng số lượng nhỏ.'
+  knowledge: |
+    **Cận dưới.** Mọi thuật toán sắp xếp chỉ dùng phép so sánh cần $\Omega(n \log n)$ phép so sánh, vì cây quyết định
+    phải có ít nhất $n!$ lá và $\log_2(n!) = \Theta(n \log n)$ (chứng minh ở A1).
+
+    **Comparator C++** phải là thứ tự yếu chặt (strict weak ordering): không phản xạ (`cmp(a,a)` là false), bắc cầu.
+    Dùng `<=` thay `<` vi phạm điều này và gây hành vi không xác định.
+
+    **Python** sắp xếp ổn định (Timsort). Sắp nhiều tiêu chí bằng tuple: `key=lambda x: (x.a, -x.b)`.
+
+    **Quét sự kiện.** Biến mỗi khoảng $[l, r]$ thành hai sự kiện $(l, +1)$ và $(r, -1)$, sắp theo thời gian rồi cộng dồn.
+  patterns:
+    - id: P1
+      name: Sắp xếp nhiều tiêu chí
+      signs: '"theo thứ tự tăng dần của…, nếu bằng nhau thì…".'
+      approach: 'C++: comparator hoặc so sánh `tuple`. Python: key là tuple.'
+    - id: P2
+      name: Quét sự kiện
+      signs: 'Nhiều khoảng thời gian, hỏi số lượng chồng lấn lớn nhất.'
+      approach: 'Tách thành sự kiện vào/ra, sắp xếp, cộng dồn.'
+    - id: P3
+      name: Đếm giá trị phân biệt
+      signs: 'Hỏi có bao nhiêu giá trị khác nhau.'
+      approach: 'Sắp xếp rồi đếm chỗ thay đổi, hoặc dùng set.'
+  problems:
+    - {name: 'Distinct Numbers', src: CSES, url: 'https://cses.fi/problemset/task/1621', stars: 1, pattern: P3, core: true}
+    - {name: 'Restaurant Customers', src: CSES, url: 'https://cses.fi/problemset/task/1619', stars: 1, pattern: P2, core: true}
+    - {name: 'Collecting Numbers', src: CSES, url: 'https://cses.fi/problemset/task/2216', stars: 2, pattern: P1, core: false}
+    - {name: 'Merge Intervals', src: LeetCode, url: 'https://leetcode.com/problems/merge-intervals/', stars: 1, pattern: P2, core: true}
+  implement:
+    - 'Tự cài merge sort và đếm số nghịch thế (inversions) bằng cả hai ngôn ngữ.'
+  lang:
+    cpp: |
+      - `sort(a.begin(), a.end(), greater<>())` để sắp giảm dần.
+      - `pair` và `tuple` đã có sẵn so sánh từ điển.
+    py: |
+      - `functools.cmp_to_key` chỉ dùng khi tiêu chí không biểu diễn được bằng key; nó chậm hơn key.
+  checkpoints:
+    - {id: CP1, text: 'Viết lại chứng minh cận dưới Ω(n log n) bằng cây quyết định.', evidence: 'Ghi chú'}
+    - {id: CP2, text: 'AC 3 bài cốt lõi bằng cả hai ngôn ngữ.', evidence: 'Link submission'}
+    - {id: CP3, text: 'Merge sort tự cài cho kết quả đúng trên 1000 mảng ngẫu nhiên so với hàm sort thư viện.', evidence: 'Link code'}
+  tips:
+    - 'Khi có hai sự kiện cùng thời điểm, quyết định rõ sự kiện ra hay vào xử lý trước; đây là nguồn WA phổ biến.'
+  insights:
+    - 'Sắp xếp là bước tiền xử lý của rất nhiều kỹ thuật sau: tham lam, hai con trỏ, tìm kiếm nhị phân, sweep line.'
+  refs:
+    - {title: 'USACO Guide — Custom Comparators and Coordinate Compression', url: 'https://usaco.guide/silver/sorting-custom'}
+    - {title: 'CPH — chương 3: Sorting', url: 'https://cses.fi/book/book.pdf'}
+
+- id: stl
+  title: Thư viện chuẩn C++ và Python
+  title_en: STL & Python collections
+  stars: 2
+  hours: 6
+  prereq: [sorting]
+  goals:
+    - 'Chọn đúng cấu trúc (vector, set, multiset, map, unordered_map / list, set, dict, Counter, deque) theo thao tác cần.'
+    - 'Nêu được độ phức tạp của từng thao tác chính.'
+    - 'Biết thay thế ordered set khi viết bằng Python.'
+  knowledge: |
+    | Nhu cầu | C++ | Python | Độ phức tạp |
+    |---|---|---|---|
+    | Mảng động | `vector` | `list` | thêm cuối $O(1)$ khấu hao |
+    | Tập có thứ tự, tìm cận | `set`, `multiset` + `lower_bound` | không có sẵn; dùng `bisect` trên list đã sắp | C++ $O(\log n)$; Python chèn $O(n)$ |
+    | Bảng băm | `unordered_map` | `dict` | trung bình $O(1)$ |
+    | Đếm tần suất | `map<int,int>` | `collections.Counter` | — |
+    | Hàng đợi hai đầu | `deque` | `collections.deque` | $O(1)$ hai đầu |
+
+    **Ordered set trong Python.** Thư viện `sortedcontainers` không có trên Codeforces. Cách thay: Fenwick tree trên giá trị đã nén
+    (học ở bậc Expert), hoặc xử lý offline sau khi sắp xếp.
+
+    **Bảng băm bị tấn công.** Test anti-hash trên Codeforces có thể làm `unordered_map` chạy $O(n)$ mỗi thao tác.
+    Dùng hàm băm ngẫu nhiên (splitmix64) hoặc dùng `map`.
+  patterns:
+    - id: P1
+      name: Tìm phần tử gần nhất ≤ x
+      signs: '"vé có giá lớn nhất không vượt quá…".'
+      approach: 'C++: `multiset` + `upper_bound` rồi lùi một bước; xoá phần tử đã dùng.'
+    - id: P2
+      name: Đếm và tra nhanh
+      signs: 'Hỏi có tồn tại / bao nhiêu lần xuất hiện.'
+      approach: 'Bảng băm; chú ý anti-hash.'
+    - id: P3
+      name: Duy trì tập các đoạn
+      signs: 'Thêm điểm cắt, hỏi đoạn dài nhất.'
+      approach: 'set các điểm cắt + multiset độ dài đoạn.'
+  problems:
+    - {name: 'Concert Tickets', src: CSES, url: 'https://cses.fi/problemset/task/1091', stars: 2, pattern: P1, core: true}
+    - {name: 'Traffic Lights', src: CSES, url: 'https://cses.fi/problemset/task/1163', stars: 2, pattern: P3, core: true}
+    - {name: 'Two Sum', src: LeetCode, url: 'https://leetcode.com/problems/two-sum/', stars: 1, pattern: P2, core: true}
+    - {name: 'Top K Frequent Elements', src: LeetCode, url: 'https://leetcode.com/problems/top-k-frequent-elements/', stars: 1, pattern: P2, core: false}
+  implement:
+    - 'Concert Tickets bằng Python không có multiset: tìm một cách khác (gợi ý: DSU "nhảy sang trái" trên mảng đã sắp, sẽ học kỹ ở DSU).'
+  lang:
+    cpp: |
+      - `lower_bound(s.begin(), s.end(), x)` trên `set` là $O(n)$; phải dùng `s.lower_bound(x)`.
+      - Xoá một phần tử của `multiset` bằng iterator `s.erase(s.find(x))`, không phải `s.erase(x)` (xoá hết bản sao).
+    py: |
+      - `list.pop(0)` là $O(n)$; dùng `deque.popleft()`.
+      - `x in list` là $O(n)$, `x in set` là $O(1)$ trung bình.
+  checkpoints:
+    - {id: CP1, text: 'Viết bảng độ phức tạp các thao tác từ trí nhớ.', evidence: 'Ghi chú'}
+    - {id: CP2, text: 'AC Concert Tickets và Traffic Lights bằng C++.', evidence: 'Link submission'}
+    - {id: CP3, text: 'AC Concert Tickets bằng Python với cách không dùng multiset.', evidence: 'Link submission'}
+  tips:
+    - 'Khi viết Python, luôn tự hỏi: thao tác này là $O(1)$ hay $O(n)$ trên list?'
+  insights:
+    - 'Thiếu ordered set là khác biệt thực tế lớn nhất giữa C++ và Python trong CP; nó buộc bạn học các kỹ thuật offline sớm hơn.'
+  refs:
+    - {title: 'CPH — chương 4: Data structures', url: 'https://cses.fi/book/book.pdf'}
+    - {title: 'Codeforces blog — Blowing up unordered_map (neal)', url: 'https://codeforces.com/blog/entry/62393'}
+
+- id: bits
+  title: Thao tác bit
+  title_en: Bit manipulation
+  stars: 1
+  hours: 4
+  prereq: [env]
+  goals:
+    - 'Dùng thành thạo AND, OR, XOR, dịch bit, `x & -x`, popcount.'
+    - 'Duyệt mọi tập con và mọi tập con của một mask.'
+    - 'Nhận ra tính chất XOR trong bài tìm phần tử lẻ, cặp có tổng XOR.'
+  knowledge: |
+    **Tính chất XOR:** $a \oplus a = 0$, $a \oplus 0 = a$, giao hoán và kết hợp. Vì vậy XOR của mọi phần tử loại bỏ các cặp trùng.
+
+    **Bit thấp nhất:** `x & -x` cho bit 1 thấp nhất, vì trong bù hai $-x = \lnot x + 1$.
+
+    **Duyệt tập con của mask $m$:** `for (s = m; s > 0; s = (s - 1) & m)`. Tổng số cặp (mask, submask) trên $n$ bit là $3^n$,
+    vì mỗi bit có 3 trạng thái: không thuộc $m$, thuộc $m$ nhưng không thuộc $s$, thuộc cả hai.
+
+    **Gray code:** $g(i) = i \oplus (i \gg 1)$; hai mã liên tiếp khác nhau đúng một bit.
+  patterns:
+    - id: P1
+      name: Duyệt mask
+      signs: 'n ≤ 20, chọn tập con.'
+      approach: 'Vòng lặp mask từ 0 đến $2^n - 1$, kiểm tra bit i bằng `(mask >> i) & 1`.'
+    - id: P2
+      name: Mẹo XOR
+      signs: 'Mọi phần tử xuất hiện chẵn lần trừ một.'
+      approach: 'XOR toàn bộ.'
+    - id: P3
+      name: Xét từng bit độc lập
+      signs: 'Tổng AND/OR/XOR của mọi cặp.'
+      approach: 'Tính đóng góp của từng bit riêng rồi nhân với $2^b$.'
+  problems:
+    - {name: 'Single Number', src: LeetCode, url: 'https://leetcode.com/problems/single-number/', stars: 1, pattern: P2, core: true}
+    - {name: 'Counting Bits', src: LeetCode, url: 'https://leetcode.com/problems/counting-bits/', stars: 1, pattern: P3, core: true}
+    - {name: 'Apple Division (bằng mask)', src: CSES, url: 'https://cses.fi/problemset/task/1623', stars: 1, pattern: P1, core: true}
+    - {name: 'Gray Code', src: CSES, url: 'https://cses.fi/problemset/task/2205', stars: 2, pattern: P3, core: false}
+  implement:
+    - 'Viết hàm popcount không dùng thư viện bằng mẹo `x &= x - 1`, cả hai ngôn ngữ.'
+  lang:
+    cpp: |
+      - `1 << 40` tràn int; viết `1LL << 40`. `__builtin_popcountll` cho long long.
+    py: |
+      - Số âm trong Python có vô hạn bit 1 ở đầu; `-1 >> 1` vẫn là `-1`. `int.bit_count()` có từ Python 3.10.
+  checkpoints:
+    - {id: CP1, text: 'Chứng minh số cặp (mask, submask) bằng $3^n$.', evidence: 'Ghi chú'}
+    - {id: CP2, text: 'AC 3 bài cốt lõi bằng cả hai ngôn ngữ.', evidence: 'Link submission'}
+  tips:
+    - 'In mask ở dạng nhị phân khi debug: `bitset<8>(x)` hoặc `f"{x:08b}"`.'
+  insights:
+    - 'Bitmask là nền của DP trên tập con (bậc Expert) và của nhiều mẹo tối ưu hằng số.'
+  refs:
+    - {title: 'CPH — chương 10: Bit manipulation', url: 'https://cses.fi/book/book.pdf'}
+    - {title: 'cp-algorithms — Bit manipulation', url: 'https://cp-algorithms.com/algebra/bit-manipulation.html'}
+
+- id: number-theory-basic
+  title: Số học cơ bản
+  title_en: Basic number theory
+  stars: 2
+  hours: 6
+  prereq: [complexity]
+  goals:
+    - 'Chứng minh và cài thuật toán Euclid, lũy thừa nhanh, sàng Eratosthenes.'
+    - 'Làm phép toán modulo đúng, kể cả phép chia bằng nghịch đảo modulo.'
+    - 'Đếm ước và tổng ước bằng phân tích thừa số nguyên tố.'
+  knowledge: |
+    **Euclid.** $\gcd(a, b) = \gcd(b, a \bmod b)$ vì mọi ước chung của $a, b$ cũng là ước của $a - qb = a \bmod b$ và ngược lại.
+    Số bước là $O(\log \min(a,b))$.
+
+    **Lũy thừa nhanh.**
+    $$a^n = \begin{cases} 1 & n = 0 \\ (a^{n/2})^2 & n \text{ chẵn} \\ a \cdot a^{n-1} & n \text{ lẻ} \end{cases}$$
+    chạy trong $O(\log n)$ phép nhân.
+
+    **Nghịch đảo modulo nguyên tố.** Theo định lý Fermat nhỏ, với $p$ nguyên tố và $p \nmid a$: $a^{p-1} \equiv 1 \pmod p$,
+    nên $a^{-1} \equiv a^{p-2} \pmod p$.
+
+    **Sàng Eratosthenes** đánh dấu bội của từng số nguyên tố, chạy trong $O(n \log \log n)$.
+
+    **Số ước.** Nếu $n = \prod p_i^{e_i}$ thì số ước là $\prod (e_i + 1)$ và tổng ước là $\prod \frac{p_i^{e_i+1}-1}{p_i-1}$.
+  patterns:
+    - id: P1
+      name: Lũy thừa modulo
+      signs: 'Số mũ đến 1e9 hoặc 1e18.'
+      approach: 'Lũy thừa nhanh; số mũ lớn hơn nữa thì rút gọn theo Fermat: $a^{b^c} \equiv a^{b^c \bmod (p-1)}$.'
+    - id: P2
+      name: Sàng và đếm ước
+      signs: 'Nhiều truy vấn về ước của các số ≤ 1e6.'
+      approach: 'Sàng ước nguyên tố nhỏ nhất (spf), phân tích mỗi số trong $O(\log n)$.'
+    - id: P3
+      name: Ước chung lớn nhất trên mảng
+      signs: 'Hỏi gcd lớn nhất của một cặp.'
+      approach: 'Đếm số bội của từng d bằng cách duyệt bội, lấy d lớn nhất có ít nhất 2 bội.'
+  problems:
+    - {name: 'Exponentiation', src: CSES, url: 'https://cses.fi/problemset/task/1095', stars: 1, pattern: P1, core: true}
+    - {name: 'Exponentiation II', src: CSES, url: 'https://cses.fi/problemset/task/1712', stars: 2, pattern: P1, core: true}
+    - {name: 'Counting Divisors', src: CSES, url: 'https://cses.fi/problemset/task/1713', stars: 2, pattern: P2, core: true}
+    - {name: 'Common Divisors', src: CSES, url: 'https://cses.fi/problemset/task/1081', stars: 2, pattern: P3, core: false}
+  implement:
+    - 'Cài sàng spf và hàm phân tích thừa số bằng cả hai ngôn ngữ; kiểm tra với n ≤ 1e6.'
+    - 'Cài Euclid mở rộng trả về (g, x, y) với ax + by = g.'
+  lang:
+    cpp: |
+      - Nhân hai số < 1e9+7 rồi mới lấy modulo phải dùng `long long`.
+    py: |
+      - Dùng `pow(a, n, mod)` có sẵn; `pow(a, -1, mod)` cho nghịch đảo từ Python 3.8.
+      - Sàng đến 1e7 bằng Python thuần rất chậm; dùng `bytearray` và gán theo lát cắt `sieve[i*i::i] = ...`.
+  checkpoints:
+    - {id: CP1, text: 'Chứng minh tính đúng của Euclid và độ phức tạp O(log).', evidence: 'Ghi chú'}
+    - {id: CP2, text: 'AC 3 bài cốt lõi bằng cả hai ngôn ngữ.', evidence: 'Link submission'}
+    - {id: CP3, text: 'Suy ra công thức tổng ước từ phân tích thừa số.', evidence: 'Ghi chú'}
+  tips:
+    - 'Định nghĩa `const int MOD = 1e9 + 7` một lần và viết hàm `add`, `mul` để không quên lấy modulo.'
+  insights:
+    - 'Fermat nhỏ là trường hợp riêng của định lý Euler $a^{\varphi(n)} \equiv 1 \pmod n$, sẽ dùng ở bậc Expert.'
+  refs:
+    - {title: 'cp-algorithms — Binary Exponentiation', url: 'https://cp-algorithms.com/algebra/binary-exp.html'}
+    - {title: 'cp-algorithms — Sieve of Eratosthenes', url: 'https://cp-algorithms.com/algebra/sieve-of-eratosthenes.html'}
+    - {title: 'cp-algorithms — Euclidean algorithm', url: 'https://cp-algorithms.com/algebra/euclid-algorithm.html'}

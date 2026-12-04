@@ -1,0 +1,470 @@
+# Bậc 3 — Cấu trúc dữ liệu & kỹ thuật nâng cao (Expert, 1600 – 1899)
+
+- id: fenwick
+  title: Cây Fenwick (BIT)
+  title_en: Fenwick tree
+  stars: 3
+  hours: 5
+  prereq: [prefix-sum, bits]
+  goals:
+    - 'Cài Fenwick cho cập nhật điểm – truy vấn tổng tiền tố trong O(log n).'
+    - 'Biến đổi sang cập nhật đoạn – truy vấn điểm bằng mảng hiệu.'
+    - 'Dùng Fenwick trên giá trị đã nén làm ordered set (đặc biệt khi viết Python).'
+  knowledge: |
+    **Ý tưởng.** Nút $i$ lưu tổng đoạn $(i - \text{lowbit}(i),\ i]$ với $\text{lowbit}(i) = i \,\&\, (-i)$.
+    Tổng tiền tố $[1, i]$ đi lùi $i \leftarrow i - \text{lowbit}(i)$; cập nhật vị trí $i$ đi tiến $i \leftarrow i + \text{lowbit}(i)$.
+    Mỗi bước bỏ hoặc thêm một bit, nên $O(\log n)$.
+
+    **Cập nhật đoạn, truy vấn điểm:** Fenwick trên mảng hiệu.
+
+    **Đếm nghịch thế / thứ hạng:** duyệt mảng, với mỗi phần tử đếm số phần tử đã thấy lớn hơn nó bằng Fenwick trên giá trị nén.
+
+    **Tìm phần tử thứ k** (ordered set): đi xuống theo bit từ cao đến thấp trong $O(\log n)$.
+  patterns:
+    - id: P1
+      name: Tổng đoạn động
+      signs: 'Cập nhật điểm + truy vấn tổng đoạn.'
+      approach: 'Fenwick, tổng đoạn = prefix(r) − prefix(l−1).'
+    - id: P2
+      name: Cập nhật đoạn
+      signs: 'Cộng đoạn + hỏi giá trị một điểm.'
+      approach: 'Fenwick trên mảng hiệu.'
+    - id: P3
+      name: Đếm theo giá trị
+      signs: 'Số lương trong khoảng [a, b] với cập nhật; nghịch thế.'
+      approach: 'Nén toạ độ offline (gồm cả giá trị trong truy vấn) + Fenwick.'
+    - id: P4
+      name: Phần tử thứ k
+      signs: 'Xoá phần tử ở vị trí k của danh sách.'
+      approach: 'Fenwick đếm + đi xuống theo bit.'
+  problems:
+    - {name: 'Dynamic Range Sum Queries', src: CSES, url: 'https://cses.fi/problemset/task/1648', stars: 2, pattern: P1, core: true}
+    - {name: 'Range Update Queries', src: CSES, url: 'https://cses.fi/problemset/task/1651', stars: 2, pattern: P2, core: true}
+    - {name: 'Forest Queries II', src: CSES, url: 'https://cses.fi/problemset/task/1739', stars: 3, pattern: P1, core: false}
+    - {name: 'Salary Queries', src: CSES, url: 'https://cses.fi/problemset/task/1144', stars: 3, pattern: P3, core: true}
+    - {name: 'List Removals', src: CSES, url: 'https://cses.fi/problemset/task/1749', stars: 3, pattern: P4, core: true}
+  implement:
+    - 'Cài Fenwick với hàm kth bằng cả hai ngôn ngữ; dùng nó làm lại Concert Tickets bằng Python.'
+  lang:
+    cpp: |
+      - Fenwick dùng chỉ số 1-based; `i & -i` với `int`.
+    py: |
+      - Fenwick là cấu trúc "ordered set" thực tế nhất trong Python khi thi.
+  checkpoints:
+    - {id: CP1, text: 'Giải thích vì sao vòng lặp truy vấn và cập nhật đều O(log n).', evidence: 'Ghi chú'}
+    - {id: CP2, text: 'AC 4 bài cốt lõi bằng C++, ít nhất 2 bằng Python.', evidence: 'Link submission'}
+  tips:
+    - 'Khi bài cho giá trị đến 1e9 nhưng chỉ 2e5 giá trị khác nhau: nén toạ độ trước, Fenwick sau.'
+  insights:
+    - 'Fenwick chỉ làm được phép toán khả nghịch (tổng, XOR); min/max đoạn cần cây phân đoạn.'
+  refs:
+    - {title: 'cp-algorithms — Fenwick Tree', url: 'https://cp-algorithms.com/data_structures/fenwick.html'}
+
+- id: segment-tree
+  title: Cây phân đoạn và lazy propagation
+  title_en: Segment tree & lazy propagation
+  stars: 3
+  hours: 12
+  prereq: [fenwick, recursion]
+  goals:
+    - 'Cài cây phân đoạn cho mọi phép toán kết hợp (tổng, min, gcd, cấu trúc tự định nghĩa).'
+    - 'Cài lazy propagation cho cập nhật đoạn.'
+    - 'Đi xuống trên cây (segment tree walk) để tìm vị trí đầu tiên thỏa điều kiện.'
+  knowledge: |
+    **Điều kiện.** Cây phân đoạn hoạt động với mọi phép toán **kết hợp** $\oplus$ có phần tử đơn vị (một monoid):
+    nút lưu $\bigoplus$ của đoạn nó quản lý. Truy vấn đoạn chia thành $O(\log n)$ nút rời nhau.
+
+    **Nút tự định nghĩa.** Đoạn con tổng lớn nhất: mỗi nút lưu $(\text{sum}, \text{pref}, \text{suf}, \text{best})$ với
+    $$\text{best} = \max(\text{best}_L,\ \text{best}_R,\ \text{suf}_L + \text{pref}_R).$$
+
+    **Lazy propagation.** Nút giữ "phép cập nhật chưa đẩy xuống". Yêu cầu: phép cập nhật hợp thành được với nhau và áp được lên giá trị gộp.
+    Ví dụ "cộng $v$ lên đoạn" + "tổng": giá trị mới $= \text{sum} + v \cdot \text{len}$.
+
+    **Walk.** Tìm vị trí đầu tiên có giá trị $\ge x$: nếu max con trái $\ge x$ thì đi trái, không thì đi phải. $O(\log n)$.
+  patterns:
+    - id: P1
+      name: Min/max đoạn động
+      signs: 'Cập nhật điểm + min đoạn.'
+      approach: 'Cây phân đoạn cơ bản (bottom-up iterative cho nhanh).'
+    - id: P2
+      name: Nút gộp phức tạp
+      signs: 'Đoạn con tổng lớn nhất có cập nhật; tiền tố lớn nhất của đoạn.'
+      approach: 'Thiết kế struct nút và hàm merge.'
+    - id: P3
+      name: Cập nhật đoạn
+      signs: 'Cộng/gán đoạn + truy vấn tổng đoạn.'
+      approach: 'Lazy propagation.'
+    - id: P4
+      name: Tìm vị trí trên cây
+      signs: 'Khách sạn đầu tiên còn đủ phòng.'
+      approach: 'Segment tree walk.'
+  problems:
+    - {name: 'Dynamic Range Minimum Queries', src: CSES, url: 'https://cses.fi/problemset/task/1649', stars: 2, pattern: P1, core: true}
+    - {name: 'Hotel Queries', src: CSES, url: 'https://cses.fi/problemset/task/1143', stars: 3, pattern: P4, core: true}
+    - {name: 'Subarray Sum Queries', src: CSES, url: 'https://cses.fi/problemset/task/1190', stars: 3, pattern: P2, core: true}
+    - {name: 'Prefix Sum Queries', src: CSES, url: 'https://cses.fi/problemset/task/2166', stars: 3, pattern: P2, core: false}
+    - {name: 'Range Updates and Sums', src: CSES, url: 'https://cses.fi/problemset/task/1735', stars: 4, pattern: P3, core: true}
+    - {name: 'Codeforces EDU — Segment Tree (part 1 và 2)', src: Codeforces, url: 'https://codeforces.com/edu/course/2', stars: 3, pattern: P3, core: false}
+  implement:
+    - 'Cài cây phân đoạn tổng quát nhận hàm merge, cả hai ngôn ngữ.'
+    - 'Cài lazy cho "gán đoạn + cộng đoạn + tổng đoạn" và stress test với mảng thô.'
+  lang:
+    cpp: |
+      - Mảng kích thước 4n; hoặc bản lặp bottom-up kích thước 2n nhanh hơn khoảng 2 lần.
+    py: |
+      - Cây phân đoạn đệ quy bằng Python thường TLE với n = 2e5; dùng bản lặp bottom-up trên list.
+  checkpoints:
+    - {id: CP1, text: 'Chứng minh một truy vấn đoạn chạm O(log n) nút.', evidence: 'Ghi chú'}
+    - {id: CP2, text: 'Viết hàm merge cho Subarray Sum Queries và chứng minh đúng.', evidence: 'Ghi chú'}
+    - {id: CP3, text: 'AC 4 bài cốt lõi bằng C++, 2 bài bằng Python (bản lặp).', evidence: 'Link submission'}
+    - {id: CP4, text: 'Kiểm tra: Claude ra 1 bài lazy mới, đạt từ L2.', evidence: 'Điểm'}
+  tips:
+    - 'Làm loạt bài Codeforces EDU về segment tree theo thứ tự; đây là bộ bài tốt nhất cho chủ đề này.'
+  insights:
+    - 'Cây phân đoạn là "chia để trị có lưu kết quả": điều kiện duy nhất là phép gộp có tính kết hợp — khái niệm monoid trong đại số.'
+  refs:
+    - {title: 'cp-algorithms — Segment Tree', url: 'https://cp-algorithms.com/data_structures/segment_tree.html'}
+    - {title: 'Codeforces EDU — ITMO pilot course', url: 'https://codeforces.com/edu/course/2'}
+
+- id: tree-techniques
+  title: Kỹ thuật trên cây
+  title_en: Tree DP, Euler tour & LCA
+  stars: 3
+  hours: 12
+  prereq: [graph-basic, segment-tree]
+  goals:
+    - 'Làm DP trên cây và kỹ thuật đổi gốc (rerooting).'
+    - 'Tìm LCA bằng binary lifting và tính khoảng cách hai đỉnh.'
+    - 'Làm phẳng cây bằng Euler tour để truy vấn cây con bằng Fenwick / cây phân đoạn.'
+  knowledge: |
+    **DP trên cây.** Duyệt hậu thứ tự; $dp[v]$ gộp từ $dp$ các con. Ví dụ cặp ghép lớn nhất trên cây:
+    $dp[v][0]$ = $v$ chưa ghép, $dp[v][1]$ = $v$ đã ghép với một con.
+
+    **Đường kính.** BFS từ đỉnh bất kỳ tới đỉnh xa nhất $a$, BFS từ $a$ tới đỉnh xa nhất $b$; $d(a,b)$ là đường kính.
+
+    **Đổi gốc.** Tính đáp án khi gốc là 1, rồi chuyển gốc từ $u$ sang con $v$ trong $O(1)$. Ví dụ tổng khoảng cách:
+    $$\text{ans}(v) = \text{ans}(u) - \text{sz}(v) + (n - \text{sz}(v)).$$
+
+    **Binary lifting.** $up[k][v]$ = tổ tiên thứ $2^k$ của $v$; $up[k][v] = up[k-1][\,up[k-1][v]\,]$.
+    LCA: nâng đỉnh sâu hơn lên cùng độ sâu, rồi nâng cả hai từ bit cao xuống khi tổ tiên còn khác nhau. $O(\log n)$ mỗi truy vấn.
+    $\text{dist}(u,v) = \text{depth}(u) + \text{depth}(v) - 2\,\text{depth}(\text{lca}(u,v))$.
+
+    **Euler tour.** Gán $\text{tin}[v]$, $\text{tout}[v]$ khi DFS; cây con của $v$ là đoạn $[\text{tin}[v], \text{tout}[v]]$ trên mảng phẳng.
+  patterns:
+    - id: P1
+      name: DP trên cây
+      signs: 'Kích thước cây con, cặp ghép, tập độc lập trên cây.'
+      approach: 'DFS hậu thứ tự.'
+    - id: P2
+      name: Đổi gốc
+      signs: 'Hỏi đáp án cho mọi đỉnh làm gốc.'
+      approach: 'Hai lượt DFS: xuống rồi lên.'
+    - id: P3
+      name: LCA và khoảng cách
+      signs: 'Truy vấn tổ tiên, khoảng cách hai đỉnh.'
+      approach: 'Binary lifting.'
+    - id: P4
+      name: Truy vấn cây con / đường đi
+      signs: 'Đổi giá trị đỉnh, hỏi tổng cây con hoặc tổng đường từ gốc.'
+      approach: 'Euler tour + Fenwick/segment tree.'
+  problems:
+    - {name: 'Subordinates', src: CSES, url: 'https://cses.fi/problemset/task/1674', stars: 1, pattern: P1, core: true}
+    - {name: 'Tree Matching', src: CSES, url: 'https://cses.fi/problemset/task/1130', stars: 2, pattern: P1, core: true}
+    - {name: 'Tree Diameter', src: CSES, url: 'https://cses.fi/problemset/task/1131', stars: 2, pattern: P1, core: false}
+    - {name: 'Tree Distances II', src: CSES, url: 'https://cses.fi/problemset/task/1133', stars: 3, pattern: P2, core: true}
+    - {name: 'Company Queries I', src: CSES, url: 'https://cses.fi/problemset/task/1687', stars: 2, pattern: P3, core: false}
+    - {name: 'Distance Queries', src: CSES, url: 'https://cses.fi/problemset/task/1135', stars: 3, pattern: P3, core: true}
+    - {name: 'Subtree Queries', src: CSES, url: 'https://cses.fi/problemset/task/1137', stars: 3, pattern: P4, core: true}
+    - {name: 'Path Queries', src: CSES, url: 'https://cses.fi/problemset/task/1138', stars: 3, pattern: P4, core: false}
+  implement:
+    - 'Cài DFS lặp cho cây trả về thứ tự duyệt, cha, độ sâu, tin/tout — dùng chung cho mọi bài cây, cả hai ngôn ngữ.'
+  lang:
+    cpp: |
+      - Cây n = 2e5 dạng đường thẳng làm DFS đệ quy tràn stack trên một số judge.
+    py: |
+      - Bắt buộc DFS lặp; DP trên cây làm bằng cách duyệt thứ tự BFS ngược thay vì đệ quy.
+  checkpoints:
+    - {id: CP1, text: 'Chứng minh thuật toán đường kính bằng hai lần BFS.', evidence: 'Ghi chú'}
+    - {id: CP2, text: 'Suy ra công thức đổi gốc cho tổng khoảng cách.', evidence: 'Ghi chú'}
+    - {id: CP3, text: 'AC 5 bài cốt lõi bằng C++, 2 bằng Python.', evidence: 'Link submission'}
+  tips:
+    - 'Vẽ cây 7 đỉnh và tự tính bảng up[k][v] bằng tay một lần.'
+  insights:
+    - 'Binary lifting là "lũy thừa nhanh trên hàm cha"; cùng ý tưởng với nhân ma trận nhanh.'
+  refs:
+    - {title: 'cp-algorithms — LCA with binary lifting', url: 'https://cp-algorithms.com/graph/lca_binary_lifting.html'}
+    - {title: 'USACO Guide — Gold', url: 'https://usaco.guide/gold'}
+
+- id: dp-advanced
+  title: Quy hoạch động nâng cao — bitmask và chữ số
+  title_en: Bitmask DP & digit DP
+  stars: 3
+  hours: 12
+  prereq: [dp-classic, bits]
+  goals:
+    - 'Làm DP trên tập con với n ≤ 20 (TSP, chia nhóm).'
+    - 'Làm digit DP đếm số trong [a, b] thỏa điều kiện về chữ số.'
+    - 'Kết hợp DP với tìm kiếm nhị phân (lập lịch có trọng số).'
+  knowledge: |
+    **Bitmask DP.** Trạng thái chứa tập đã chọn $S \subseteq \{0..n-1\}$ dạng mask. Hamiltonian path:
+    $$dp[S][v] = \sum_{u \in S \setminus \{v\},\ (u,v)\in E} dp[S \setminus \{v\}][u],$$
+    $O(2^n n^2)$.
+
+    **Chia nhóm tối ưu (Elevator Rides).** $dp[S] = (\text{số chuyến}, \text{tải chuyến cuối})$ nhỏ nhất theo thứ tự từ điển. $O(2^n n)$.
+
+    **Digit DP.** Đếm $x \in [0, N]$ thỏa điều kiện: duyệt chữ số từ trái, trạng thái $(pos, tight, \text{thông tin cần nhớ})$
+    với `tight` = tiền tố đang bằng tiền tố của $N$. Đáp án đoạn $[a, b]$ = $f(b) - f(a-1)$.
+
+    **DP + nhị phân.** Lập lịch có trọng số: sắp theo thời điểm kết thúc, $dp[i] = \max(dp[i-1],\ w_i + dp[p(i)])$
+    với $p(i)$ là việc cuối cùng kết thúc trước khi việc $i$ bắt đầu, tìm bằng nhị phân.
+  patterns:
+    - id: P1
+      name: DP trên tập con
+      signs: 'n ≤ 20, thứ tự thăm, phân nhóm.'
+      approach: 'dp[mask] hoặc dp[mask][last].'
+    - id: P2
+      name: Digit DP
+      signs: 'Đếm số trong [a, b] với a, b đến 1e18 theo tính chất chữ số.'
+      approach: 'Trạng thái (pos, tight, last digit, started).'
+    - id: P3
+      name: DP + tìm kiếm nhị phân
+      signs: 'Chọn khoảng không giao có trọng số.'
+      approach: 'Sắp theo r, dp với p(i) tìm bằng lower_bound.'
+  problems:
+    - {name: 'Projects', src: CSES, url: 'https://cses.fi/problemset/task/1140', stars: 3, pattern: P3, core: true}
+    - {name: 'Elevator Rides', src: CSES, url: 'https://cses.fi/problemset/task/1653', stars: 3, pattern: P1, core: true}
+    - {name: 'Hamiltonian Flights', src: CSES, url: 'https://cses.fi/problemset/task/1690', stars: 3, pattern: P1, core: true}
+    - {name: 'Counting Numbers', src: CSES, url: 'https://cses.fi/problemset/task/2220', stars: 3, pattern: P2, core: true}
+    - {name: 'Counting Tilings', src: CSES, url: 'https://cses.fi/problemset/task/2181', stars: 4, pattern: P1, core: false}
+  implement:
+    - 'Viết khuôn digit DP tổng quát (memo theo pos, tight, state) bằng cả hai ngôn ngữ.'
+  lang:
+    cpp: |
+      - Bảng dp[1<<20][20] là 20 triệu phần tử; dùng `int` thay `long long` khi được, đặt toàn cục.
+    py: |
+      - 2^20 · 20 ≈ 2e7 phép tính trong Python là quá chậm; với bitmask DP lớn hãy dùng C++.
+  checkpoints:
+    - {id: CP1, text: 'Viết trạng thái và chuyển cho Elevator Rides, giải thích vì sao so sánh theo thứ tự từ điển đúng.', evidence: 'Ghi chú'}
+    - {id: CP2, text: 'AC 4 bài cốt lõi bằng C++; Counting Numbers bằng cả Python.', evidence: 'Link submission'}
+    - {id: CP3, text: 'Kiểm tra: Claude ra 1 bài digit DP mới, đạt từ L2.', evidence: 'Điểm'}
+  tips:
+    - 'Digit DP: test hàm f(N) với vét cạn cho N ≤ 10^4 trước khi chạy số lớn.'
+  insights:
+    - 'Bitmask DP biến bài NP-khó (TSP) từ O(n!) xuống O(2^n n^2): vẫn mũ, nhưng đủ cho n = 20.'
+  refs:
+    - {title: 'cp-algorithms — DP on broken profile', url: 'https://cp-algorithms.com/dynamic_programming/profile-dynamics.html'}
+    - {title: 'CPH — chương 10 (bit-parallel DP)', url: 'https://cses.fi/book/book.pdf'}
+
+- id: string-algorithms
+  title: KMP, prefix function và Z-function
+  title_en: KMP, prefix function & Z-function
+  stars: 3
+  hours: 6
+  prereq: [hashing]
+  goals:
+    - 'Cài prefix function và Z-function, chứng minh O(n).'
+    - 'Dùng chúng cho tìm mẫu, biên, chu kỳ của xâu.'
+  knowledge: |
+    **Prefix function.** $\pi[i]$ = độ dài tiền tố thực sự dài nhất của $s[0..i]$ đồng thời là hậu tố của nó.
+    Tính bằng nhảy lùi $j \leftarrow \pi[j-1]$ khi không khớp. Mỗi bước $j$ tăng tối đa 1 và mỗi lần nhảy làm $j$ giảm,
+    nên tổng số bước $O(n)$ (khấu hao).
+
+    **Tìm mẫu (KMP):** tính $\pi$ trên $p + \# + s$; vị trí có $\pi = |p|$ là nơi khớp.
+
+    **Chu kỳ.** Chu kỳ nhỏ nhất của $s$ là $n - \pi[n-1]$; mọi chu kỳ là $n - b$ với $b$ là các biên (theo chuỗi $\pi$).
+
+    **Z-function.** $z[i]$ = độ dài tiền tố chung dài nhất của $s$ và $s[i..]$; duy trì đoạn $[l, r)$ khớp xa nhất. $O(n)$.
+  patterns:
+    - id: P1
+      name: Tìm mẫu
+      signs: 'Đếm số lần p xuất hiện trong s.'
+      approach: 'KMP hoặc Z trên p + # + s.'
+    - id: P2
+      name: Biên và chu kỳ
+      signs: 'Liệt kê độ dài biên, chu kỳ.'
+      approach: 'Duyệt chuỗi π hoặc z[i] = n − i.'
+  problems:
+    - {name: 'String Matching', src: CSES, url: 'https://cses.fi/problemset/task/1753', stars: 2, pattern: P1, core: true}
+    - {name: 'Finding Borders', src: CSES, url: 'https://cses.fi/problemset/task/1732', stars: 2, pattern: P2, core: true}
+    - {name: 'Finding Periods', src: CSES, url: 'https://cses.fi/problemset/task/1733', stars: 3, pattern: P2, core: true}
+    - {name: 'Find the Index of the First Occurrence in a String', src: LeetCode, url: 'https://leetcode.com/problems/find-the-index-of-the-first-occurrence-in-a-string/', stars: 1, pattern: P1, core: false}
+    - {name: 'Shortest Palindrome', src: LeetCode, url: 'https://leetcode.com/problems/shortest-palindrome/', stars: 3, pattern: P2, core: false}
+  implement:
+    - 'Cài prefix function và Z-function bằng cả hai ngôn ngữ; kiểm tra chéo với vét cạn O(n^2).'
+  lang:
+    cpp: |
+      - Làm việc trên `string` với chỉ số; tránh `substr` trong vòng lặp (O(n) mỗi lần).
+    py: |
+      - Với tìm mẫu đơn giản, `str.find` trong C nhanh hơn KMP viết bằng Python; KMP vẫn cần cho biên và chu kỳ.
+  checkpoints:
+    - {id: CP1, text: 'Chứng minh prefix function chạy O(n) bằng khấu hao.', evidence: 'Ghi chú'}
+    - {id: CP2, text: 'AC 3 bài cốt lõi bằng cả hai ngôn ngữ.', evidence: 'Link submission'}
+  tips:
+    - 'So sánh lời giải bằng hash (bậc Specialist) và bằng KMP cho cùng bài để thấy cái giá của xác suất.'
+  insights:
+    - 'Prefix function là automaton đọc xâu; mở rộng cho nhiều mẫu thành Aho–Corasick ở bậc Master.'
+  refs:
+    - {title: 'cp-algorithms — Prefix function, KMP', url: 'https://cp-algorithms.com/string/prefix-function.html'}
+    - {title: 'cp-algorithms — Z-function', url: 'https://cp-algorithms.com/string/z-function.html'}
+
+- id: connectivity
+  title: Cầu, khớp, SCC và 2-SAT
+  title_en: Bridges, articulation points, SCC & 2-SAT
+  stars: 3
+  hours: 10
+  prereq: [graph-basic, dag-topo]
+  goals:
+    - 'Tìm cầu và khớp bằng low-link trong O(n + m).'
+    - 'Tìm thành phần liên thông mạnh (Tarjan hoặc Kosaraju) và dựng đồ thị nén.'
+    - 'Giải 2-SAT bằng SCC trên đồ thị kéo theo.'
+  knowledge: |
+    **Low-link.** Trong cây DFS, $\text{low}[v]$ = $\text{tin}$ nhỏ nhất tới được từ cây con của $v$ bằng tối đa một cạnh ngược.
+    Cạnh cây $(u, v)$ là cầu khi $\text{low}[v] > \text{tin}[u]$; $u$ (không phải gốc) là khớp khi tồn tại con $v$ với $\text{low}[v] \ge \text{tin}[u]$.
+
+    **SCC (Kosaraju).** DFS lần 1 ghi thứ tự rời; DFS lần 2 trên đồ thị đảo theo thứ tự rời giảm dần, mỗi lần gọi thu một SCC.
+    Đồ thị nén các SCC là DAG.
+
+    **2-SAT.** Mỗi mệnh đề $(a \lor b)$ cho hai cạnh $\lnot a \to b$, $\lnot b \to a$. Vô nghiệm khi và chỉ khi tồn tại $x$ cùng SCC với $\lnot x$.
+    Nghiệm: $x$ = true nếu SCC của $x$ đứng sau SCC của $\lnot x$ trong thứ tự topo.
+  patterns:
+    - id: P1
+      name: Cạnh / đỉnh trọng yếu
+      signs: '"bỏ con đường nào làm mất liên thông".'
+      approach: 'Low-link.'
+    - id: P2
+      name: Liên thông mạnh
+      signs: 'Từ mọi thành phố đi được tới mọi thành phố khác?'
+      approach: 'SCC; kiểm tra số SCC = 1.'
+    - id: P3
+      name: DP trên DAG nén
+      signs: 'Thu xu nhiều nhất trên đồ thị có chu trình.'
+      approach: 'Nén SCC, cộng giá trị, DP đường dài nhất trên DAG.'
+    - id: P4
+      name: 2-SAT
+      signs: 'Mỗi người có hai yêu cầu, thỏa ít nhất một.'
+      approach: 'Đồ thị kéo theo + SCC.'
+  problems:
+    - {name: 'Flight Routes Check', src: CSES, url: 'https://cses.fi/problemset/task/1682', stars: 2, pattern: P2, core: true}
+    - {name: 'Planets and Kingdoms', src: CSES, url: 'https://cses.fi/problemset/task/1683', stars: 3, pattern: P2, core: true}
+    - {name: 'Coin Collector', src: CSES, url: 'https://cses.fi/problemset/task/1686', stars: 3, pattern: P3, core: true}
+    - {name: 'Giant Pizza', src: CSES, url: 'https://cses.fi/problemset/task/1684', stars: 4, pattern: P4, core: false}
+    - {name: 'Necessary Roads', src: CSES, url: 'https://cses.fi/problemset/task/2076', stars: 3, pattern: P1, core: true}
+    - {name: 'Necessary Cities', src: CSES, url: 'https://cses.fi/problemset/task/2077', stars: 3, pattern: P1, core: false}
+  implement:
+    - 'Cài Kosaraju lặp (không đệ quy) bằng cả hai ngôn ngữ.'
+  lang:
+    cpp: |
+      - Tarjan đệ quy ngắn gọn nhưng sâu; với n = 1e5 dạng đường thẳng cần tăng stack hoặc viết lặp.
+    py: |
+      - Kosaraju lặp dễ viết hơn Tarjan lặp; ưu tiên nó khi dùng Python.
+  checkpoints:
+    - {id: CP1, text: 'Giải thích vì sao đồ thị nén SCC là DAG.', evidence: 'Ghi chú'}
+    - {id: CP2, text: 'Chứng minh điều kiện vô nghiệm của 2-SAT.', evidence: 'Ghi chú'}
+    - {id: CP3, text: 'AC 4 bài cốt lõi bằng C++.', evidence: 'Link submission'}
+  tips:
+    - 'Kiểm tra cầu/khớp bằng vét cạn: bỏ từng cạnh/đỉnh rồi đếm thành phần, với n ≤ 50.'
+  insights:
+    - '2-SAT giải được trong thời gian tuyến tính, trong khi 3-SAT là NP-đầy đủ (A1.7) — một ranh giới rõ ràng của độ khó.'
+  refs:
+    - {title: 'cp-algorithms — Finding bridges', url: 'https://cp-algorithms.com/graph/bridge-searching.html'}
+    - {title: 'cp-algorithms — Strongly connected components', url: 'https://cp-algorithms.com/graph/strongly-connected-components.html'}
+    - {title: 'cp-algorithms — 2-SAT', url: 'https://cp-algorithms.com/graph/2SAT.html'}
+
+- id: number-theory-advanced
+  title: Số học nâng cao và lũy thừa ma trận
+  title_en: Advanced number theory & matrix exponentiation
+  stars: 3
+  hours: 6
+  prereq: [number-theory-basic, combinatorics]
+  goals:
+    - 'Dùng hàm phi Euler, định lý Euler và Euclid mở rộng.'
+    - 'Tính hệ thức truy hồi tuyến tính bậc k tại n = 1e18 bằng lũy thừa ma trận.'
+    - 'Tính số ước, tổng ước, tích ước từ phân tích thừa số.'
+  knowledge: |
+    **Phi Euler.** $\varphi(n) = n \prod_{p \mid n} \left(1 - \frac{1}{p}\right)$. Định lý Euler: $\gcd(a, n) = 1 \Rightarrow a^{\varphi(n)} \equiv 1 \pmod n$.
+
+    **Euclid mở rộng** tìm $x, y$ với $ax + by = \gcd(a, b)$; cho nghịch đảo modulo khi modulo không nguyên tố.
+
+    **Lũy thừa ma trận.** Fibonacci:
+    $$\begin{pmatrix} F_{n+1} \\ F_n \end{pmatrix} = \begin{pmatrix} 1 & 1 \\ 1 & 0 \end{pmatrix}^n \begin{pmatrix} 1 \\ 0 \end{pmatrix}.$$
+    Hệ thức bậc $k$ cho ma trận $k \times k$, chi phí $O(k^3 \log n)$.
+
+    **Tích các ước** của $n$ là $n^{d(n)/2}$; khi lấy modulo $p$, số mũ tính modulo $p - 1$ (Fermat), cẩn thận khi $d(n)$ lẻ.
+  patterns:
+    - id: P1
+      name: Truy hồi tuyến tính n rất lớn
+      signs: 'Fibonacci, đếm cách tung xúc xắc với n = 1e18.'
+      approach: 'Lũy thừa ma trận.'
+    - id: P2
+      name: Hàm số học
+      signs: 'Số ước, tổng ước, tích ước, φ.'
+      approach: 'Phân tích thừa số, áp công thức nhân tính.'
+  problems:
+    - {name: 'Fibonacci Numbers', src: CSES, url: 'https://cses.fi/problemset/task/1722', stars: 2, pattern: P1, core: true}
+    - {name: 'Throwing Dice', src: CSES, url: 'https://cses.fi/problemset/task/1096', stars: 3, pattern: P1, core: true}
+    - {name: 'Divisor Analysis', src: CSES, url: 'https://cses.fi/problemset/task/2182', stars: 3, pattern: P2, core: true}
+    - {name: 'Sum of Divisors', src: CSES, url: 'https://cses.fi/problemset/task/1082', stars: 3, pattern: P2, core: false}
+  implement:
+    - 'Cài nhân ma trận và lũy thừa ma trận tổng quát, cả hai ngôn ngữ.'
+  lang:
+    cpp: |
+      - Tích hai số < 1e9+7 vừa `long long`; với modulo đến 1e18 cần `__int128`.
+    py: |
+      - Nhân ma trận 6×6 bằng Python thuần đủ nhanh cho log n = 60 bước.
+  checkpoints:
+    - {id: CP1, text: 'Chứng minh công thức tích các ước.', evidence: 'Ghi chú'}
+    - {id: CP2, text: 'AC 3 bài cốt lõi bằng cả hai ngôn ngữ.', evidence: 'Link submission'}
+  tips:
+    - 'Kiểm tra ma trận chuyển bằng cách nhân tay cho n = 1, 2, 3.'
+  insights:
+    - 'Lũy thừa ma trận là nền của chuỗi Markov (T3, chương 11 Blitzstein): phân phối sau n bước = vector đầu × ma trận^n.'
+  refs:
+    - {title: 'cp-algorithms — Euler totient function', url: 'https://cp-algorithms.com/algebra/phi-function.html'}
+    - {title: 'cp-algorithms — Extended Euclidean Algorithm', url: 'https://cp-algorithms.com/algebra/extended-euclid-algorithm.html'}
+
+- id: game-theory
+  title: Lý thuyết trò chơi tổ hợp
+  title_en: Combinatorial game theory
+  stars: 3
+  hours: 4
+  prereq: [bits, dp-intro]
+  goals:
+    - 'Phân loại trạng thái thắng/thua bằng DP.'
+    - 'Chứng minh định lý Nim (XOR) và dùng Sprague–Grundy cho tổng các trò chơi.'
+  knowledge: |
+    **Trạng thái.** Trạng thái là thua (P-position) nếu mọi nước đi đều tới trạng thái thắng; thắng (N-position) nếu tồn tại nước đi tới trạng thái thua.
+
+    **Nim.** Với các đống $a_1, \dots, a_k$, người đi trước thua khi và chỉ khi $a_1 \oplus \dots \oplus a_k = 0$.
+    Chứng minh: từ XOR = 0, mọi nước đi làm XOR ≠ 0; từ XOR = $x \ne 0$, lấy bit cao nhất của $x$, có đống $a_i$ chứa bit đó với $a_i \oplus x < a_i$, giảm nó về $a_i \oplus x$ làm XOR = 0.
+
+    **Sprague–Grundy.** $g(s) = \operatorname{mex}\{g(t) : s \to t\}$. Tổng các trò chơi độc lập có $g = \bigoplus g_i$, và trạng thái thua khi $g = 0$.
+  patterns:
+    - id: P1
+      name: DP thắng/thua
+      signs: 'Một đống, tập nước đi cho trước.'
+      approach: 'dp[n] = tồn tại nước đi tới trạng thái thua.'
+    - id: P2
+      name: Nim và biến thể
+      signs: 'Nhiều đống độc lập.'
+      approach: 'XOR; biến thể thì tìm quy luật Grundy bằng in bảng.'
+  problems:
+    - {name: 'Stick Game', src: CSES, url: 'https://cses.fi/problemset/task/1729', stars: 2, pattern: P1, core: true}
+    - {name: 'Nim Game I', src: CSES, url: 'https://cses.fi/problemset/task/1730', stars: 2, pattern: P2, core: true}
+    - {name: 'Nim Game II', src: CSES, url: 'https://cses.fi/problemset/task/1098', stars: 3, pattern: P2, core: true}
+    - {name: 'Stair Game', src: CSES, url: 'https://cses.fi/problemset/task/1099', stars: 3, pattern: P2, core: false}
+  implement:
+    - 'Viết chương trình in bảng Grundy cho n ≤ 100 rồi đoán quy luật Nim Game II.'
+  lang:
+    cpp: |
+      - mex trên tập nhỏ: dùng mảng bool đánh dấu thay vì set.
+    py: |
+      - `functools.reduce(operator.xor, a)` cho XOR cả mảng.
+  checkpoints:
+    - {id: CP1, text: 'Viết chứng minh định lý Nim.', evidence: 'Ghi chú'}
+    - {id: CP2, text: 'AC 3 bài cốt lõi bằng cả hai ngôn ngữ.', evidence: 'Link submission'}
+  tips:
+    - 'Với trò chơi lạ: in bảng Grundy cho n nhỏ trước khi suy nghĩ.'
+  insights:
+    - 'Minimax và alpha-beta (A3) là phiên bản tổng quát của DP thắng/thua cho trò chơi có điểm số.'
+  refs:
+    - {title: 'cp-algorithms — Sprague-Grundy theorem', url: 'https://cp-algorithms.com/game_theory/sprague-grundy-nim.html'}

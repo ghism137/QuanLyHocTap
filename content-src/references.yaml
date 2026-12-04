@@ -1,0 +1,35 @@
+# Thư viện tài liệu tham khảo cho toàn bộ 19 môn.
+# type: book | course | site | problems | video
+# free: true nếu đọc/xem miễn phí hợp pháp
+- {id: cph, title: "Competitive Programmer's Handbook", author: Antti Laaksonen, type: book, subject: [algo], free: true, lang: en, url: 'https://cses.fi/book/book.pdf', note: 'Sách gối đầu cho CP, đi kèm CSES.'}
+- {id: cses, title: CSES Problem Set, author: CSES, type: problems, subject: [algo], free: true, lang: en, url: 'https://cses.fi/problemset/', note: 'Bộ bài chính của nhóm Thuật toán.'}
+- {id: cpalgo, title: cp-algorithms, author: Cộng đồng e-maxx, type: site, subject: [algo], free: true, lang: en, url: 'https://cp-algorithms.com/', note: 'Tra cứu cài đặt và chứng minh.'}
+- {id: usaco, title: USACO Guide, author: Competitive Programming Initiative, type: course, subject: [algo], free: true, lang: en, url: 'https://usaco.guide/', note: 'Module theo bậc Bronze → Platinum, có bảng bài.'}
+- {id: vnoi, title: VNOI Wiki, author: VNOI, type: site, subject: [algo], free: true, lang: vi, url: 'https://wiki.vnoi.info/', note: 'Bài viết tiếng Việt theo chủ đề.'}
+- {id: vnoi-roadmap, title: VNOI Roadmap (roadmap.sh), author: Nguyễn Minh Hiển, type: site, subject: [algo], free: true, lang: vi, url: 'https://roadmap.sh/r/vnoi-roadmap', note: 'Bản đồ chủ đề có độ khó ★.'}
+- {id: cf-edu, title: Codeforces EDU — ITMO pilot course, author: ITMO, type: course, subject: [algo], free: true, lang: en, url: 'https://codeforces.com/edu/course/2', note: 'Segment tree, binary search, DSU, two pointers kèm bài luyện.'}
+- {id: kt, title: Algorithm Design, author: Kleinberg & Tardos, type: book, subject: [algo], free: false, lang: en, url: '', note: 'Chương 2–8 cho phần chứng minh (A1).'}
+- {id: clrs, title: Introduction to Algorithms (4th ed.), author: Cormen, Leiserson, Rivest, Stein, type: book, subject: [algo], free: false, lang: en, url: '', note: 'Tra cứu: khấu hao, cận dưới sắp xếp.'}
+- {id: erickson, title: Algorithms, author: Jeff Erickson, type: book, subject: [algo], free: true, lang: en, url: 'https://jeffe.cs.illinois.edu/teaching/algorithms/', note: 'Bổ trợ miễn phí cho A1.'}
+- {id: velleman, title: How to Prove It (3rd ed.), author: Daniel Velleman, type: book, subject: [math], free: false, lang: en, url: '', note: 'T0 — tư duy chứng minh.'}
+- {id: hammack, title: Book of Proof, author: Richard Hammack, type: book, subject: [math], free: true, lang: en, url: 'https://richardhammack.github.io/BookOfProof/', note: 'Bổ trợ T0.'}
+- {id: strang, title: Introduction to Linear Algebra + MIT 18.06, author: Gilbert Strang, type: course, subject: [math], free: true, lang: en, url: 'https://ocw.mit.edu/courses/18-06-linear-algebra-spring-2010/', note: 'T1 phần tính toán.'}
+- {id: axler, title: Linear Algebra Done Right (4th ed.), author: Sheldon Axler, type: book, subject: [math], free: true, lang: en, url: 'https://linear.axler.net/', note: 'T1 phần chứng minh.'}
+- {id: mml, title: Mathematics for Machine Learning, author: Deisenroth, Faisal, Ong, type: book, subject: [math, ml], free: true, lang: en, url: 'https://mml-book.github.io/', note: 'T2 (ch. 5), T5 (ch. 7).'}
+- {id: blitzstein, title: Introduction to Probability (2nd ed.), author: Blitzstein & Hwang, type: book, subject: [math], free: true, lang: en, url: 'https://projects.iq.harvard.edu/stat110', note: 'T3 + bài giảng Stat 110.'}
+- {id: wasserman, title: All of Statistics, author: Larry Wasserman, type: book, subject: [math], free: false, lang: en, url: '', note: 'T4.'}
+- {id: boyd, title: Convex Optimization, author: Boyd & Vandenberghe, type: book, subject: [math], free: true, lang: en, url: 'https://web.stanford.edu/~boyd/cvxbook/', note: 'T5.'}
+- {id: fluent, title: Fluent Python (2nd ed.), author: Luciano Ramalho, type: book, subject: [prog], free: false, lang: en, url: '', note: 'P1.'}
+- {id: cosmic, title: Architecture Patterns with Python, author: Percival & Gregory, type: book, subject: [prog], free: true, lang: en, url: 'https://www.cosmicpython.com/', note: 'P2.'}
+- {id: ostep, title: 'Operating Systems: Three Easy Pieces', author: Arpaci-Dusseau, type: book, subject: [prog], free: true, lang: en, url: 'https://pages.cs.wisc.edu/~remzi/OSTEP/', note: 'P3.'}
+- {id: kurose, title: 'Computer Networking: A Top-Down Approach', author: Kurose & Ross, type: book, subject: [prog], free: false, lang: en, url: '', note: 'P3.'}
+- {id: cmu445, title: CMU 15-445 Database Systems, author: CMU, type: course, subject: [prog], free: true, lang: en, url: 'https://15445.courses.cs.cmu.edu/', note: 'P4.'}
+- {id: ddia, title: Designing Data-Intensive Applications (2nd ed., 2026), author: Kleppmann & Riccomini, type: book, subject: [sys], free: false, lang: en, url: 'https://martin.kleppmann.com/2026/03/24/designing-data-intensive-applications-2e.html', note: 'S1, S2.'}
+- {id: fde, title: Fundamentals of Data Engineering, author: Reis & Housley, type: book, subject: [sys], free: false, lang: en, url: '', note: 'S2.'}
+- {id: dmls, title: Designing Machine Learning Systems, author: Chip Huyen, type: book, subject: [sys, ml], free: false, lang: en, url: '', note: 'S3.'}
+- {id: islp, title: An Introduction to Statistical Learning with Python, author: James et al., type: book, subject: [ml], free: true, lang: en, url: 'https://www.statlearning.com/', note: 'M1.'}
+- {id: esl, title: The Elements of Statistical Learning, author: Hastie, Tibshirani, Friedman, type: book, subject: [ml], free: true, lang: en, url: 'https://hastie.su.domains/ElemStatLearn/', note: 'M1 nâng cao, GĐ5.'}
+- {id: udl, title: Understanding Deep Learning, author: Simon Prince, type: book, subject: [ml], free: true, lang: en, url: 'https://udlbook.github.io/udlbook/', note: 'M2.'}
+- {id: karpathy, title: 'Neural Networks: Zero to Hero', author: Andrej Karpathy, type: video, subject: [ml], free: true, lang: en, url: 'https://karpathy.ai/zero-to-hero.html', note: 'M2, M3.'}
+- {id: raschka, title: Build a Large Language Model (From Scratch), author: Sebastian Raschka, type: book, subject: [ml], free: false, lang: en, url: '', note: 'M3.'}
+- {id: aieng, title: AI Engineering, author: Chip Huyen, type: book, subject: [ml, sys], free: false, lang: en, url: '', note: 'M3, S3.'}

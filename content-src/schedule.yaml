@@ -1,0 +1,21 @@
+# Lịch mặc định. Mọi giá trị chỉnh được trong màn Cài đặt; bản chỉnh lưu trong dữ liệu cá nhân.
+start_date: '2026-12-07'
+# Số phút mục tiêu theo thứ trong tuần (0 = Chủ nhật, 1 = Thứ Hai, ... 6 = Thứ Bảy)
+daily_minutes: {0: 360, 1: 120, 2: 240, 3: 240, 4: 240, 5: 120, 6: 360}
+# Các khối học trong một ngày đầy đủ; app co giãn theo daily_minutes
+blocks:
+  - {id: K1, name: 'Toán / lý thuyết', minutes: 80, kind: deep}
+  - {id: K2, name: 'Track kỹ thuật', minutes: 80, kind: deep}
+  - {id: K3, name: 'Luyện tay (CP / code)', minutes: 55, kind: practice}
+  - {id: K4, name: 'Ôn tập & nhật ký lỗi', minutes: 15, kind: review}
+# Thời lượng gợi ý cho timer (phút)
+focus_presets: [25, 50, 80]
+# Cứ mỗi light_week_every tuần có một tuần học 50%
+light_week_every: 4
+phases:
+  - {id: GD0, name: 'Kiểm tra đầu vào', weeks: 3}
+  - {id: GD1, name: 'Nền chứng minh và lập trình', weeks: 8}
+  - {id: GD2, name: 'Đại số tuyến tính và hệ thống', weeks: 8}
+  - {id: GD3, name: 'Giải tích, xác suất, ML cổ điển', weeks: 8}
+  - {id: GD4, name: 'Thống kê, tối ưu, deep learning', weeks: 8}
+  - {id: GD5, name: 'Sách advanced và LLM', weeks: 8}

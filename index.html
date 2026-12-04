@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="vi" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>QuanLyHocTap — learning terminal</title>
+<link rel="stylesheet" href="vendor/fonts/fonts.css">
+<link rel="stylesheet" href="vendor/katex/katex.min.css">
+<link rel="stylesheet" href="css/terminal.css">
+</head>
+<body>
+<header class="topbar">
+  <div class="brand"><span class="prompt">❯</span> ghism<span class="dim">@</span>learn <span class="cursor">_</span></div>
+  <div class="ticker" id="ticker"></div>
+  <div class="top-actions">
+    <span class="storage-badge" id="storage-badge" title="Nơi đang lưu dữ liệu">LOCAL</span>
+    <button class="icon-btn" id="theme-toggle" title="Đổi sáng/tối">◐</button>
+  </div>
+</header>
+<nav class="sidenav" id="sidenav">
+  <a href="#/today" data-route="today"><span class="key">1</span>Hôm nay</a>
+  <a href="#/roadmap" data-route="roadmap"><span class="key">2</span>Roadmap</a>
+  <a href="#/focus" data-route="focus"><span class="key">3</span>Focus</a>
+  <a href="#/stats" data-route="stats"><span class="key">4</span>Thống kê</a>
+  <a href="#/tests" data-route="tests"><span class="key">5</span>Kiểm tra</a>
+  <a href="#/library" data-route="library"><span class="key">6</span>Tài liệu</a>
+  <a href="#/settings" data-route="settings"><span class="key">7</span>Cài đặt</a>
+</nav>
+<main id="view" class="view" tabindex="-1"></main>
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+<script src="vendor/katex/katex.min.js"></script>
+<script src="vendor/marked.umd.js"></script>
+<script src="content/data.js"></script>
+<script src="js/util.js"></script>
+<script src="js/md.js"></script>
+<script src="js/store.js"></script>
+<script src="js/progress.js"></script>
+<script src="js/analytics.js"></script>
+<script src="js/claude.js"></script>
+<script src="js/views/today.js"></script>
+<script src="js/views/roadmap.js"></script>
+<script src="js/views/topic.js"></script>
+<script src="js/views/focus.js"></script>
+<script src="js/views/stats.js"></script>
+<script src="js/views/tests.js"></script>
+<script src="js/views/library.js"></script>
+<script src="js/views/settings.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
