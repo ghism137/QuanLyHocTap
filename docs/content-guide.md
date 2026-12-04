@@ -10,7 +10,7 @@ Môn **Thuật toán** (`content-src/algorithms/`) là mẫu chuẩn. Mọi môn
 4. Kiểm tra link: `python3 scripts/check_links.py`.
 5. Mở web, xem từng chủ đề, chạy `tests/smoke.py`.
 
-Hiện tại màn Hôm nay, Thống kê, Kiểm tra mới tính tiến độ cho môn `algo`. Khi thêm môn, cần nối các màn đó với môn mới (tìm `'algo'` trong `js/`).
+Hiện tại màn Rừng, Focus, Thống kê mới tính tiến độ cho môn `algo`. Khi thêm môn, cần nối các màn đó với môn mới (tìm `'algo'` trong `js/`).
 
 ## Bậc (tier)
 

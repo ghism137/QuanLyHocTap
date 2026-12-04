@@ -13,10 +13,10 @@
       });
       const ranked = rows.filter((r) => r.pr != null).sort((a, b) => b.pr - a.pr);
 
-      root.append(h('h1', 'Kiểm tra năng lực'),
+      root.append(h('div.page-head', h('h1', 'Kiểm tra năng lực')),
         h('p.dim', 'Làm bài kiểm tra bất cứ lúc nào bạn thấy cần (sau khi xong một chủ đề, hoặc định kỳ). Nhờ Claude ra đề và chấm trong tab Hỏi Claude của từng chủ đề, rồi nhập mức đạt c (0–3) ở đây.'),
         h('div.panel', h('div.kv', h('span.k', 'Công thức'), LT.mdInlineEl('$P_m = w_m \\cdot \\max(0,\\, t_m - c_m) \\cdot (1 + d_m)$ — môn hổng sâu, quan trọng và nằm ở gốc được học trước.'),
-          h('span.k', 'Hướng nghề'), h('span', { ai: 'AI Engineer', de: 'Data Engineer', both: 'Chưa chọn (trọng số đều)' }[S.state.settings.career] + ' — đổi trong Cài đặt'))),
+          h('span.k', 'Hướng nghề'), h('span', { ai: 'AI Engineer', de: 'Data Engineer', both: 'Chưa chọn (trọng số đều)' }[S.state.settings.career] + ' — đổi trong Hồ sơ'))),
         h('div', { style: { height: '12px' } }));
 
       if (ranked.length) root.append(h('div.panel', h('h2', 'Ưu tiên học tiếp'), h('ol', ranked.slice(0, 5).map((r) => h('li', h('b', r.s.code), ` ${r.s.name} — P = ${r.pr.toFixed(1)}`)))), h('div', { style: { height: '12px' } }));
@@ -36,7 +36,7 @@
           h('td.num', s.target), h('td.num', last ? last.c : '—'), h('td.num', pr != null ? pr.toFixed(1) : '—'), h('td.dim', hist || '—'),
           h('td', h('div.row', c, date, h('button.btn.small', { onclick: add }, 'Lưu'))), h('td', note));
       }));
-      root.append(h('div.panel', h('table', h('thead', h('tr', h('th', 'Mã'), h('th', 'Môn'), h('th.num', 't'), h('th.num', 'c gần nhất'), h('th.num', 'P'), h('th', 'Lịch sử'), h('th', 'Nhập điểm mới'), h('th', 'Ghi chú'))), tbody)));
+      root.append(h('div.panel', h('div.table-wrap', h('table', h('thead', h('tr', h('th', 'Mã'), h('th', 'Môn'), h('th.num', 't'), h('th.num', 'c gần nhất'), h('th.num', 'P'), h('th', 'Lịch sử'), h('th', 'Nhập điểm mới'), h('th', 'Ghi chú'))), tbody))));
     },
   };
 })();

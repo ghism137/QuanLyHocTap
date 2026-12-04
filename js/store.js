@@ -20,6 +20,10 @@
       theme: 'dark',
       activeSubject: 'algo',
       alpha: 0.6,
+      // Thêm ở bản giao diện 2 (dữ liệu cũ không có thì dùng mặc định này):
+      name: 'ghism',     // tên hiển thị ở Hồ sơ và thanh trên
+      dayPlans: {},      // '0'..'6' -> [id khối theo thứ tự] (mẫu lịch theo thứ; thiếu = mọi khối)
+      dayOverrides: {},  // 'YYYY-MM-DD' -> {minutes, plan:[id khối]} (ngoại lệ cho riêng một ngày)
     },
     topics: {},      // topicId -> {status, startedAt, doneAt}
     problems: {},    // pid -> {status, wa, link, note, updatedAt, review:{stage, due}}

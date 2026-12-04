@@ -1,18 +1,10 @@
 /* Focus timer kiểu Forest: cây lớn dần theo thời gian tập trung; bỏ ngang thì cây chết.
- * Rời tab được đếm là một lần phân tâm; ở chế độ nghiêm, rời tab quá 15 giây làm cây chết. */
+ * Rời tab được đếm là một lần phân tâm; ở chế độ nghiêm, rời tab quá 15 giây làm cây chết.
+ * Loài cây theo khối học (xem js/forest.js). */
 (function () {
   const LT = window.LT; const { h } = LT;
-
-  const TREE = [
-    ['', '', '', '', '', '·', '▁▁▁▁▁'],
-    ['', '', '', '', '\\|/', '|', '▁▁▁▁▁'],
-    ['', '', '', '\\ /', '--*--', '|', '▁▁▁▁▁'],
-    ['', '', '.:*:.', ':*:*:*:', '\':|:\'', '|', '▁▁▁|▁▁▁'],
-    ['', '.:*:*:.', ':*:*:*:*:', ':*:*:*:*:*:', '\':*|*:\'', '|', '▁▁▁|▁▁▁'],
-    ['.:*:*:.', '.:*:*:*:*:.', ':*:*:*:*:*:*:', ':*:*:*:*:*:*:*:', '\':*:*:*:*:*:\'', '\\|/', '▁▁▁▁|▁▁▁▁'],
-  ];
-  const DEAD = ['', '', '', '', '\\ /', '--x--', '▁▁|▁▁'];
   const STRICT_SECONDS = 15;
+  const BASE_TITLE = 'Focus · QuanLyHocTap';
 
   let tick = null;
   let visHandler = null;
@@ -31,7 +23,7 @@
   function cleanup() {
     if (tick) clearInterval(tick); tick = null;
     if (visHandler) document.removeEventListener('visibilitychange', visHandler); visHandler = null;
-    document.title = 'QuanLyHocTap — learning terminal';
+    document.title = BASE_TITLE;
   }
 
   function topicOptions(selected) {
@@ -41,22 +33,36 @@
 
   function ratingInput(label, initial) {
     let val = initial;
-    const wrap = h('div.rating');
-    const btns = [1, 2, 3, 4, 5].map((n) => h('button', { type: 'button', onclick: () => { val = n; btns.forEach((b, i) => b.classList.toggle('on', i < n)); } }, String(n)));
+    const wrap = h('div.rating', { role: 'group', 'aria-label': label });
+    const btns = [1, 2, 3, 4, 5].map((n) => h('button', { type: 'button', 'aria-label': `${n}/5`, onclick: () => { val = n; btns.forEach((b, i) => b.classList.toggle('on', i < n)); } }, String(n)));
     btns.forEach((b, i) => b.classList.toggle('on', initial && i < initial));
     wrap.append(...btns);
-    return { el: h('div', h('div.label', label), wrap), get: () => val };
+    return { el: h('div.field', h('div.label', label), wrap), get: () => val };
   }
+
+  const speciesLabel = (blockId) => LT.forest.SPECIES_NAME[LT.forest.speciesOf(blockId)];
 
   function setupView(root, params) {
     const S = LT.store; const st = S.state.settings;
     let minutes = Number(params.min) || st.focusPresets[1] || 50;
-    const minInput = h('input', { type: 'number', min: 5, max: 180, value: minutes, style: { width: '80px' }, oninput: (e) => { minutes = Number(e.target.value) || minutes; } });
-    const presets = h('div.row', st.focusPresets.map((p) => h('button.btn', { onclick: () => { minutes = p; minInput.value = p; } }, `${p}'`)), minInput, h('span.dim', 'phút'));
-    const blockSel = h('select', st.blocks.map((b) => h('option', { value: b.id, selected: b.id === (params.block || 'K2') }, `${b.id} · ${b.name}`)));
+    const presetBtns = st.focusPresets.map((p) => h('button.btn', { type: 'button', onclick: () => setMin(p) }, `${p}'`));
+    const minInput = h('input', { type: 'number', min: 5, max: 180, value: minutes, style: { width: '84px' }, 'aria-label': 'Số phút', oninput: (e) => setMin(Number(e.target.value) || minutes, true) });
+    function setMin(v, fromInput) {
+      minutes = v; if (!fromInput) minInput.value = v;
+      presetBtns.forEach((b, i) => b.classList.toggle('on', st.focusPresets[i] === v));
+    }
+    setMin(minutes);
+    const blockSel = h('select', { onchange: () => paintTree() }, st.blocks.map((b) => h('option', { value: b.id, selected: b.id === (params.block || 'K2') }, `${b.id} · ${b.name}`)));
     const topicSel = h('select', topicOptions(params.topic || ''));
-    const intent = h('input', { type: 'text', placeholder: 'Phiên này sẽ làm gì? (ví dụ: AC Movie Festival bằng C++)', style: { width: '100%' } });
+    const intent = h('input', { type: 'text', placeholder: 'Phiên này sẽ làm gì? (ví dụ: AC Movie Festival bằng C++)' });
     const strict = h('input', { type: 'checkbox', checked: st.strictFocus ?? false, onchange: (e) => S.setSetting('strictFocus', e.target.checked) });
+    const treeBox = h('div');
+    const caption = h('div.dim', { style: { fontSize: '13px' } });
+    function paintTree() {
+      treeBox.replaceChildren(LT.forest.treeSvg({ species: LT.forest.speciesOf(blockSel.value), growth: 1 }, 200));
+      caption.textContent = `Giữ tập trung đến hết giờ để trồng một cây ${speciesLabel(blockSel.value)}. Bỏ ngang thì cây chết.`;
+    }
+    paintTree();
 
     const start = () => {
       const a = { start: Date.now(), planned: minutes, block: blockSel.value, topic: topicSel.value || null, intent: intent.value.trim(), strict: strict.checked, leaves: 0, hiddenAt: null };
@@ -64,18 +70,19 @@
       LT.app.render();
     };
 
-    root.append(h('div.focus-wrap',
-      h('div.panel',
-        h('h2', 'Trồng một cây'),
-        h('div.tree', TREE[0].join('\n')),
-        h('p.dim', 'Chọn thời lượng và bắt đầu. Cây lớn dần khi bạn tập trung; bỏ ngang thì cây chết. Rời tab trình duyệt được đếm là một lần phân tâm.'),
-        h('div.label', 'Thời lượng'), presets, h('div', { style: { height: '10px' } }),
-        h('div.grid.g2', h('div', h('div.label', 'Khối'), blockSel), h('div', h('div.label', 'Chủ đề'), topicSel)),
-        h('div', { style: { height: '10px' } }), h('div.label', 'Ý định cho phiên'), intent,
-        h('label.row', { style: { margin: '10px 0' } }, strict, h('span', `Chế độ nghiêm: rời tab quá ${STRICT_SECONDS} giây thì cây chết`)),
-        h('button.btn.primary', { onclick: start, style: { fontSize: '15px', padding: '8px 22px' } }, '▶ Bắt đầu')),
-      sidePanel()));
-    root.append(h('div', { style: { height: '12px' } }), manualLog());
+    root.append(h('div.page-head', h('h1', 'Focus'), h('span.dim', 'bấm giờ tập trung kiểu Forest')),
+      h('div.focus-wrap',
+        h('div.stack',
+          h('div.panel.focus-main',
+            treeBox, caption,
+            h('div.focus-form',
+              h('div.field', h('div.label', 'Thời lượng'), h('div.presets', presetBtns, minInput, h('span.dim', 'phút'))),
+              h('div.grid.g2', h('label.field', h('span.label', 'Khối'), blockSel), h('label.field', h('span.label', 'Chủ đề'), topicSel)),
+              h('label.field', h('span.label', 'Ý định cho phiên'), intent),
+              h('label.row', strict, h('span', `Chế độ nghiêm: rời tab quá ${STRICT_SECONDS} giây thì cây chết`)),
+              h('button.btn.cta.big', { type: 'button', onclick: start }, LT.icon('play'), 'Bắt đầu'))),
+          manualLog()),
+        sidePanel()));
   }
 
   function sidePanel() {
@@ -83,24 +90,24 @@
     const today = A.lastDays(1);
     const wk = A.metrics(A.lastDays(7));
     return h('div.panel',
-      h('h2', 'Khu rừng hôm nay'),
-      today.length ? h('div', { style: { fontSize: '22px', lineHeight: '1.6' } }, today.map((s) => h('span', { title: `${s.block || ''} ${LT.fmtMin(s.actual || 0)}${s.focus ? ' · tập trung ' + s.focus + '/5' : ''}` }, s.completed ? '🌳' : '🥀')))
-        : h('div.dim', 'Chưa có cây nào hôm nay.'),
+      h('div.panel-head', h('h2', 'Khu rừng hôm nay'), h('a.dim', { href: '#forest' }, 'xem cả rừng')),
+      LT.forest.plot(today, { min: 3, label: `Khu rừng hôm nay: ${today.length} cây` }),
+      today.length ? null : h('div.dim', { style: { textAlign: 'center', marginTop: '-6px' } }, 'Chưa có cây nào hôm nay.'),
       h('hr'),
-      h('div.kv', h('span.k', '7 ngày'), h('span', `${wk.H.toFixed(1)}h · ${wk.count} phiên`),
-        h('span.k', 'Hiệu dụng'), h('span', `${wk.Heff.toFixed(1)}h`),
-        h('span.k', 'Hoàn thành'), h('span', wk.completion != null ? LT.pct(wk.completion) : '—'),
-        h('span.k', 'Tập trung TB'), h('span', wk.avgFocus != null ? `${wk.avgFocus.toFixed(1)}/5` : '—')),
-      h('p.faint', 'Giờ hiệu dụng = phút × (tập trung/5), chỉ tính phiên hoàn thành.'));
+      h('div.kv', h('span.k', '7 ngày'), h('span.mono', `${wk.H.toFixed(1)}h · ${wk.count} phiên`),
+        h('span.k', 'Hiệu dụng'), h('span.mono', `${wk.Heff.toFixed(1)}h`),
+        h('span.k', 'Hoàn thành'), h('span.mono', wk.completion != null ? LT.pct(wk.completion) : '—'),
+        h('span.k', 'Tập trung TB'), h('span.mono', wk.avgFocus != null ? `${wk.avgFocus.toFixed(1)}/5` : '—')),
+      h('p.faint', { style: { fontSize: '12px', marginBottom: 0 } }, 'Giờ hiệu dụng = phút × (tập trung/5), chỉ tính phiên hoàn thành.'));
   }
 
   function manualLog() {
     const S = LT.store; const st = S.state.settings;
     const date = h('input', { type: 'date', value: LT.dayKey() });
-    const time = h('input', { type: 'text', value: '20:00', style: { width: '70px' } });
-    const mins = h('input', { type: 'number', value: 50, min: 1, style: { width: '70px' } });
-    const block = h('select', st.blocks.map((b) => h('option', { value: b.id }, b.id)));
-    const topic = h('select', topicOptions(''));
+    const time = h('input', { type: 'text', value: '20:00', style: { width: '72px' }, 'aria-label': 'Giờ bắt đầu' });
+    const mins = h('input', { type: 'number', value: 50, min: 1, style: { width: '72px' }, 'aria-label': 'Số phút' });
+    const block = h('select', { 'aria-label': 'Khối' }, st.blocks.map((b) => h('option', { value: b.id }, b.id)));
+    const topic = h('select', { 'aria-label': 'Chủ đề' }, topicOptions(''));
     const focus = ratingInput('Tập trung', 3);
     const add = () => {
       const [hh, mm] = (time.value || '0:0').split(':').map(Number);
@@ -108,20 +115,24 @@
       const m = Number(mins.value) || 0;
       if (m <= 0) return LT.toast('Số phút phải > 0');
       S.addSession({ start: +d, end: +d + m * 60000, planned: m, actual: m, block: block.value, topic: topic.value || null, completed: true, focus: focus.get(), distractions: 0, leaves: 0, manual: true });
-      LT.toast('Đã ghi phiên học'); LT.app.render();
+      LT.toast('Đã ghi phiên học — thêm một cây vào rừng'); LT.app.render();
     };
-    return h('div.panel', h('h2', 'Ghi tay một phiên (học ngoài máy, trên xe bus…)'),
-      h('div.row', h('span.dim', 'Ngày'), date, h('span.dim', 'Giờ'), time, h('span.dim', 'Phút'), mins, block, topic),
-      h('div.row', { style: { marginTop: '8px' } }, focus.el, h('span.spacer'), h('button.btn', { onclick: add }, '+ Ghi phiên')));
+    return h('details.panel',
+      h('summary', { style: { cursor: 'pointer' } }, h('b', 'Ghi tay một phiên'), h('span.dim', ' — học ngoài máy, trên xe bus…')),
+      h('div.row', { style: { marginTop: '12px' } }, h('span.dim', 'Ngày'), date, h('span.dim', 'Giờ'), time, h('span.dim', 'Phút'), mins, block, topic),
+      h('div.row', { style: { marginTop: '10px', alignItems: 'flex-end' } }, focus.el, h('span.spacer'), h('button.btn', { type: 'button', onclick: add }, LT.icon('plus'), 'Ghi phiên')));
   }
 
   function runningView(root, a) {
     const S = LT.store;
     const plannedSec = a.planned * 60;
-    const clock = h('div.timer');
-    const tree = h('div.tree');
+    const clock = h('div.timer', { role: 'timer', 'aria-live': 'off' });
+    const treeBox = h('div');
     const state = h('div.focus-state');
+    const progress = h('div', { style: { width: '100%', maxWidth: '360px', margin: '0 auto 16px' } });
     const topic = a.topic ? LT.progress.topicById(a.topic) : null;
+    const species = LT.forest.speciesOf(a.block);
+    let lastGrowth = -1;
 
     const finish = (completed) => {
       const now = Date.now();
@@ -134,10 +145,11 @@
       const cur = S.getActive(); if (!cur) return;
       const el = (Date.now() - cur.start) / 1000;
       const left = plannedSec - el;
+      const g = LT.clamp(el / plannedSec, 0, 1);
       clock.textContent = LT.fmtClock(left);
-      const stage = Math.min(TREE.length - 1, Math.floor((el / plannedSec) * TREE.length));
-      tree.textContent = TREE[stage].join('\n');
-      document.title = `${LT.fmtClock(left)} · focus`;
+      const step = Math.round(g * 100);
+      if (step !== lastGrowth) { lastGrowth = step; treeBox.replaceChildren(LT.forest.treeSvg({ species, growth: g }, 260)); progress.replaceChildren(LT.bar(g)); }
+      document.title = `${LT.fmtClock(left)} · Focus`;
       state.textContent = `${cur.block}${topic ? ' · ' + topic.title : ''}${cur.intent ? ' · ' + cur.intent : ''} · rời tab ${cur.leaves} lần`;
       if (left <= 0) finish(true);
     };
@@ -151,11 +163,12 @@
     };
     document.addEventListener('visibilitychange', visHandler);
 
-    root.append(h('div.focus-wrap',
-      h('div.panel', h('h2', 'Đang tập trung'), tree, clock, state,
-        h('div.row', { style: { justifyContent: 'center' } },
-          LT.confirmButton('Bỏ cuộc', 'Bấm lần nữa: cây sẽ chết', () => finish(false), 'btn.danger'))),
-      sidePanel()));
+    root.append(h('div.page-head', h('h1', 'Đang tập trung'), h('span.tag.green', `${LT.fmtMin(a.planned)} · cây ${speciesLabel(a.block)}`), a.strict ? h('span.tag.amber', 'chế độ nghiêm') : null),
+      h('div.focus-wrap',
+        h('div.panel.focus-main', treeBox, clock, state, progress,
+          h('div.row', { style: { justifyContent: 'center' } },
+            LT.confirmButton('Bỏ cuộc', 'Bấm lần nữa: cây sẽ chết', () => finish(false), 'btn.danger'))),
+        sidePanel()));
     update();
     tick = setInterval(update, 1000);
   }
@@ -166,24 +179,27 @@
     const completed = !!a.completed;
     const focus = ratingInput('Mức tập trung (1 = rất phân tâm, 5 = hoàn toàn tập trung)', completed ? 4 : 2);
     const energy = ratingInput('Năng lượng lúc kết thúc', 3);
-    const distr = h('input', { type: 'number', min: 0, value: a.leaves || 0, style: { width: '70px' } });
+    const distr = h('input', { type: 'number', min: 0, value: a.leaves || 0, style: { width: '72px' } });
     const result = h('input', { type: 'text', placeholder: completed ? 'Đã làm được gì? (ví dụ: AC 2 bài, hiểu chứng minh exchange)' : 'Vì sao bỏ ngang?', style: { width: '100%' } });
     const save = () => {
       S.addSession({ start: a.start, end: a.endedAt || Date.now(), planned: a.planned, actual: Math.min(actual, a.planned), block: a.block, topic: a.topic, intent: a.intent,
         completed, focus: focus.get(), energy: energy.get(), distractions: Number(distr.value) || 0, leaves: a.leaves || 0, result: result.value.trim() });
       S.setActive(null);
-      LT.toast(completed ? '🌳 Đã trồng thêm một cây' : 'Đã ghi phiên bỏ ngang');
+      LT.toast(completed ? 'Đã trồng thêm một cây' : 'Đã ghi phiên bỏ ngang');
       LT.app.render();
     };
-    root.append(h('div.focus-wrap',
-      h('div.panel', h('h2', completed ? 'Xong! Đánh giá phiên' : 'Cây đã chết'),
-        h('div.tree' + (completed ? '' : '.dead'), (completed ? TREE[TREE.length - 1] : DEAD).join('\n')),
-        h('p.focus-state', `${LT.fmtMin(Math.min(actual, a.planned))} / ${LT.fmtMin(a.planned)} · ${a.block}${a.intent ? ' · ' + a.intent : ''}`),
-        focus.el, h('div', { style: { height: '8px' } }), energy.el,
-        h('div.row', { style: { margin: '10px 0' } }, h('span.dim', 'Số lần phân tâm (tự đếm, đã điền sẵn số lần rời tab)'), distr),
-        result, h('div.row', { style: { marginTop: '12px' } }, h('button.btn.primary', { onclick: save }, 'Lưu phiên'),
-          h('button.btn', { onclick: () => { S.setActive(null); LT.app.render(); } }, 'Huỷ, không ghi'))),
-      sidePanel()));
+    root.append(h('div.page-head', h('h1', completed ? 'Xong! Đánh giá phiên' : 'Cây đã chết')),
+      h('div.focus-wrap',
+        h('div.panel.focus-main',
+          LT.forest.treeSvg({ species: LT.forest.speciesOf(a.block), growth: 1, dead: !completed }, 220),
+          h('p.focus-state', `${LT.fmtMin(Math.min(actual, a.planned))} / ${LT.fmtMin(a.planned)} · ${a.block}${a.intent ? ' · ' + a.intent : ''}`),
+          h('div.focus-form',
+            h('div.grid.g2', focus.el, energy.el),
+            h('label.row', h('span.dim', 'Số lần phân tâm (tự đếm, đã điền sẵn số lần rời tab)'), distr),
+            h('label.field', h('span.label', completed ? 'Kết quả' : 'Lý do'), result),
+            h('div.row', h('button.btn.cta', { type: 'button', onclick: save }, 'Lưu phiên'),
+              h('button.btn.ghost', { type: 'button', onclick: () => { S.setActive(null); LT.app.render(); } }, 'Huỷ, không ghi')))),
+        sidePanel()));
   }
 
   LT.views.focus = {

@@ -72,7 +72,7 @@
     const byD = groupFocus(list, durationBucket);
     const ds = Object.entries(byD).filter(([, v]) => v.n >= 2).sort((a, b) => b[1].avg - a[1].avg);
     if (ds.length >= 2 && ds[0][1].avg - ds.at(-1)[1].avg >= 0.8) out.push({ kind: 'info', text: `Phiên ${ds[0][0]} cho mức tập trung cao nhất (${ds[0][1].avg.toFixed(1)}/5), phiên ${ds.at(-1)[0]} thấp nhất. Ưu tiên độ dài ${ds[0][0]}.` });
-    if (weekTarget > 0 && wm.H < 0.7 * weekTarget) out.push({ kind: 'bad', text: `7 ngày qua học ${wm.H.toFixed(1)}h / mục tiêu ${weekTarget.toFixed(0)}h. Thiếu hụt kéo dài thì giảm mục tiêu trong Cài đặt hoặc giảm phạm vi, đừng học dồn.` });
+    if (weekTarget > 0 && wm.H < 0.7 * weekTarget) out.push({ kind: 'bad', text: `7 ngày qua học ${wm.H.toFixed(1)}h / mục tiêu ${weekTarget.toFixed(0)}h. Thiếu hụt kéo dài thì giảm mục tiêu trong Lịch hoặc giảm phạm vi, đừng học dồn.` });
     const byBlock = groupFocus(list, (s) => s.block || '—');
     for (const [k, v] of Object.entries(byBlock)) if (v.n >= 3 && v.avg < 2.5) out.push({ kind: 'bad', text: `Khối ${k} có mức tập trung trung bình ${v.avg.toFixed(1)}/5. Xem lại cách học khối này: đọc chủ động (tự viết lại), chia nhỏ mục tiêu mỗi phiên.` });
     if (!out.length) out.push({ kind: 'good', text: 'Không có tín hiệu bất thường trong 14 ngày gần nhất. Giữ nhịp hiện tại.' });

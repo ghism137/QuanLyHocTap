@@ -76,12 +76,31 @@
     return { P, E, rho: E > 0.005 ? P / E : null };
   }
 
-  /** Phút mục tiêu của một ngày (giảm 50% trong tuần nhẹ) */
+  /** Ngoại lệ cho riêng một ngày (màn Lịch): {minutes, plan} hoặc null */
+  function dayOverride(date = new Date()) {
+    return S().state.settings.dayOverrides?.[LT.dayKey(date)] || null;
+  }
+
+  /** Phút mục tiêu của một ngày (giảm 50% trong tuần nhẹ; ngoại lệ theo ngày thì dùng đúng số đã đặt) */
   function targetMinutes(date = new Date()) {
     const st = S().state.settings;
+    const ov = dayOverride(date);
+    if (ov && ov.minutes != null) return Number(ov.minutes) || 0;
     const base = Number(st.dailyMinutes[String(date.getDay())] || 0);
     const tl = timeline(date);
     return tl.isLight ? Math.round(base / 2) : base;
+  }
+
+  /** Thứ tự + tập khối học của một ngày: ngoại lệ theo ngày > mẫu theo thứ > mọi khối theo thứ tự mặc định */
+  function planFor(date = new Date()) {
+    const st = S().state.settings;
+    const ids = st.blocks.map((b) => b.id);
+    const ov = dayOverride(date);
+    const pick = (list) => list.filter((id) => ids.includes(id));
+    if (ov?.plan) return { ids: pick(ov.plan), source: 'date' };
+    const wk = st.dayPlans?.[String(date.getDay())];
+    if (wk) return { ids: pick(wk), source: 'weekday' };
+    return { ids, source: 'default' };
   }
   function weekTargetMinutes(date = new Date()) {
     const d0 = LT.addDays(date, -((date.getDay() + 6) % 7)); // thứ Hai
@@ -90,15 +109,16 @@
     return sum;
   }
 
-  /** Các khối học hôm nay, co giãn theo số phút mục tiêu */
-  function todayBlocks(date = new Date()) {
+  /** Các khối học của một ngày theo thứ tự trong Lịch, co giãn theo số phút mục tiêu */
+  function dayBlocks(date = new Date(), target = targetMinutes(date)) {
     const st = S().state.settings;
-    const target = targetMinutes(date);
-    const full = st.blocks.reduce((a, b) => a + Number(b.minutes || 0), 0) || 1;
-    if (!target) return [];
+    const blocks = planFor(date).ids.map((id) => st.blocks.find((b) => b.id === id)).filter(Boolean);
+    const full = blocks.reduce((a, b) => a + Number(b.minutes || 0), 0) || 1;
+    if (!target || !blocks.length) return [];
     const scale = target / full;
-    return st.blocks.map((b) => ({ ...b, minutes: Math.max(10, Math.round((b.minutes * scale) / 5) * 5) }));
+    return blocks.map((b) => ({ ...b, minutes: Math.max(10, Math.round((b.minutes * scale) / 5) * 5) }));
   }
+  const todayBlocks = dayBlocks;
 
   /** Bài đến hạn ôn */
   function dueReviews(date = new Date()) {
@@ -131,5 +151,5 @@
     return ts.length ? ts[ts.length - 1] : null;
   }
 
-  LT.progress = { allTopics, topicById, subjectOfTopic, topicProgress, tierProgress, subjectProgress, isUnlocked, canMarkDone, timeline, pace, targetMinutes, weekTargetMinutes, todayBlocks, dueReviews, priority, latestTest, DEPENDS };
+  LT.progress = { allTopics, topicById, subjectOfTopic, topicProgress, tierProgress, subjectProgress, isUnlocked, canMarkDone, timeline, pace, targetMinutes, weekTargetMinutes, todayBlocks, dayBlocks, planFor, dayOverride, dueReviews, priority, latestTest, DEPENDS };
 })();

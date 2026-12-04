@@ -18,22 +18,29 @@ Không cần build để chạy web. Có ba cách:
 | Host tĩnh (GitHub Pages, `python -m http.server`) | localStorage | Không |
 | Artifact trên claude.ai | Đồng bộ theo tài khoản (capability `db`) | Có (capability `sample`) |
 
-Dữ liệu cá nhân xuất/nhập được dạng JSON ở màn **Cài đặt**.
+Dữ liệu cá nhân xuất/nhập được dạng JSON ở màn **Hồ sơ**.
 
 ## Cấu trúc
 
 ```text
 index.html                 khung trang, nạp script theo thứ tự
-css/terminal.css           theme quant terminal
+css/terminal.css           theme quant terminal (sans cho chữ, mono cho số liệu), sáng/tối
 js/
-  util.js                  h() tạo DOM an toàn, ngày tháng, định dạng
+  util.js                  h()/svg() tạo DOM an toàn, icon, vòng tiến độ, kéo thả sắp xếp, ngày tháng
   md.js                    Markdown (marked) + LaTeX (KaTeX), escape HTML thô
   store.js                 lưu trữ: localStorage + đồng bộ db trên claude.ai
-  progress.js              p_t, P, ρ, lịch tuần, khối học, ôn tập đến hạn, P_m
+  progress.js              p_t, P, ρ, lịch tuần, khối học theo ngày (mẫu theo thứ + ngoại lệ), ôn tập, P_m
   analytics.js             giờ học, giờ hiệu dụng, hiệu suất, gợi ý điều chỉnh
+  forest.js                vẽ cây và khu rừng isometric bằng SVG
   claude.js                Hỏi Claude (giải thích, gợi ý 3 cấp, ra đề, chấm L0–L3)
-  views/*.js               7 màn: today, roadmap, topic, focus, stats, tests, library, settings
-  app.js                   router (#/route), ticker, phím tắt 1–7
+  views/forest.js          Rừng (trang chủ): rừng theo ngày/tuần/tháng + việc hôm nay
+  views/roadmap.js         Roadmap: tổng quan module (#roadmap) và trang module (#module-<id>)
+  views/topic.js           trang chủ đề (#topic-<id>)
+  views/focus.js           timer kiểu Forest
+  views/schedule.js        Lịch: planner tuần, sắp xếp khối theo thứ/ngày, khối học, lộ trình
+  views/stats.js, tests.js, library.js
+  views/profile.js         Hồ sơ: tên, thống kê tích luỹ, hướng nghề, giao diện, dữ liệu
+  app.js                   router (#tên, alias #today/#config cũ), điều hướng, ticker, phím tắt 1–8
 content-src/               NGUỒN nội dung (YAML) — sửa ở đây
   subjects.yaml            19 môn, trạng thái ready/planned
   schedule.yaml            lịch mặc định, khối học, giai đoạn

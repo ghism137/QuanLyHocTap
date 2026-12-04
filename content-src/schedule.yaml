@@ -1,4 +1,4 @@
-# Lịch mặc định. Mọi giá trị chỉnh được trong màn Cài đặt; bản chỉnh lưu trong dữ liệu cá nhân.
+# Lịch mặc định. Mọi giá trị chỉnh được trong màn Lịch; bản chỉnh lưu trong dữ liệu cá nhân.
 start_date: '2026-12-07'
 # Số phút mục tiêu theo thứ trong tuần (0 = Chủ nhật, 1 = Thứ Hai, ... 6 = Thứ Bảy)
 daily_minutes: {0: 360, 1: 120, 2: 240, 3: 240, 4: 240, 5: 120, 6: 360}

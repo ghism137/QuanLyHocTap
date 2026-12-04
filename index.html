@@ -11,22 +11,14 @@
 </head>
 <body>
 <header class="topbar">
-  <div class="brand"><span class="prompt">❯</span> ghism<span class="dim">@</span>learn <span class="cursor">_</span></div>
-  <div class="ticker" id="ticker"></div>
+  <a class="brand" href="#forest" title="Về trang Rừng"><span class="prompt">❯</span> <span id="brand-name">ghism</span><span class="dim">@</span>learn <span class="cursor">_</span></a>
+  <div class="ticker" id="ticker" aria-label="Chỉ số nhanh"></div>
   <div class="top-actions">
     <span class="storage-badge" id="storage-badge" title="Nơi đang lưu dữ liệu">LOCAL</span>
-    <button class="icon-btn" id="theme-toggle" title="Đổi sáng/tối">◐</button>
+    <button class="icon-btn" id="theme-toggle" title="Đổi sáng/tối" aria-label="Đổi sáng/tối">◐</button>
   </div>
 </header>
-<nav class="sidenav" id="sidenav">
-  <a href="#today" data-route="today"><span class="key">1</span>Hôm nay</a>
-  <a href="#roadmap" data-route="roadmap"><span class="key">2</span>Roadmap</a>
-  <a href="#focus" data-route="focus"><span class="key">3</span>Focus</a>
-  <a href="#stats" data-route="stats"><span class="key">4</span>Thống kê</a>
-  <a href="#tests" data-route="tests"><span class="key">5</span>Kiểm tra</a>
-  <a href="#library" data-route="library"><span class="key">6</span>Tài liệu</a>
-  <a href="#config" data-route="config"><span class="key">7</span>Cài đặt</a>
-</nav>
+<nav class="sidenav" id="sidenav" aria-label="Điều hướng chính"></nav>
 <main id="view" class="view" tabindex="-1"></main>
 <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
@@ -43,15 +35,17 @@
 <script src="js/store.js"></script>
 <script src="js/progress.js"></script>
 <script src="js/analytics.js"></script>
+<script src="js/forest.js"></script>
 <script src="js/claude.js"></script>
-<script src="js/views/today.js"></script>
+<script src="js/views/forest.js"></script>
 <script src="js/views/roadmap.js"></script>
 <script src="js/views/topic.js"></script>
 <script src="js/views/focus.js"></script>
+<script src="js/views/schedule.js"></script>
 <script src="js/views/stats.js"></script>
 <script src="js/views/tests.js"></script>
 <script src="js/views/library.js"></script>
-<script src="js/views/settings.js"></script>
+<script src="js/views/profile.js"></script>
 <script src="js/app.js"></script>
 </body>
 </html>

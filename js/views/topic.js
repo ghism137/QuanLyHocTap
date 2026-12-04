@@ -13,10 +13,10 @@
     return h('div',
       prereq.length ? h('p.dim', 'Tiên quyết: ', prereq.flatMap((x, i) => (i ? [', ', x] : [x]))) : null,
       h('h2', 'Mục tiêu'), h('ol.md', (t.goals || []).map((g) => h('li', LT.mdInlineEl(g)))),
-      h('h2', 'Kiến thức'), LT.mdEl(t.knowledge),
-      t.tips?.length ? [h('h2', 'Gợi ý học'), h('ul.md', t.tips.map((x) => h('li', LT.mdInlineEl(x))))] : null,
-      t.insights?.length ? [h('h2', 'Insight & lỗi hay gặp'), h('ul.md', t.insights.map((x) => h('li', LT.mdInlineEl(x))))] : null,
-      t.refs?.length ? [h('h2', 'Tài liệu'), h('ul.md', t.refs.map((r) => h('li', LT.safeUrl(r.url) ? h('a', { href: r.url, target: '_blank', rel: 'noopener' }, r.title) : r.title)))] : null);
+      h('h2.prose-h', 'Kiến thức'), LT.mdEl(t.knowledge),
+      t.tips?.length ? [h('h2.prose-h', 'Gợi ý học'), h('ul.md', t.tips.map((x) => h('li', LT.mdInlineEl(x))))] : null,
+      t.insights?.length ? [h('h2.prose-h', 'Insight & lỗi hay gặp'), h('ul.md', t.insights.map((x) => h('li', LT.mdInlineEl(x))))] : null,
+      t.refs?.length ? [h('h2.prose-h', 'Tài liệu'), h('ul.md', t.refs.map((r) => h('li', LT.safeUrl(r.url) ? h('a', { href: r.url, target: '_blank', rel: 'noopener' }, r.title) : r.title)))] : null);
   }
 
   function problemRow(p, onChange) {
@@ -38,8 +38,8 @@
   function problemsTab(t, refresh) {
     return h('div',
       h('p.dim', '● = bài cốt lõi (tính vào tiến độ). Trạng thái lưu theo bài: cùng một bài ở nhiều chủ đề dùng chung trạng thái. "AC nhờ gợi ý" và "Cần làm lại" tự vào hàng ôn sau 3 ngày.'),
-      h('table', h('thead', h('tr', h('th', 'Bài'), h('th', 'Nguồn'), h('th', 'Dạng'), h('th', 'Độ khó'), h('th', 'Trạng thái'), h('th', 'WA'), h('th', 'Submission'), h('th', ''))),
-        h('tbody', t.problems.map((p) => problemRow(p, refresh)))),
+      h('div.table-wrap', h('table', h('thead', h('tr', h('th', 'Bài'), h('th', 'Nguồn'), h('th', 'Dạng'), h('th', 'Độ khó'), h('th', 'Trạng thái'), h('th', 'WA'), h('th', 'Submission'), h('th', ''))),
+        h('tbody', t.problems.map((p) => problemRow(p, refresh))))),
       h('p.faint', 'Độ khó là ước lượng theo thang ★ của lộ trình (★★ ≈ 1200–1599, ★★★ ≈ 1600–1999).'));
   }
 
@@ -143,11 +143,17 @@
       statusSel.addEventListener('change', (e) => { S.setTopicStatus(t.id, e.target.value); refreshHead(); });
       refreshHead();
 
-            root.append(
-        h('div.row', h('a.dim', { href: '#roadmap' }, '← Roadmap'), h('span.rank.' + tier.color, tier.rank)),
-        h('div.row', { style: { marginTop: '6px' } }, h('h1', { style: { margin: 0 } }, t.title), h('span.dim', t.title_en), h('span.stars', LT.stars(t.stars))),
-        h('div.row', { style: { margin: '8px 0' } }, h('span.dim', `${t.hours} giờ ước tính · ${t.problems.length} bài · ${t.checkpoints.length} checkpoint`),
-          h('span.spacer'), prog, statusSel, h('button.btn.small.primary', { onclick: () => LT.app.go('focus', { topic: t.id, block: 'K2' }) }, '▶ Focus chủ đề này')),
+      const sid = P.subjectOfTopic(t.id);
+      const subj = LT.data.subjects.find((x) => x.id === sid);
+      this.title = t.title;
+      prog.className = 'mono';
+      root.append(
+        h('div.crumbs', h('a', { href: '#roadmap' }, 'Roadmap'), h('span.sep', '/'), h('a', { href: `#module-${sid}` }, subj ? subj.name : sub.title),
+          h('span.sep', '/'), h('a', { href: `#module-${sid}`, onclick: () => setTimeout(() => document.getElementById(`tier-${tier.key}`)?.scrollIntoView(), 50) }, tier.name)),
+        h('div.topic-head',
+          h('div.title', h('div.row', h('span.rank.' + tier.color, tier.rank), h('span.stars', { title: `Độ khó ${t.stars}/5` }, LT.stars(t.stars))),
+            h('h1', t.title), h('div.dim', t.title_en, ` · ${t.hours} giờ ước tính · ${t.problems.length} bài · ${t.checkpoints.length} checkpoint`)),
+          h('div.topic-actions', prog, statusSel, h('button.btn.cta', { onclick: () => LT.app.go('focus', { topic: t.id, block: 'K2' }) }, LT.icon('play'), 'Focus chủ đề này'))),
         progBar);
       if (st === 'none' && !P.isUnlocked(t)) root.append(h('p.amber', 'Chưa đủ tiên quyết — vẫn xem và học được, nhưng nên học các chủ đề tiên quyết trước.'));
 

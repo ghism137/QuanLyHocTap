@@ -65,7 +65,7 @@
       const m = A.metrics(list);
       const sel = h('select', { onchange: (e) => { windowDays = Number(e.target.value); LT.app.render(); } }, [7, 30, 90].map((d) => h('option', { value: d, selected: d === windowDays }, `${d} ngày`)));
       const kpi = (l, v, sub) => h('div.panel', h('div.label', l), h('div.stat', v, sub ? h('small', ' ' + sub) : null));
-      root.append(h('div.row', h('h1', 'Thống kê thời lượng & chất lượng'), h('span.spacer'), sel),
+      root.append(h('div.page-head', h('h1', 'Thống kê thời lượng & chất lượng'), h('span.spacer'), sel),
         h('div.grid.g4',
           kpi('Giờ học H', `${m.H.toFixed(1)}h`, `${m.count} phiên`),
           kpi('Giờ hiệu dụng', `${m.Heff.toFixed(1)}h`, m.eff != null ? `hiệu suất ${LT.pct(m.eff)}` : ''),
@@ -97,13 +97,13 @@
       // Nhật ký phiên
       const recent = [...S.state.sessions].reverse().slice(0, 40);
       root.append(h('div', { style: { height: '12px' } }), h('div.panel', h('h2', 'Nhật ký phiên gần đây'),
-        recent.length ? h('table', h('thead', h('tr', h('th', 'Thời điểm'), h('th', 'Khối'), h('th', 'Chủ đề'), h('th.num', 'Phút'), h('th', 'Kết quả'), h('th.num', 'Tập trung'), h('th.num', 'Phân tâm'), h('th', 'Ghi chú'), h('th', ''))),
+        recent.length ? h('div.table-wrap', h('table', h('thead', h('tr', h('th', 'Thời điểm'), h('th', 'Khối'), h('th', 'Chủ đề'), h('th.num', 'Phút'), h('th', 'Kết quả'), h('th.num', 'Tập trung'), h('th.num', 'Phân tâm'), h('th', 'Ghi chú'), h('th', ''))),
           h('tbody', recent.map((s) => h('tr',
             h('td', new Date(s.start).toLocaleString('vi-VN', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })),
             h('td', s.block || ''), h('td', s.topic ? (P.topicById(s.topic)?.title || s.topic) : ''), h('td.num', s.actual || 0),
             h('td', s.completed ? h('span.green', s.manual ? '✎ ghi tay' : '🌳') : h('span.red', '🥀')), h('td.num', s.focus || '—'), h('td.num', s.distractions ?? '—'),
             h('td.dim', s.result || s.intent || ''),
-            h('td', LT.confirmButton('×', 'xoá?', () => { S.deleteSession(s.id); LT.app.render(); }, 'btn.small'))))))
+            h('td', LT.confirmButton('×', 'xoá?', () => { S.deleteSession(s.id); LT.app.render(); }, 'btn.small')))))))
           : h('div.empty', 'Chưa có phiên học nào. Dùng màn Focus để bắt đầu.')));
     },
   };
