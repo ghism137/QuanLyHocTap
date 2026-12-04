@@ -204,6 +204,20 @@
     return wrap;
   }
 
+  /** Dải chọn gọn: 7 nhóm màu × 3 loài, luôn hiện (dùng ở Focus). Tên loài ở tooltip và ở dòng nhãn. */
+  function strip(selected, onPick) {
+    const btns = [];
+    const wrap = LT.h('div.tree-strip', { role: 'radiogroup', 'aria-label': 'Chọn loài cây' }, COLORS.map((c) =>
+      LT.h('div.ts-group', { title: c.name }, TREES.filter((t) => t.color === c.id).map((t) => {
+        const b = LT.h('button.ts-item' + (t.id === selected ? '.on' : ''), { type: 'button', role: 'radio', 'aria-checked': String(t.id === selected), 'aria-label': t.name, title: `${t.name} · ${t.kind === 'flower' ? 'hoa' : 'cây'} ${c.name.toLowerCase()}`, 'data-tree': t.id,
+          onclick: () => { select(t.id); onPick(t.id); } }, miniTree(t.id, false, 30));
+        btns.push(b); return b;
+      }))));
+    function select(id) { btns.forEach((x) => { const on = x.dataset.tree === id; x.classList.toggle('on', on); x.setAttribute('aria-checked', String(on)); }); }
+    wrap.select = select;
+    return wrap;
+  }
+
   function sessionTitle(sess) {
     const t = new Date(sess.start);
     const topic = sess.topic ? (LT.progress.topicById(sess.topic)?.title || sess.topic) : '';
@@ -255,5 +269,5 @@
     return root;
   }
 
-  LT.forest = { COLORS, TREES, SPECIES, SPECIES_NAME, speciesOf, blockTree, treeOf, treeSvg, miniTree, picker, plot, sessionTitle };
+  LT.forest = { COLORS, TREES, SPECIES, SPECIES_NAME, speciesOf, blockTree, treeOf, treeSvg, miniTree, picker, strip, plot, sessionTitle };
 })();

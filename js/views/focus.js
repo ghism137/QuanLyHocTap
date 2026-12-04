@@ -58,20 +58,28 @@
     setMin(minutes);
     let tree = LT.forest.blockTree(params.block || 'K2');
     let picked = false; // đã tự chọn loài thì đổi khối không ghi đè
-    const blockSel = h('select', { onchange: () => { if (!picked) { tree = LT.forest.blockTree(blockSel.value); pickBox.replaceChildren(...pickParts()); } paintTree(); } }, st.blocks.map((b) => h('option', { value: b.id, selected: b.id === (params.block || 'K2') }, `${b.id} · ${b.name}`)));
+    const blockSel = h('select', { onchange: () => { if (!picked) { tree = LT.forest.blockTree(blockSel.value); pickStrip.select(tree); } paintTree(); } }, st.blocks.map((b) => h('option', { value: b.id, selected: b.id === (params.block || 'K2') }, `${b.id} · ${b.name}`)));
     const topicSel = h('select', topicOptions(params.topic || ''));
     const intent = h('input', { type: 'text', placeholder: 'Phiên này sẽ làm gì? (ví dụ: AC Movie Festival bằng C++)' });
     const strict = h('input', { type: 'checkbox', checked: st.strictFocus ?? false, onchange: (e) => S.setSetting('strictFocus', e.target.checked) });
-    const treeBox = h('div');
+    const treeBox = h('div', { title: 'Chọn loài bên dưới', style: { cursor: 'pointer' }, onclick: () => pickStrip.scrollIntoView({ behavior: 'smooth', block: 'center' }) });
     const caption = h('div.dim', { style: { fontSize: '13px' } });
     const pickName = h('b');
-    const pickParts = () => [
-      h('summary', h('span.label', { style: { margin: 0 } }, 'Loài cây'), pickName, h('span.dim', { style: { fontSize: '12px' } }, '· bấm để chọn (7 màu × 3 loài)')),
-      LT.forest.picker(tree, (id) => { tree = id; picked = true; paintTree(); })];
-    const pickBox = h('details.tree-pick-box.field', pickParts());
+    const pickKind = h('span.dim', { style: { fontSize: '12px' } });
+    const pickStrip = LT.forest.strip(tree, (id) => { tree = id; picked = true; paintTree(); });
+    // Bảng đầy đủ (có tên từng loài) mở khi cần
+    const pickFull = h('details.tree-pick-box',
+      h('summary', h('span.link-like', 'xem tên từng loài')),
+      LT.forest.picker(tree, (id) => { tree = id; picked = true; pickStrip.select(id); paintTree(); }));
+    const pickBox = h('div.field',
+      h('div.row', { style: { gap: '8px', alignItems: 'baseline' } }, h('span.label', { style: { margin: 0 } }, 'Cây sẽ trồng'), pickName, pickKind),
+      pickStrip, pickFull);
     function paintTree() {
       treeBox.replaceChildren(LT.forest.treeSvg({ species: tree, growth: 1 }, 200));
       pickName.textContent = treeName(tree);
+      const info = LT.forest.TREES.find((x) => x.id === tree);
+      const col = LT.forest.COLORS.find((c) => c.id === info?.color);
+      pickKind.textContent = info ? `· ${info.kind === 'flower' ? 'hoa' : 'cây'} ${col ? col.name.toLowerCase() : ''}${picked ? '' : ' · mặc định của khối'}` : '';
       caption.textContent = `Giữ tập trung đến hết giờ để trồng ${treeName(tree)}. Bỏ ngang thì cây chết.`;
     }
     paintTree();
