@@ -1,17 +1,27 @@
 /* Router + khung ứng dụng */
 (function () {
   const LT = window.LT; const { h } = LT;
-  const ROUTES = ['today', 'roadmap', 'focus', 'stats', 'tests', 'library', 'settings', 'topic'];
+  // Hash chỉ dùng tên đơn giản (#today, #topic-greedy) vì claude.ai chỉ truyền #tên giữa URL và trang.
+  // Tham số tạm (ví dụ khối/thời lượng cho Focus) đi qua LT.app.go(), không nằm trong hash.
+  const ROUTES = ['today', 'roadmap', 'focus', 'stats', 'tests', 'library', 'config', 'topic'];
   let current = null;
+  let pending = null;
 
   function parseHash() {
-    const raw = location.hash.replace(/^#\/?/, '') || 'today';
-    const [path, query] = raw.split('?');
-    const parts = path.split('/');
-    const name = ROUTES.includes(parts[0]) ? parts[0] : 'today';
-    const params = Object.fromEntries(new URLSearchParams(query || ''));
-    if (name === 'topic') params.id = decodeURIComponent(parts[1] || '');
+    let raw = location.hash.replace(/^#\/?/, '') || 'today';
+    // Tương thích dạng cũ #/topic/x và #/settings
+    raw = raw.replace(/^topic\//, 'topic-').replace(/^settings$/, 'config').split('?')[0];
+    let name = raw, params = {};
+    if (raw.startsWith('topic-')) { name = 'topic'; params.id = decodeURIComponent(raw.slice(6)); }
+    if (!ROUTES.includes(name)) name = 'today';
+    if (pending && pending.name === name) { params = { ...params, ...pending.params }; }
+    pending = null;
     return { name, params };
+  }
+
+  function go(name, params = {}) {
+    pending = { name, params };
+    if (location.hash === '#' + name) render(); else location.hash = name;
   }
 
   function applyTheme() {
@@ -38,7 +48,7 @@
     el.replaceChildren(...items.map(([k, v]) => h('span.tk', k + ' ', h('b', v))));
     if (active && !active.phase) {
       const left = active.planned * 60 - (Date.now() - active.start) / 1000;
-      el.prepend(h('a.tk', { href: '#/focus' }, '⏱ ', h('b.green', left > 0 ? LT.fmtClock(left) : 'xong')));
+      el.prepend(h('a.tk', { href: '#focus' }, '⏱ ', h('b.green', left > 0 ? LT.fmtClock(left) : 'xong')));
     }
   }
 
@@ -62,7 +72,7 @@
     b.title = sync ? 'Đồng bộ theo tài khoản claude.ai' : 'Lưu trong trình duyệt này';
   }
 
-  LT.app = { render, applyTheme };
+  LT.app = { render, applyTheme, go };
 
   window.addEventListener('hashchange', () => { render(); document.getElementById('view').scrollTop = 0; });
   document.getElementById('theme-toggle').addEventListener('click', () => {
@@ -70,8 +80,8 @@
   });
   document.addEventListener('keydown', (e) => {
     if (e.target.closest('input, textarea, select') || e.metaKey || e.ctrlKey || e.altKey) return;
-    const map = { 1: 'today', 2: 'roadmap', 3: 'focus', 4: 'stats', 5: 'tests', 6: 'library', 7: 'settings' };
-    if (map[e.key]) location.hash = '#/' + map[e.key];
+    const map = { 1: 'today', 2: 'roadmap', 3: 'focus', 4: 'stats', 5: 'tests', 6: 'library', 7: 'config' };
+    if (map[e.key]) location.hash = map[e.key];
   });
   setInterval(ticker, 15000);
 

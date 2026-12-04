@@ -9,7 +9,7 @@
 
   function overview(t) {
     const P = LT.progress;
-    const prereq = (t.prereq || []).map((id) => { const x = P.topicById(id); return x ? h('a', { href: `#/topic/${id}` }, x.title) : id; });
+    const prereq = (t.prereq || []).map((id) => { const x = P.topicById(id); return x ? h('a', { href: `#topic-${id}` }, x.title) : id; });
     return h('div',
       prereq.length ? h('p.dim', 'Tiên quyết: ', prereq.flatMap((x, i) => (i ? [', ', x] : [x]))) : null,
       h('h2', 'Mục tiêu'), h('ol.md', (t.goals || []).map((g) => h('li', LT.mdInlineEl(g)))),
@@ -143,12 +143,11 @@
       statusSel.addEventListener('change', (e) => { S.setTopicStatus(t.id, e.target.value); refreshHead(); });
       refreshHead();
 
-      const focusQ = new URLSearchParams({ topic: t.id, block: 'K2' });
-      root.append(
-        h('div.row', h('a.dim', { href: '#/roadmap' }, '← Roadmap'), h('span.rank.' + tier.color, tier.rank)),
+            root.append(
+        h('div.row', h('a.dim', { href: '#roadmap' }, '← Roadmap'), h('span.rank.' + tier.color, tier.rank)),
         h('div.row', { style: { marginTop: '6px' } }, h('h1', { style: { margin: 0 } }, t.title), h('span.dim', t.title_en), h('span.stars', LT.stars(t.stars))),
         h('div.row', { style: { margin: '8px 0' } }, h('span.dim', `${t.hours} giờ ước tính · ${t.problems.length} bài · ${t.checkpoints.length} checkpoint`),
-          h('span.spacer'), prog, statusSel, h('a.btn.small.primary', { href: `#/focus?${focusQ}` }, '▶ Focus chủ đề này')),
+          h('span.spacer'), prog, statusSel, h('button.btn.small.primary', { onclick: () => LT.app.go('focus', { topic: t.id, block: 'K2' }) }, '▶ Focus chủ đề này')),
         progBar);
       if (st === 'none' && !P.isUnlocked(t)) root.append(h('p.amber', 'Chưa đủ tiên quyết — vẫn xem và học được, nhưng nên học các chủ đề tiên quyết trước.'));
 

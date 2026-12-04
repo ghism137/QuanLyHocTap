@@ -2,7 +2,7 @@
   const LT = window.LT; const { h } = LT;
   LT.views = LT.views || {};
 
-  function topicLink(t) { return h('a', { href: `#/topic/${t.id}` }, t.title); }
+  function topicLink(t) { return h('a', { href: `#topic-${t.id}` }, t.title); }
 
   LT.views.today = {
     title: 'Hôm nay',
@@ -47,12 +47,12 @@
         if (b.id === 'K1') suggestion = h('span.dim', 'Toán — theo checklist (nội dung web đang soạn)');
         else if (b.id === 'K4') suggestion = h('span.dim', 'Ôn bài đến hạn + ghi nhật ký lỗi');
         else suggestion = focusTopic ? topicLink(focusTopic) : h('span.dim', '—');
-        const q = new URLSearchParams({ block: b.id, min: String(b.minutes) });
-        if (focusTopic && b.id !== 'K1' && b.id !== 'K4') q.set('topic', focusTopic.id);
+        const q = { block: b.id, min: String(b.minutes) };
+        if (focusTopic && b.id !== 'K1' && b.id !== 'K4') q.topic = focusTopic.id;
         return h('tr', h('td', h('b', b.id)), h('td', b.name), h('td', suggestion), h('td.num', `${LT.fmtMin(d)} / ${LT.fmtMin(b.minutes)}`),
-          h('td', h('a.btn.small.primary', { href: `#/focus?${q}` }, '▶ Focus')));
+          h('td', h('button.btn.small.primary', { onclick: () => LT.app.go('focus', q) }, '▶ Focus')));
       }) : [h('tr', h('td', { colspan: 5 }, h('span.dim', 'Hôm nay không có mục tiêu học (chỉnh trong Cài đặt).')))];
-      const blockPanel = h('div.panel', h('div.panel-head', h('h2', 'Các khối hôm nay'), h('a.dim', { href: '#/settings' }, 'chỉnh lịch')),
+      const blockPanel = h('div.panel', h('div.panel-head', h('h2', 'Các khối hôm nay'), h('a.dim', { href: '#config' }, 'chỉnh lịch')),
         h('table', h('thead', h('tr', h('th', 'Khối'), h('th', 'Nội dung'), h('th', 'Gợi ý'), h('th.num', 'Đã / mục tiêu'), h('th', ''))), h('tbody', blockRows)));
 
       const learnPanel = h('div.panel', h('h2', learning.length ? 'Đang học' : 'Đề xuất bắt đầu'),
@@ -65,13 +65,13 @@
       const due = P.dueReviews(now);
       const duePanel = h('div.panel', h('h2', `Ôn đến hạn (${due.length})`),
         due.length ? h('table', h('tbody', due.map((p) => h('tr',
-          h('td', LT.safeUrl(p.url) ? h('a', { href: p.url, target: '_blank', rel: 'noopener' }, p.name) : p.name), h('td', h('a.dim', { href: `#/topic/${p.topic.id}` }, p.topic.title)),
+          h('td', LT.safeUrl(p.url) ? h('a', { href: p.url, target: '_blank', rel: 'noopener' }, p.name) : p.name), h('td', h('a.dim', { href: `#topic-${p.topic.id}` }, p.topic.title)),
           h('td', h('button.btn.small.primary', { onclick: () => { S.reviewResult(p.pid, true); LT.toast('Đã lên mốc ôn tiếp theo'); } }, '✓ giải lại được'), ' ',
             h('button.btn.small.danger', { onclick: () => { S.reviewResult(p.pid, false); LT.toast('Hẹn ôn lại sau 3 ngày'); } }, '✗ chưa'))))))
           : h('div.dim', 'Không có bài nào đến hạn.'));
 
       const sug = A.suggestions(now).slice(0, 3);
-      const sugPanel = h('div.panel', h('div.panel-head', h('h2', 'Gợi ý điều chỉnh'), h('a.dim', { href: '#/stats' }, 'xem thống kê')),
+      const sugPanel = h('div.panel', h('div.panel-head', h('h2', 'Gợi ý điều chỉnh'), h('a.dim', { href: '#stats' }, 'xem thống kê')),
         sug.map((s) => h('div.suggest.' + s.kind, s.text)));
 
       const sessPanel = h('div.panel', h('h2', 'Phiên hôm nay'),

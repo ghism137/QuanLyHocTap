@@ -64,5 +64,17 @@
 
   const safeUrl = (u) => (typeof u === 'string' && /^https:\/\//.test(u) ? u : null);
 
-  Object.assign(LT, { esc, h, dayKey, parseDay, addDays, daysBetween, fmtMin, fmtClock, stars, pct, clamp, bar, asciiBar, toast, debounce, safeUrl, WEEKDAYS });
+  /** Nút xác nhận bằng hai lần bấm (confirm() bị chặn trong khung artifact của claude.ai). */
+  function confirmButton(label, armedLabel, action, cls = 'btn') {
+    let timer = null;
+    const b = h('button.' + cls, { type: 'button' }, label);
+    b.addEventListener('click', () => {
+      if (b.dataset.armed) { clearTimeout(timer); delete b.dataset.armed; b.textContent = label; action(); return; }
+      b.dataset.armed = '1'; b.textContent = armedLabel;
+      timer = setTimeout(() => { delete b.dataset.armed; b.textContent = label; }, 4000);
+    });
+    return b;
+  }
+
+  Object.assign(LT, { confirmButton, esc, h, dayKey, parseDay, addDays, daysBetween, fmtMin, fmtClock, stars, pct, clamp, bar, asciiBar, toast, debounce, safeUrl, WEEKDAYS });
 })();

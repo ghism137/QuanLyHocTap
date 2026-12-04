@@ -13,7 +13,8 @@
     },
     renderer(tok) {
       if (!window.katex) return LT.esc(tok.raw);
-      try { return window.katex.renderToString(tok.text, { displayMode: tok.display, throwOnError: false, output: 'html' }); }
+      // MathML: trình duyệt tự vẽ, không cần CSS/font KaTeX (font tự host bị chặn khi chạy trên claude.ai)
+      try { return window.katex.renderToString(tok.text, { displayMode: tok.display, throwOnError: false, output: 'mathml' }); }
       catch { return LT.esc(tok.raw); }
     },
   };

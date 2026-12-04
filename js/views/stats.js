@@ -103,7 +103,7 @@
             h('td', s.block || ''), h('td', s.topic ? (P.topicById(s.topic)?.title || s.topic) : ''), h('td.num', s.actual || 0),
             h('td', s.completed ? h('span.green', s.manual ? '✎ ghi tay' : '🌳') : h('span.red', '🥀')), h('td.num', s.focus || '—'), h('td.num', s.distractions ?? '—'),
             h('td.dim', s.result || s.intent || ''),
-            h('td', h('button.btn.small', { title: 'Xoá phiên', onclick: () => { if (confirm('Xoá phiên này?')) { S.deleteSession(s.id); LT.app.render(); } } }, '×'))))))
+            h('td', LT.confirmButton('×', 'xoá?', () => { S.deleteSession(s.id); LT.app.render(); }, 'btn.small'))))))
           : h('div.empty', 'Chưa có phiên học nào. Dùng màn Focus để bắt đầu.')));
     },
   };

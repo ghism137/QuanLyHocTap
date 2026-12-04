@@ -154,7 +154,7 @@
     root.append(h('div.focus-wrap',
       h('div.panel', h('h2', 'Đang tập trung'), tree, clock, state,
         h('div.row', { style: { justifyContent: 'center' } },
-          h('button.btn.danger', { onclick: () => { if (confirm('Bỏ cuộc? Cây sẽ chết và phiên được ghi là bỏ ngang.')) finish(false); } }, 'Bỏ cuộc'))),
+          LT.confirmButton('Bỏ cuộc', 'Bấm lần nữa: cây sẽ chết', () => finish(false), 'btn.danger'))),
       sidePanel()));
     update();
     tick = setInterval(update, 1000);

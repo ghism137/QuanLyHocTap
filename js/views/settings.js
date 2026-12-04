@@ -1,7 +1,7 @@
 (function () {
   const LT = window.LT; const { h } = LT;
 
-  LT.views.settings = {
+  LT.views.config = {
     title: 'Cài đặt',
     render(root) {
       const S = LT.store; const st = S.state.settings;
@@ -29,11 +29,21 @@
         try { S.importJSON(await f.text()); LT.toast('Đã nhập dữ liệu'); LT.app.render(); }
         catch (err) { LT.toast('Không nhập được: ' + err.message); }
       } });
+      // Tải file bị chặn trong khung artifact của claude.ai → luôn có thêm nút sao chép và ô hiển thị JSON.
+      const exportBox = h('textarea', { readonly: true, style: { display: 'none', minHeight: '120px', marginTop: '8px' } });
       const exportBtn = h('button.btn', { onclick: () => {
-        const blob = new Blob([S.exportJSON()], { type: 'application/json' });
-        const a = h('a', { href: URL.createObjectURL(blob), download: `quanlyhoctap-${LT.dayKey()}.json` });
-        document.body.append(a); a.click(); a.remove();
-      } }, '⇩ Xuất JSON');
+        try {
+          const blob = new Blob([S.exportJSON()], { type: 'application/json' });
+          const a = h('a', { href: URL.createObjectURL(blob), download: `quanlyhoctap-${LT.dayKey()}.json` });
+          document.body.append(a); a.click(); a.remove();
+        } catch { /* bị chặn: dùng nút sao chép */ }
+      } }, '⇩ Tải JSON');
+      const copyBtn = h('button.btn', { onclick: async () => {
+        const text = S.exportJSON();
+        exportBox.value = text; exportBox.style.display = 'block';
+        try { await navigator.clipboard.writeText(text); LT.toast('Đã sao chép JSON — dán vào một file .json để lưu'); }
+        catch { exportBox.select(); LT.toast('Không sao chép tự động được: chọn nội dung trong ô và sao chép tay'); }
+      } }, '⧉ Sao chép JSON');
 
       root.append(h('h1', 'Cài đặt'),
         h('div.grid.g2',
@@ -60,9 +70,9 @@
           h('div.panel', h('h2', 'Dữ liệu'),
             h('p', 'Đang lưu: ', S.mode === 'sync' ? h('b.green', 'đồng bộ theo tài khoản claude.ai') : h('b.amber', 'chỉ trong trình duyệt này (localStorage)')),
             h('p.dim', 'Nên xuất JSON định kỳ để sao lưu. Nhập JSON sẽ ghi đè toàn bộ dữ liệu hiện tại.'),
-            h('div.row', exportBtn, h('button.btn', { onclick: () => fileIn.click() }, '⇧ Nhập JSON'), fileIn),
+            h('div.row', exportBtn, copyBtn, h('button.btn', { onclick: () => fileIn.click() }, '⇧ Nhập JSON'), fileIn), exportBox,
             h('hr'),
-            h('button.btn.danger', { onclick: () => { if (confirm('Xoá toàn bộ tiến độ, ghi chú và phiên học? Không hoàn tác được (hãy xuất JSON trước).')) { S.importJSON(JSON.stringify({ app: 'QuanLyHocTap', docs: { core: {}, notes: {} } })); LT.toast('Đã xoá dữ liệu'); LT.app.render(); } } }, 'Xoá toàn bộ dữ liệu'))));
+            LT.confirmButton('Xoá toàn bộ dữ liệu', 'Bấm lần nữa để xoá vĩnh viễn', () => { S.importJSON(JSON.stringify({ app: 'QuanLyHocTap', docs: { core: {}, notes: {} } })); LT.toast('Đã xoá dữ liệu'); LT.app.render(); }, 'btn.danger'))));
     },
   };
 })();

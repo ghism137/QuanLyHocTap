@@ -39,7 +39,7 @@
             const unlocked = P.isUnlocked(t);
             const pr = P.topicProgress(t);
             const missing = (t.prereq || []).filter((p) => !['done', 'skip'].includes(S.topic(p).status)).map((p) => P.topicById(p)?.title || p);
-            return h('div.card.' + st + (unlocked || st !== 'none' ? '' : '.locked'), { onclick: () => { location.hash = `#/topic/${t.id}`; }, title: missing.length ? 'Cần học trước: ' + missing.join(', ') : '' },
+            return h('div.card.' + st + (unlocked || st !== 'none' ? '' : '.locked'), { onclick: () => { location.hash = `#topic-${t.id}`; }, title: missing.length ? 'Cần học trước: ' + missing.join(', ') : '' },
               h('div.row', h('span.t', t.title), h('span.spacer'), h('span.stars', LT.stars(t.stars))),
               h('div.en', t.title_en),
               h('div.row', h('span.st-' + st, STATUS[st]), h('span.spacer'), h('span.dim', `${t.hours}h · ${t.problems.length} bài`)),
