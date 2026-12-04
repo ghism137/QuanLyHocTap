@@ -22,13 +22,12 @@
 <main id="view" class="view" tabindex="-1"></main>
 <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
-<!-- Thư viện: thử bản đóng gói trước, thiếu thì lấy từ CDN (phiên bản cố định) -->
+<!-- Thư viện: CDN cố định phiên bản trước (claude.ai chỉ cho script từ CDN được duyệt; bản claude.ai không có vendor/),
+     rồi bản đóng gói trong vendor/ cho khi mở offline. Thiếu cả hai thì nội dung hiện dạng chữ thường, trang vẫn chạy. -->
+<script src="https://cdn.jsdelivr.net/npm/katex@0.16.47/dist/katex.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/marked@15.0.12/lib/marked.umd.js"></script>
 <script src="vendor/katex/katex.min.js"></script>
 <script src="vendor/marked.umd.js"></script>
-<script>
-  if (!window.katex) document.write('<script src="https://cdn.jsdelivr.net/npm/katex@0.16.47/dist/katex.min.js"><\/script>');
-  if (!window.marked) document.write('<script src="https://cdn.jsdelivr.net/npm/marked@15.0.12/lib/marked.umd.js"><\/script>');
-</script>
 <script src="content/data.js"></script>
 <script src="js/util.js"></script>
 <script src="js/md.js"></script>

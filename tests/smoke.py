@@ -20,7 +20,9 @@ try:
     with sync_playwright() as p:
         b = p.chromium.launch()
         pg = b.new_page(viewport={"width": 1366, "height": 900})
-        pg.on("console", lambda m: errors.append(f"console.{m.type}: {m.text}") if m.type in ("error",) else None)
+        # Lỗi mạng tới CDN/Google Fonts khi máy không có mạng không phải lỗi của trang: vendor/ thay thế.
+        NET = ("ERR_TUNNEL_CONNECTION_FAILED", "ERR_NAME_NOT_RESOLVED", "ERR_INTERNET_DISCONNECTED", "ERR_CONNECTION_REFUSED")
+        pg.on("console", lambda m: errors.append(f"console.{m.type}: {m.text}") if m.type == "error" and not any(x in m.text for x in NET) else None)
         pg.on("pageerror", lambda e: errors.append(f"pageerror: {e}"))
         base = "http://localhost:8765/index.html"
         pg.goto(base + "#forest"); pg.wait_for_timeout(600)
