@@ -21,7 +21,7 @@ try:
         b = p.chromium.launch()
         pg = b.new_page(viewport={"width": 1366, "height": 900})
         # Lỗi mạng tới CDN/Google Fonts khi máy không có mạng không phải lỗi của trang: vendor/ thay thế.
-        NET = ("ERR_TUNNEL_CONNECTION_FAILED", "ERR_NAME_NOT_RESOLVED", "ERR_INTERNET_DISCONNECTED", "ERR_CONNECTION_REFUSED")
+        NET = ("ERR_TUNNEL_CONNECTION_FAILED", "ERR_NAME_NOT_RESOLVED", "ERR_INTERNET_DISCONNECTED", "ERR_CONNECTION_REFUSED", "ERR_CONNECTION_TIMED_OUT")
         pg.on("console", lambda m: errors.append(f"console.{m.type}: {m.text}") if m.type == "error" and not any(x in m.text for x in NET) else None)
         pg.on("pageerror", lambda e: errors.append(f"pageerror: {e}"))
         base = "http://localhost:8765/index.html"
@@ -171,12 +171,21 @@ try:
         for tab in ["Dạng bài", "Bài tập", "Checkpoint", "C++ / Python", "Ghi chú", "Hỏi Claude"]:
             pg.click(f".tabs button:has-text('{tab}')"); pg.wait_for_timeout(250)
             pg.screenshot(path=str(OUT / f"topic_tab_{tab.replace(' ', '').replace('/', '')}.png"), full_page=True)
-        # Lịch: chọn Thứ Hai, tắt K1, đặt lịch riêng cho một ngày
+        # Lịch: chọn Thứ Hai, bỏ K1, sửa phút K2, thêm lại K1; đặt lịch riêng cho một ngày; thêm giai đoạn lộ trình
         pg.goto(base + "#schedule"); pg.wait_for_timeout(300)
         pg.locator(".pday").nth(0).click(); pg.wait_for_timeout(200)
-        pg.locator(".ed-row[data-key=K1] input[type=checkbox]").uncheck(); pg.wait_for_timeout(200)
+        pg.click("button[aria-label='Bỏ K1 khỏi ngày này']"); pg.wait_for_timeout(200)
         plan = pg.evaluate("() => LT.store.state.settings.dayPlans['1']")
-        if not plan or "K1" in plan: errors.append(f"tắt khối K1 cho Thứ Hai không lưu: {plan}")
+        if not plan or "K1" in plan: errors.append(f"bỏ khối K1 cho Thứ Hai không lưu: {plan}")
+        pg.fill("input[aria-label='Số phút khối K2']", "70"); pg.press("input[aria-label='Số phút khối K2']", "Tab"); pg.wait_for_timeout(200)
+        pg.select_option("select[aria-label='Chọn khối để thêm']", "K1"); pg.click(".ed-add button"); pg.wait_for_timeout(200)
+        mon = pg.evaluate("() => ({ p: LT.store.state.settings.dayPlans['1'], m: LT.store.state.settings.dayMins['1'], t: LT.store.state.settings.dailyMinutes['1'] })")
+        if mon["p"][-1] != "K1" or mon["m"].get("K2") != 70 or mon["t"] != sum(mon["m"].values()):
+            errors.append(f"sửa phút / thêm khối cho Thứ Hai không đúng: {mon}")
+        pg.click("text=Thêm giai đoạn"); pg.wait_for_timeout(200)
+        if len(pg.evaluate("() => LT.progress.phases()")) != 7: errors.append("thêm giai đoạn lộ trình không lưu")
+        pg.click("button:has-text('Về mặc định') >> nth=-1"); pg.click("button:has-text('Bấm lần nữa')"); pg.wait_for_timeout(200)
+        if pg.evaluate("() => LT.store.state.settings.phases") is not None: errors.append("không về được giai đoạn mặc định")
         pg.click(".seg button:has-text('Chỉ ngày')"); pg.wait_for_timeout(200)
         pg.click(".panel .row .btn.small:has-text('1h')"); pg.wait_for_timeout(200)
         ov = pg.evaluate("() => Object.values(LT.store.state.settings.dayOverrides)")

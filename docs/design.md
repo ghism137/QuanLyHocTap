@@ -17,7 +17,7 @@ Tài liệu phân tích – thiết kế đầy đủ nằm trên claude.ai: *Ph
 | Điều hướng | Học: Rừng · Roadmap · Focus · Lịch. Theo dõi: Thống kê · Kiểm tra · Tài liệu. Hồ sơ ở cuối. Điện thoại: 4 mục + "Thêm" |
 | Trang chủ | Rừng: mỗi phiên một cây (bộ sưu tập 7 màu × 3 loài cây/hoa; chọn loài khi bắt đầu Focus, mặc định theo khối đặt ở Lịch; cỡ theo số phút, bỏ ngang = cây chết; Hồ sơ hiện bộ sưu tập), xem theo ngày/tuần/tháng |
 | Roadmap | Chia theo module (môn) và nhóm; module có nội dung mở trang riêng với bậc + chủ đề |
-| Lịch | Mẫu lịch theo thứ (số phút + thứ tự/tập khối) và ngoại lệ cho riêng một ngày |
+| Lịch | Mẫu lịch theo thứ (tổng phút, tập + thứ tự khối, phút từng khối, giờ bắt đầu) và ngoại lệ cho riêng một ngày; sửa/thêm/xoá khối và giai đoạn lộ trình ngay trong màn Lịch |
 
 ## Mô hình dữ liệu cá nhân
 
@@ -25,7 +25,7 @@ Lưu thành các document (cùng tên ở localStorage `lt:<tên>` và ở db `d
 
 | Document | Nội dung |
 |---|---|
-| `core` | settings (kể cả `name`, `dayPlans`, `dayOverrides`, `blocks[].tree`), trạng thái chủ đề, trạng thái bài tập (kèm lịch ôn), checkpoint, thư viện, điểm kiểm tra, `dataLog` (nhật ký xuất/gộp/ghi đè/khôi phục, 100 dòng) |
+| `core` | settings (kể cả `name`, `dayPlans`, `dayMins`, `dayStart`, `dayOverrides` (`plan`, `mins`, `minutes`, `start`), `phases` (null = theo `schedule.yaml`), `blocks[].tree`), trạng thái chủ đề, trạng thái bài tập (kèm lịch ôn), checkpoint, thư viện, điểm kiểm tra, `dataLog` (nhật ký xuất/gộp/ghi đè/khôi phục, 100 dòng) |
 | `notes` | ghi chú Markdown theo chủ đề |
 | `sessions-YYYY-MM` | các phiên học trong tháng (phiên mới có `tree` = loài cây) |
 

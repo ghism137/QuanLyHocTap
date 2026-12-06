@@ -23,7 +23,11 @@
       // Thêm ở bản giao diện 2 (dữ liệu cũ không có thì dùng mặc định này):
       name: 'ghism',     // tên hiển thị ở Hồ sơ và thanh trên
       dayPlans: {},      // '0'..'6' -> [id khối theo thứ tự] (mẫu lịch theo thứ; thiếu = mọi khối)
-      dayOverrides: {},  // 'YYYY-MM-DD' -> {minutes, plan:[id khối]} (ngoại lệ cho riêng một ngày)
+      dayOverrides: {},  // 'YYYY-MM-DD' -> {minutes, plan:[id khối], mins?:{id: phút}, start?:'HH:MM'} (ngoại lệ cho riêng một ngày)
+      // Thêm ở bản Lịch 3 (thiếu = như cũ):
+      dayMins: {},       // '0'..'6' -> {id khối: phút} (phút từng khối đặt riêng cho thứ đó; thiếu = co giãn theo blocks[].minutes)
+      dayStart: {},      // '0'..'6' -> 'HH:MM' (giờ bắt đầu học, để hiện khung giờ từng khối)
+      phases: null,      // [{id, name, weeks}] giai đoạn lộ trình đã sửa; null = theo nội dung (schedule.yaml)
     },
     topics: {},      // topicId -> {status, startedAt, doneAt}
     problems: {},    // pid -> {status, wa, link, note, updatedAt, review:{stage, due}}
