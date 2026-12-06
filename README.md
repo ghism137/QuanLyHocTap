@@ -46,7 +46,7 @@ js/
   views/profile.js         Hồ sơ: tên, thống kê tích luỹ, hướng nghề, giao diện, dữ liệu
   app.js                   router (#tên, alias #today/#config cũ), điều hướng, ticker, phím tắt 1–8
 content-src/               NGUỒN nội dung (YAML) — sửa ở đây
-  subjects.yaml            19 môn, trạng thái ready/planned
+  subjects.yaml            18 môn, trạng thái ready/planned
   schedule.yaml            lịch mặc định, khối học, giai đoạn
   references.yaml          thư viện tài liệu
   algorithms/              môn Thuật toán: _subject.yaml + tier0..3.yaml
@@ -54,6 +54,7 @@ content-src/               NGUỒN nội dung (YAML) — sửa ở đây
   math/t0..t5/             roadmap Toán dạng đề cương (chỉ _subject.yaml)
   prog/p1..p4/             nhóm Lập trình: P1 có tier-*.yaml chi tiết, P2–P4 dạng đề cương
   sysdesign/s1..s3/        nhóm System Design: S1 có tier-*.yaml chi tiết, S2, S3 dạng đề cương
+  ml/m1..m3/               nhóm ML/AI: M1, M2 có tier-*.yaml chi tiết, M3 dạng đề cương
 content/                   SINH RA bởi scripts/build_content.py (đừng sửa tay)
   data.js / data.json      toàn bộ nội dung cho web
   links.txt                mọi link để kiểm tra

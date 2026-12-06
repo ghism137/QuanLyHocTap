@@ -24,6 +24,8 @@ summary: |
   - Tài liệu Feast (point-in-time join), Evidently (drift), RAGAS (đánh giá RAG), vLLM
 
   Phụ thuộc khác môn: kiểm định thống kê từ T4, ANN search và giải mã LLM từ A3, nền system design từ S1.
+
+  Nếu học S3 cùng lúc với M3 (LLM, RAG và đánh giá), xem bảng "Gợi ý: học M3 song song với S3" ở trang module M3: thứ tự ghép cặp chủ đề và cách làm chung một đồ án RAG.
 tiers:
 - key: 's3-foundations'
   name: 'Nền: hệ thống ML trong production'

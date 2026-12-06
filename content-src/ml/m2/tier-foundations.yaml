@@ -1,0 +1,241 @@
+# M2 · Tầng A — Nền: mạng nơ-ron và lan truyền ngược (UDL ch.1–4, 7.1–7.4; Karpathy micrograd; CS231n)
+- id: dl-shallow-deep-networks
+  title: 'Học có giám sát, mạng nông và mạng sâu'
+  title_en: Supervised learning, shallow and deep networks
+  stars: 1
+  hours: 5
+  goals:
+    - 'Viết được mạng nông và mạng sâu dưới dạng ma trận, đếm số tham số.'
+    - 'Giải thích vì sao mạng ReLU là hàm tuyến tính từng mảnh và đếm số vùng tuyến tính trong trường hợp một chiều.'
+    - 'Giải thích vì sao độ sâu cho nhiều vùng hơn độ rộng với cùng số tham số.'
+  knowledge: |
+    **Học có giám sát (UDL ch.2).** Mô hình $f(x; \phi)$ với tham số $\phi$; loss $L(\phi)$ đo độ lệch giữa $f(x_i; \phi)$ và $y_i$ trên tập train; huấn luyện là tìm $\hat\phi = \arg\min L(\phi)$. Hồi quy tuyến tính là trường hợp $f = \phi_0 + \phi_1 x$. Mạng nơ-ron chỉ đổi dạng của $f$; mọi thứ còn lại (loss, tối ưu, đánh giá) giữ nguyên như ở M1.
+
+    **Mạng nông (ch.3).** Một lớp ẩn với $D$ đơn vị, hàm kích hoạt $a$ (thường là ReLU, $a(z) = \max(0, z)$):
+    $$h = a(\theta_0 + \Theta x),\qquad y = \phi_0 + \phi^\top h.$$
+    Với đầu vào $D_i$ chiều, đầu ra $D_o$ chiều: $\Theta$ cỡ $D \times D_i$, nên số tham số là $D(D_i + 1) + D_o(D + 1)$.
+
+    **Tuyến tính từng mảnh.** Mỗi đơn vị ReLU "bật" ở một phía của siêu phẳng $\theta_{d0} + \theta_d^\top x = 0$ và "tắt" ở phía kia. Trong mỗi vùng mà tập đơn vị đang bật không đổi, mạng là một hàm tuyến tính. Với đầu vào một chiều, $D$ đơn vị chia trục số thành tối đa $D + 1$ khoảng. Với $D_i$ chiều, số vùng tối đa là $\sum_{j=0}^{D_i}\binom{D}{j}$ (số vùng mà $D$ siêu phẳng chia được). **Định lý xấp xỉ phổ quát**: với đủ nhiều đơn vị, mạng nông xấp xỉ được mọi hàm liên tục trên miền compact tới độ chính xác tuỳ ý. Định lý không nói cần bao nhiêu đơn vị, và câu trả lời có thể là rất nhiều.
+
+    **Mạng sâu (ch.4).** Xếp chồng $K$ lớp: $h_k = a(\beta_{k-1} + \Omega_{k-1}h_{k-1})$. Ghép hai mạng nông, mạng thứ hai "gập" lại đầu ra của mạng thứ nhất: mỗi vùng của lớp sau được lặp lại trên mọi vùng của lớp trước. Vì vậy số vùng tăng theo hàm mũ của độ sâu: với đầu vào một chiều, $K$ lớp mỗi lớp $D$ đơn vị tạo được tối đa $(D + 1)^K$ vùng, trong khi số tham số chỉ tăng tuyến tính theo $K$. Đó là một lý do (không phải lý do duy nhất) khiến mạng sâu hiệu quả hơn mạng rộng.
+
+    **Thuật ngữ.** Độ rộng (số đơn vị mỗi lớp), độ sâu (số lớp ẩn), pre-activation $z$ (trước $a$), activation $h$ (sau $a$), siêu tham số (độ rộng, độ sâu, learning rate) khác tham số ($\phi$, học từ dữ liệu).
+
+    Liên hệ khác môn: logistic regression ở M1 (`ml-logistic-regression`) chính là mạng không có lớp ẩn với đầu ra sigmoid.
+
+    **Tự kiểm (Hiểu)**
+    1. Vì sao mạng ReLU là hàm tuyến tính từng mảnh? Mạng nông $D$ đơn vị với đầu vào một chiều có tối đa bao nhiêu vùng?
+    2. Vì sao độ sâu cho nhiều vùng hơn độ rộng với cùng số tham số?
+    3. Định lý xấp xỉ phổ quát nói gì và không nói gì?
+  patterns:
+    - id: SD1
+      name: Đếm tham số và vùng
+      signs: 'Cho kiến trúc mạng kết nối đầy đủ, hỏi số tham số hoặc khả năng biểu diễn.'
+      approach: 'Mỗi lớp tuyến tính $D_{in} \to D_{out}$ có $D_{out}(D_{in} + 1)$ tham số; số vùng tối đa: một lớp ReLU $D$ đơn vị trên đường thẳng là $D + 1$, chồng $K$ lớp là $(D+1)^K$.'
+  problems:
+    - {name: 'UDL notebook 3.3 Shallow Network Regions', src: 'UDL', url: 'https://github.com/udlbook/udlbook/blob/main/Notebooks/Chap03/3_3_Shallow_Network_Regions.ipynb', stars: 1, pattern: SD1, core: true}
+    - {name: 'UDL notebook 4.1 Composing Networks', src: 'UDL', url: 'https://github.com/udlbook/udlbook/blob/main/Notebooks/Chap04/4_1_Composing_Networks.ipynb', stars: 2, pattern: SD1, core: true}
+    - {name: 'UDL notebook 3.1 Shallow Networks I', src: 'UDL', url: 'https://github.com/udlbook/udlbook/blob/main/Notebooks/Chap03/3_1_Shallow_Networks_I.ipynb', stars: 1, pattern: SD1, core: false}
+    - {name: 'Tự cài: mạng ReLU 1 chiều bằng NumPy, đếm số điểm gãy của đầu ra trên lưới mịn, so mạng 1 lớp 12 đơn vị với mạng 2 lớp 3 đơn vị', src: 'Tự cài', url: 'https://udlbook.github.io/udlbook/', stars: 2, pattern: SD1, core: false}
+  implement:
+    - 'Hàm `relu_net(x, layers)` với `layers` là danh sách `(W, b)`; đếm vùng bằng cách tìm các chỗ đạo hàm số của đầu ra đổi giá trị trên lưới $10^5$ điểm; vẽ đầu ra của mạng nông và mạng sâu cùng số tham số.'
+  checkpoints:
+    - {id: CP1, text: 'Notebook UDL 3.3 và 4.1 chạy xong, trả lời các câu hỏi trong notebook (checklist M2.1).', evidence: 'Notebook'}
+    - {id: CP2, text: 'Trả lời bằng văn bản 3 câu Tự kiểm.', evidence: 'Ghi chú'}
+  tips:
+    - 'Đọc UDL theo thứ tự chương; mỗi chương có notebook đi kèm. Làm notebook ngay sau khi đọc, đừng đọc liền nhiều chương.'
+  insights:
+    - 'UDL ch.4 vẽ cách lớp sau "gập" không gian đầu vào; hình đó là trực giác tốt nhất cho câu "vì sao sâu".'
+  refs:
+    - {title: 'Prince, Understanding Deep Learning ch.2–4 (PDF miễn phí)', url: 'https://udlbook.github.io/udlbook/'}
+    - {title: 'UDL notebooks (GitHub)', url: 'https://github.com/udlbook/udlbook/tree/main/Notebooks'}
+
+- id: dl-micrograd
+  title: 'Autograd vô hướng: micrograd'
+  title_en: Scalar autograd with micrograd
+  stars: 2
+  hours: 6
+  prereq: [dl-shallow-deep-networks]
+  goals:
+    - 'Gõ lại micrograd: đồ thị tính toán, backward theo thứ tự topo.'
+    - 'Giải thích vì sao gradient phải cộng dồn và vì sao cần thứ tự topo.'
+    - 'Huấn luyện một MLP nhỏ bằng autograd tự viết và so gradient với PyTorch.'
+  knowledge: |
+    **Ý tưởng.** Mỗi số là một nút `Value` nhớ giá trị `data`, gradient `grad` $= \partial L/\partial(\text{node})$, các nút con tạo ra nó, và hàm `_backward` biết cách đẩy gradient của nó xuống các con. Phép tính tạo ra đồ thị có hướng không chu trình (DAG); backward là áp quy tắc chuỗi trên DAG đó (reverse-mode autodiff, T2 `autodiff-backprop`).
+
+    **Đạo hàm cục bộ.** Với $c = a + b$: $\partial c/\partial a = 1$, nên `a.grad += c.grad`. Với $c = a \cdot b$: `a.grad += b.data * c.grad`, `b.grad += a.data * c.grad`. Với $c = \tanh a$: `a.grad += (1 - c.data**2) * c.grad`. Với $c = a^n$: `a.grad += n * a.data**(n-1) * c.grad`.
+
+    **Vì sao `+=`.** Một nút có thể được dùng nhiều lần, ví dụ $b = a + a$ hoặc $a$ đi vào hai neuron. Theo quy tắc chuỗi nhiều biến, gradient là **tổng** đóng góp qua mọi đường đi. Gán `=` sẽ ghi đè đóng góp của đường trước. Cũng vì thế phải đặt `grad = 0` trước mỗi lần backward (chính là `zero_grad()` trong PyTorch).
+
+    **Vì sao thứ tự topo.** `_backward` của một nút chỉ được gọi khi `grad` của nó đã đủ, tức sau khi mọi nút dùng nó đã đẩy gradient xuống. Sắp xếp topo (DFS, thêm nút vào danh sách sau khi đã thăm hết các con) rồi duyệt ngược bảo đảm điều đó. Đặt `L.grad = 1` rồi gọi `_backward` theo thứ tự ngược.
+
+    **Từ vô hướng tới tensor.** micrograd tính trên từng số nên chậm hàng triệu lần so với PyTorch, nhưng cơ chế giống hệt: PyTorch làm cùng việc trên tensor, mỗi phép toán có hàm backward tính trên cả ma trận (chủ đề `dl-mlp-numpy`).
+
+    **Tự kiểm (Hiểu)**
+    1. Vì sao phải cộng dồn (`+=`) gradient chứ không gán? Ví dụ một đồ thị mà gán sẽ cho kết quả sai.
+    2. Thứ tự topo cần thiết vì đâu? Duyệt sai thứ tự thì hỏng ở đâu?
+    3. Vì sao phải đặt lại gradient về 0 trước mỗi lần backward?
+  patterns:
+    - id: AG1
+      name: Thêm một phép toán vào autograd
+      signs: 'Cần một phép toán mới (exp, log, relu, chia).'
+      approach: 'Viết forward → đạo hàm cục bộ theo từng đầu vào → `_backward` cộng dồn `local_grad * out.grad` → test bằng sai phân và bằng PyTorch.'
+  problems:
+    - {name: 'Karpathy: The spelled-out intro to neural networks and backpropagation: building micrograd (xem và gõ lại)', src: 'Karpathy', url: 'https://github.com/karpathy/micrograd', stars: 2, pattern: AG1, core: true}
+    - {name: 'Tự cài: micrograd có +, *, -, /, pow, exp, tanh, relu; huấn luyện MLP 2 lớp trên make_moons, gradient trùng PyTorch tới 1e-10 (float64)', src: 'Tự cài', url: 'https://github.com/karpathy/micrograd', stars: 2, pattern: AG1, core: true}
+    - {name: 'Tự cài: tái hiện lỗi dùng = thay += trên đồ thị b = a + a và a dùng ở hai neuron, chỉ ra gradient sai', src: 'Tự cài', url: 'https://docs.pytorch.org/docs/stable/notes/autograd.html', stars: 1, pattern: AG1, core: false}
+  implement:
+    - 'Lớp `Value` khoảng 100 dòng; `Neuron`, `Layer`, `MLP` có `parameters()`; vòng huấn luyện: forward, `zero_grad`, `backward`, cập nhật `p.data -= lr * p.grad`. Test: cùng biểu thức viết bằng `torch.tensor(..., dtype=torch.float64, requires_grad=True)`.'
+  checkpoints:
+    - {id: CP1, text: 'micrograd tự gõ có test so với PyTorch cho mọi phép toán; MLP phân loại make_moons đúng > 95% (checklist M2.1).', evidence: 'Repo hoặc notebook'}
+    - {id: CP2, text: 'Trả lời bằng văn bản 3 câu Tự kiểm.', evidence: 'Ghi chú'}
+  tips:
+    - 'Gõ lại cùng video nhưng tạm dừng trước mỗi `_backward` để tự viết đạo hàm cục bộ rồi mới xem.'
+  insights:
+    - 'Cùng một ý "gradient cộng dồn qua mọi đường đi" giải thích vì sao residual connection giúp gradient chảy tốt (`dl-resnet-cifar`): đường tắt cộng thêm một đường đi có đạo hàm bằng 1.'
+  refs:
+    - {title: 'Karpathy, Neural Networks: Zero to Hero — bài 1 (micrograd)', url: 'https://karpathy.ai/zero-to-hero.html'}
+    - {title: 'karpathy/micrograd (GitHub)', url: 'https://github.com/karpathy/micrograd'}
+    - {title: 'PyTorch — Autograd mechanics', url: 'https://docs.pytorch.org/docs/stable/notes/autograd.html'}
+
+- id: dl-mlp-numpy
+  title: 'MLP 2 lớp bằng NumPy với gradient check (câu 1 đề M2)'
+  title_en: Two-layer MLP in NumPy with gradient checking
+  stars: 3
+  hours: 8
+  prereq: [dl-micrograd]
+  goals:
+    - 'Cài forward và backward dạng ma trận cho MLP 2 lớp (ReLU, softmax cross-entropy) không dùng autograd.'
+    - 'Gradient check bằng sai phân hữu hạn cho sai số tương đối dưới $10^{-6}$ (câu 1 đề M2, mức L2).'
+    - 'Huấn luyện trên dữ liệu xoắn ốc đạt trên 95% và giải thích đường loss (mức L3).'
+  knowledge: |
+    **Forward** cho một batch $X$ cỡ $N \times D$, lớp ẩn $H$ đơn vị, $C$ lớp:
+    $$Z_1 = XW_1 + b_1,\quad A_1 = \mathrm{ReLU}(Z_1),\quad Z_2 = A_1W_2 + b_2,\quad P = \mathrm{softmax}(Z_2),$$
+    $$L = -\frac1N\sum_i \log P_{i, y_i} + \frac\lambda2\big(\|W_1\|^2 + \|W_2\|^2\big).$$
+    Kích thước: $W_1$ là $D \times H$, $W_2$ là $H \times C$, $Z_2$ và $P$ là $N \times C$.
+
+    **Backward.** Đặt $Y$ là ma trận one-hot của nhãn. Quy tắc nhớ: gradient theo một ma trận có **cùng kích thước** với ma trận đó, nên chỉ có một cách ghép các phép nhân cho đúng kích thước.
+    - $\dfrac{\partial L}{\partial Z_2} = \dfrac{1}{N}(P - Y)$ (như softmax regression ở M1).
+    - $\dfrac{\partial L}{\partial W_2} = A_1^\top\dfrac{\partial L}{\partial Z_2} + \lambda W_2$ (cỡ $H \times C$), $\dfrac{\partial L}{\partial b_2} = \sum_i \dfrac{\partial L}{\partial Z_{2,i}}$.
+    - $\dfrac{\partial L}{\partial A_1} = \dfrac{\partial L}{\partial Z_2}W_2^\top$ (cỡ $N \times H$).
+    - $\dfrac{\partial L}{\partial Z_1} = \dfrac{\partial L}{\partial A_1} \odot \mathbb{1}[Z_1 > 0]$ (ReLU cho gradient qua nơi nó dương, chặn nơi còn lại).
+    - $\dfrac{\partial L}{\partial W_1} = X^\top\dfrac{\partial L}{\partial Z_1} + \lambda W_1$, $\dfrac{\partial L}{\partial b_1} = \sum_i \dfrac{\partial L}{\partial Z_{1,i}}$.
+
+    **Softmax ổn định số.** Trừ $\max_j z_j$ khỏi mỗi dòng trước khi lấy mũ (không đổi kết quả vì softmax bất biến khi cộng hằng số); tính $\log P$ bằng log-sum-exp thay vì $\log(\mathrm{softmax})$.
+
+    **Gradient check.** Với mỗi tham số $\theta_j$ (hoặc một mẫu ngẫu nhiên vài chục toạ độ khi mạng lớn):
+    $$g_j^{\text{num}} = \frac{L(\theta + h e_j) - L(\theta - h e_j)}{2h},\qquad \text{rel} = \frac{|g_j - g_j^{\text{num}}|}{\max(|g_j|, |g_j^{\text{num}}|)}.$$
+    - Dùng `float64` và $h \approx 10^{-5}$–$10^{-6}$; `float32` chỉ có khoảng 7 chữ số nên không bao giờ đạt $10^{-6}$.
+    - Sai phân trung tâm có sai số $O(h^2)$; một phía chỉ $O(h)$.
+    - Tắt mọi thứ ngẫu nhiên (dropout) và dùng ít điểm dữ liệu.
+    - ReLU có điểm gãy: nếu một $z$ nằm trong khoảng $h$ quanh 0, sai phân "nhảy qua" điểm gãy và cho sai số lớn dù gradient đúng. Kiểm vài điểm khởi tạo khác nhau trước khi kết luận có lỗi.
+
+    **Dữ liệu xoắn ốc** (CS231n): 3 lớp, mỗi lớp là một nhánh xoắn ốc trong mặt phẳng. Không phân tách tuyến tính: softmax tuyến tính chỉ đạt khoảng 50%, MLP 100 đơn vị ẩn đạt trên 95%.
+
+    **Đọc đường loss (mức L3).**
+    - Loss ban đầu phải xấp xỉ $\log C$ ($\log 3 \approx 1{,}099$) khi khởi tạo nhỏ: mạng đoán đều mọi lớp. Lệch nhiều là dấu hiệu khởi tạo hoặc loss sai.
+    - Thường có một đoạn gần phẳng ở đầu: mạng mới học được biên tuyến tính, phải chờ các đơn vị ẩn chia mặt phẳng thành các vùng phù hợp với nhánh xoắn.
+    - Sau đó giảm nhanh rồi chững lại ở mức do regularization quyết định.
+    - Learning rate quá lớn: loss dao động hoặc thành NaN. Quá nhỏ: giảm đều nhưng rất chậm.
+
+    **Tự kiểm (Hiểu)**
+    1. Vì sao gradient check dùng sai phân trung tâm và `float64`? Vì sao ReLU có thể làm gradient check báo lỗi giả?
+    2. Loss ở bước 0 phải xấp xỉ bao nhiêu, và vì sao đó là phép kiểm tra đầu tiên?
+    3. Đường loss trên dữ liệu xoắn ốc có đoạn phẳng ở đầu vì sao?
+  patterns:
+    - id: MLP1
+      name: Backprop dạng ma trận
+      signs: 'Cài tay gradient cho một lớp tuyến tính, kích hoạt hoặc loss.'
+      approach: 'Viết kích thước mọi tensor → gradient theo ma trận có cùng kích thước → ghép phép nhân cho khớp kích thước → gradient check từng lớp riêng rồi cả mạng.'
+  problems:
+    - {name: 'Tự cài: MLP 2 lớp NumPy (ReLU, softmax CE, L2), gradient check sai số tương đối < 1e-6 cho mọi tham số (câu 1 đề M2, mức L2)', src: 'Tự cài', url: 'https://cs231n.github.io/neural-networks-case-study/', stars: 3, pattern: MLP1, core: true}
+    - {name: 'Tự cài: huấn luyện MLP trên dữ liệu xoắn ốc 3 lớp đạt > 95%, vẽ biên quyết định và đường loss, giải thích các đoạn của đường loss (câu 1 đề M2, mức L3)', src: 'Tự cài', url: 'https://cs231n.github.io/neural-networks-case-study/', stars: 3, pattern: MLP1, core: true}
+    - {name: 'CS231n notes: Backpropagation, Intuitions (đọc và làm lại ví dụ)', src: 'CS231n', url: 'https://cs231n.github.io/optimization-2/', stars: 2, pattern: MLP1, core: false}
+    - {name: 'UDL notebook 7.2 Backpropagation', src: 'UDL', url: 'https://github.com/udlbook/udlbook/blob/main/Notebooks/Chap07/7_2_Backpropagation.ipynb', stars: 2, pattern: MLP1, core: false}
+  implement:
+    - 'Lớp `TwoLayerNet` với `loss(X, y)` trả về `(L, grads)`; hàm `grad_check(f, params, n_samples)` lấy ngẫu nhiên toạ độ; dữ liệu xoắn ốc 3 × 100 điểm; huấn luyện full-batch, lr khoảng 1, $\lambda = 10^{-3}$, 10.000 bước.'
+  checkpoints:
+    - {id: CP1, text: 'Gradient check < 1e-6 cho W1, b1, W2, b2 (câu 1 đề M2, mức L2; checklist M2.1).', evidence: 'Notebook'}
+    - {id: CP2, text: 'Độ chính xác > 95% trên xoắn ốc, có đồ thị biên và đường loss kèm giải thích (mức L3).', evidence: 'Notebook'}
+    - {id: CP3, text: 'Trả lời bằng văn bản 3 câu Tự kiểm.', evidence: 'Ghi chú'}
+  tips:
+    - 'Kiểm từng lớp riêng (linear, ReLU, softmax CE) bằng gradient check trước khi ghép cả mạng; lỗi ghép sẽ dễ tìm hơn nhiều.'
+  insights:
+    - 'Đây là bước mà autograd sẽ làm thay bạn từ chủ đề sau; làm tay một lần là cách duy nhất để sau này đọc được lỗi gradient của mạng lớn.'
+  lang:
+    py: |
+      - `np.add.at` hoặc đánh chỉ số `P[np.arange(N), y]` để lấy xác suất của nhãn đúng mà không tạo ma trận one-hot.
+      - `scipy.special.logsumexp(Z, axis=1, keepdims=True)` cho log-softmax ổn định.
+  refs:
+    - {title: 'CS231n — Putting it together: Minimal Neural Network Case Study', url: 'https://cs231n.github.io/neural-networks-case-study/'}
+    - {title: 'CS231n — Backpropagation, Intuitions', url: 'https://cs231n.github.io/optimization-2/'}
+    - {title: 'UDL ch.7.1–7.4 Gradients', url: 'https://udlbook.github.io/udlbook/'}
+
+- id: dl-pytorch-basics
+  title: 'PyTorch: tensor, autograd, nn.Module, vòng lặp huấn luyện'
+  title_en: 'PyTorch basics: tensors, autograd, modules, training loop'
+  stars: 1
+  hours: 5
+  prereq: [dl-mlp-numpy]
+  goals:
+    - 'Viết lại MLP bằng `nn.Module`, `DataLoader`, optimizer, và kiểm gradient của autograd trùng bản NumPy.'
+    - 'Viết vòng lặp huấn luyện chuẩn có tách train và eval.'
+    - 'Biết các bẫy thường gặp: quên `zero_grad`, quên `eval`, tensor trên khác thiết bị, `.item()` trong vòng lặp.'
+  knowledge: |
+    **Tensor và autograd.** Tensor có `requires_grad=True` được theo dõi; mỗi phép toán tạo nút trong đồ thị; `loss.backward()` cộng dồn gradient vào `.grad` của các lá, đúng như micrograd. `torch.no_grad()` tắt theo dõi (dùng khi đánh giá và khi cập nhật tham số bằng tay). `.detach()` cắt một tensor khỏi đồ thị.
+
+    **`nn.Module`.** Khai báo lớp con trong `__init__`, tính trong `forward`. `model.parameters()` liệt kê mọi tham số đã đăng ký. `nn.Linear(in, out)` lưu trọng số cỡ `(out, in)` và tính $xW^\top + b$.
+
+    **Vòng lặp huấn luyện chuẩn.**
+    ```python
+    for epoch in range(E):
+        model.train()
+        for xb, yb in train_loader:
+            xb, yb = xb.to(device), yb.to(device)
+            loss = loss_fn(model(xb), yb)
+            opt.zero_grad()
+            loss.backward()
+            opt.step()
+        model.eval()
+        with torch.no_grad():
+            ...  # đo loss/accuracy trên validation
+    ```
+
+    **`train()` và `eval()`** đổi hành vi của các lớp có trạng thái: dropout (bật/tắt) và BatchNorm (dùng thống kê của batch hay thống kê tích luỹ, `dl-normalization`). Chúng **không** tắt autograd; phải dùng thêm `torch.no_grad()`.
+
+    **Vì sao `zero_grad` mỗi bước.** `backward` cộng dồn vào `.grad` (cùng lý do `+=` ở micrograd). Quên `zero_grad` thì gradient của các bước trước bị cộng thêm, giống tăng learning rate dần dần. Cố ý không xoá để cộng dồn qua vài batch nhỏ chính là kỹ thuật gradient accumulation.
+
+    **Loss có sẵn.** `nn.CrossEntropyLoss` nhận **logit** (chưa softmax) và nhãn dạng số nguyên; nó tự làm log-softmax. Thêm softmax trước nó là lỗi phổ biến: mô hình vẫn học nhưng gradient yếu đi.
+
+    **Thiết bị và tốc độ.** Mô hình và dữ liệu phải cùng thiết bị (`.to(device)`). `loss.item()` buộc đồng bộ GPU với CPU; gọi mỗi bước làm chậm, nên cộng dồn rồi đọc ở cuối epoch. Trên Colab chọn runtime GPU.
+
+    **Tự kiểm (Hiểu)**
+    1. `model.train()` và `model.eval()` đổi gì? Vì sao vẫn cần `torch.no_grad()` khi đánh giá?
+    2. Vì sao phải `zero_grad` mỗi bước? Khi nào cố ý không làm?
+    3. Vì sao không đặt softmax trước `nn.CrossEntropyLoss`?
+  patterns:
+    - id: PT1
+      name: Vòng huấn luyện PyTorch chuẩn
+      signs: 'Huấn luyện bất kỳ mô hình nào bằng PyTorch.'
+      approach: 'Dataset/DataLoader → model.to(device) → loss nhận logit → optimizer → vòng train (zero_grad, backward, step) → vòng eval trong no_grad → ghi log mỗi epoch.'
+  problems:
+    - {name: 'PyTorch tutorial: Learn the Basics (tensors, datasets, autograd, optimization)', src: 'PyTorch', url: 'https://docs.pytorch.org/tutorials/beginner/basics/intro.html', stars: 1, pattern: PT1, core: true}
+    - {name: 'Tự cài: viết lại MLP xoắn ốc bằng nn.Module; nạp cùng trọng số với bản NumPy và kiểm gradient trùng tới 1e-10 (float64)', src: 'Tự cài', url: 'https://docs.pytorch.org/tutorials/beginner/basics/autogradqs_tutorial.html', stars: 2, pattern: PT1, core: true}
+    - {name: 'Tự cài: MLP trên MNIST bằng DataLoader, vòng train/eval tách biệt, đạt > 97% test', src: 'Tự cài', url: 'https://docs.pytorch.org/tutorials/beginner/basics/optimization_tutorial.html', stars: 2, pattern: PT1, core: false}
+  implement:
+    - 'Hàm `train_one_epoch(model, loader, opt, loss_fn, device)` và `evaluate(model, loader, device)` dùng lại cho mọi chủ đề sau của M2; lưu log loss/accuracy mỗi epoch vào list để vẽ.'
+  checkpoints:
+    - {id: CP1, text: 'Gradient PyTorch trùng bản NumPy; MLP MNIST > 97%.', evidence: 'Notebook'}
+    - {id: CP2, text: 'Trả lời bằng văn bản 3 câu Tự kiểm.', evidence: 'Ghi chú'}
+  tips:
+    - 'Đặt seed (`torch.manual_seed`) cho mọi thí nghiệm so sánh; nếu không, chênh lệch giữa hai lần chạy có thể lớn hơn hiệu ứng bạn đang đo.'
+  insights:
+    - 'Hai hàm `train_one_epoch` và `evaluate` là bộ khung cho `dl-double-descent`, `dl-resnet-cifar`, `dl-transformer-gpt`; viết cẩn thận một lần.'
+  lang:
+    py: |
+      - `nn.Linear` lưu `weight` cỡ `(out_features, in_features)`: khi nạp $W_1$ cỡ $D \times H$ từ NumPy, dùng `W1.T`.
+      - `torch.set_default_dtype(torch.float64)` khi so gradient với NumPy; đổi lại `float32` khi huấn luyện thật.
+  refs:
+    - {title: 'PyTorch — Learn the Basics', url: 'https://docs.pytorch.org/tutorials/beginner/basics/intro.html'}
+    - {title: 'PyTorch — Automatic Differentiation with torch.autograd', url: 'https://docs.pytorch.org/tutorials/beginner/basics/autogradqs_tutorial.html'}
+    - {title: 'Dive into Deep Learning ch.2–5', url: 'https://d2l.ai/'}

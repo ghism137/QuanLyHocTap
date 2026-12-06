@@ -1,0 +1,273 @@
+# Roadmap M3 · LLM, RAG và đánh giá (dạng đề cương). Viết ngày 2026-12-06 cùng docs/ml-roadmaps.md; từ nay sửa trực tiếp file này.
+# Mỗi bậc `locked: true` + `topics` là dict: id, title, stars, src, prereq (khác môn: 'M2·dl-attention'), practice (Làm), understand (Hiểu).
+# Khi soạn nội dung chi tiết cho một bậc: bỏ `locked`/`note`/`topics`, thêm `file: <tên>.yaml` và giữ nguyên `id` chủ đề.
+id: 'm3'
+code: 'M3'
+title: 'LLM, RAG và đánh giá'
+title_en: 'LLMs, RAG and evaluation'
+tutor: 'kỹ sư LLM và gia sư về mô hình ngôn ngữ, RAG và đánh giá'
+quiz_format: '1 câu tính bằng tay (merge BPE, Recall@k/MRR/nDCG, số tham số của GPT hoặc LoRA), 1 câu suy ra hoặc giải thích hàm mục tiêu (pretraining, SFT, DPO, RRF), 1 câu thiết kế đánh giá (bộ test, thước đo, kiểm định thống kê hoặc độ tin cậy của LLM-as-judge) và 1 tình huống RAG hoặc fine-tune cho dữ liệu tiếng Việt, yêu cầu chọn giữa prompt, RAG và fine-tune có lý do. Kèm 3 câu hỏi lại sẽ hỏi sau khi nộp.'
+languages: [py]
+stars_note: 'Thang ★ của nhóm ML/AI: ★ dùng được bằng thư viện, ★★ suy ra được công thức và chọn đúng công cụ, ★★★ tự cài bằng NumPy hoặc PyTorch và kiểm bằng số, ★★★★ đọc được bài báo hoặc chương sách nâng cao và chứng minh lại.'
+summary: |
+  Roadmap **mức đích L3**, học theo phụ thuộc, không gắn lịch. Nội dung chi tiết chưa soạn: mỗi chủ đề mới có nguồn, độ khó, tiên quyết, dòng **Làm** và dòng **Hiểu**.
+
+  Hai trục theo checklist M3.1–M3.9: Sebastian Raschka, *Build a Large Language Model (From Scratch)* (Manning 2024, sách trả phí; code miễn phí ở repo `rasbt/LLMs-from-scratch`, 7 chương và phụ lục A–E) cho phần tự cài GPT, pretraining, fine-tune, LoRA; Chip Huyen, *AI Engineering* (O'Reilly 2025, trả phí) cho đánh giá, prompt, RAG và tối ưu suy luận. Bổ sung miễn phí: Karpathy (tokenizer, minbpe), Stanford CS336 (Spring 2026), các bài báo gốc (Attention, BPE, LoRA, InstructGPT, DPO, RAG, SBERT, ColBERT, BEIR, RRF, Chinchilla).
+
+  Đề M3 có 7 câu, câu 1 (BPE) và câu 2 (thước đo retrieval) có ω = 2. Kiểm tra lại cần trung bình ≥ 2,5.
+
+  Phụ thuộc khác môn: transformer và attention từ M2, giải mã LLM và ANN search từ A3, kiểm định thống kê từ T4, entropy và KL từ T3. Phần serving trùng với S3 (`mls-llm-serving`, `mls-rag-architecture`): M3 học cơ chế bên trong mô hình và cách đánh giá, S3 học thiết kế hệ thống quanh nó.
+
+  **Gợi ý: học M3 song song với S3** (nếu bạn chọn hướng AI Engineer ở Track B). Đây là đề xuất của mình, không phải phụ thuộc bắt buộc; app vẫn tính tiến độ hai môn riêng.
+
+  Ba nguyên tắc:
+  1. **Cơ chế trước, thiết kế sau.** Khi hai chủ đề nói về cùng một thứ, học chủ đề M3 (cài và đo) trước chủ đề S3 (thiết kế quanh nó). Đi ngược lại thì design doc chỉ chép lại thuật ngữ.
+  2. **Một sản phẩm chung.** Bộ test tiếng Việt dựng ở `llm-eval-methods` và đồ án RAG luật lao động của S3 là **một** dự án: M3 lo chất lượng retrieval, faithfulness và số đo; S3 lo kiến trúc, trích dẫn, cập nhật chỉ mục, độ trễ và chi phí. Đừng làm hai đồ án riêng.
+  3. **Xen kẽ theo loại việc.** M3 nặng code và toán, S3 nặng viết design doc. Xen kẽ trong tuần (ví dụ ngày code M3, ngày viết S3) thay vì làm hết môn này mới sang môn kia.
+
+  | Chặng | M3 | S3 | Chỗ nối |
+  |---|---|---|---|
+  | 1 | Tầng A–B: tokenizer → GPT từ đầu → pretraining nhỏ | Tầng A–B: hệ thống ML production, đóng khung bài toán, dữ liệu, feature store | Độc lập; dùng chặng này để chốt yêu cầu và số liệu cho đồ án RAG (`mls-design-framing`) |
+  | 2 | Tầng C: fine-tune, SFT, LoRA, DPO | Tầng C: đánh giá offline, chế độ suy luận, serving bằng FastAPI + Docker | `llm-lora` trước `mls-finetuning-data` (Chiều sâu S3) |
+  | 3 | Tầng D: phương pháp đánh giá, độ tin cậy của judge, McNemar | Tầng D: drift, monitoring, học liên tục; `mls-online-experiments` (Chiều sâu) | Dựng bộ test tiếng Việt chung ở `llm-eval-methods`; McNemar và A/B test cùng một tư duy kiểm định |
+  | 4 | Tầng E: `llm-inference-optimization`, rồi `llm-retrieval-metrics` → `llm-hybrid-retrieval` → `llm-rag-project` | Tầng E: `mls-llm-serving` → `mls-rag-architecture` → `mls-rag-evaluation` → `mls-mlops-infra`; `mls-llm-judge` (Chiều sâu) | `llm-inference-optimization` trước `mls-llm-serving` (câu 4 đề S3 mức L3 chính là đầu ra M3.8); `llm-hybrid-retrieval` trước `mls-rag-architecture`; `llm-judge-reliability` (chặng 3) trước `mls-rag-evaluation`; `llm-rag-project` và đồ án S3 là một |
+  | 5 | `llm-retest` | `mls-design-retest` | Làm hai bài kiểm tra cách nhau ít nhất vài ngày |
+  | Sau đó | Chiều sâu: `llm-cs336-basics` → `llm-cs336-systems` | Chiều sâu: `mls-llm-inference-internals`, `mls-quantization` | Cài attention dạng tiled trước khi đọc PagedAttention |
+
+  Điều kiện vào: M2 xong (`dl-retest` ≥ 2,5) cho M3; S1 xong cho S3. Agent (*AI Engineering* ch.6, checklist M3.7) học ở `mls-agents` của S3.
+tiers:
+- key: 'm3-tokens'
+  name: 'Tokenizer và dữ liệu văn bản'
+  rank: 'Tầng A'
+  rating: 'Raschka ch.1–2; Karpathy GPT Tokenizer'
+  color: 'gray'
+  locked: true
+  note: 'đề cương — chưa soạn nội dung'
+  topics:
+  - id: 'llm-overview'
+    title: 'LLM là gì: pretraining, fine-tune, kiến trúc decoder-only'
+    stars: 1
+    src: 'Raschka ch.1 Understanding Large Language Models; AI Engineering ch.1'
+    prereq: ['M2·dl-transformer-gpt']
+    practice: 'Vẽ sơ đồ vòng đời một LLM (dữ liệu → pretraining → SFT → alignment → suy luận) và gắn mỗi bước với chủ đề M3 tương ứng.'
+    understand: 'Encoder-only, decoder-only và encoder-decoder khác nhau ở attention mask nào và hợp với việc gì?'
+  - id: 'llm-bpe-tokenizer'
+    title: 'BPE và tokenizer cho tiếng Việt (câu 1 đề M3)'
+    stars: 3
+    src: 'Raschka ch.2; Karpathy, Let''s build the GPT Tokenizer; minbpe exercise; Sennrich et al. (2016)'
+    prereq: ['llm-overview']
+    practice: 'Chạy tay 3 bước merge trên {"low": 5, "lower": 2, "newest": 6, "widest": 3}; tự cài BPE mức byte theo bài tập minbpe; đo số token của cùng một đoạn tiếng Việt và tiếng Anh với vài tokenizer.'
+    understand: 'Vì sao tiếng Việt có dấu tốn nhiều token hơn và điều đó ảnh hưởng chi phí, độ dài ngữ cảnh, chất lượng thế nào?'
+  - id: 'llm-text-data'
+    title: 'Dữ liệu cho LM: cửa sổ trượt, embedding token và vị trí'
+    stars: 2
+    src: 'Raschka ch.2 Working with Text Data'
+    prereq: ['llm-bpe-tokenizer']
+    practice: 'Cài Dataset cửa sổ trượt (input, target lệch 1 token) và lớp embedding token + vị trí; kiểm kích thước tensor từng bước.'
+    understand: 'Stride của cửa sổ trượt đánh đổi giữa trùng lặp dữ liệu và số mẫu thế nào?'
+
+- key: 'm3-gpt'
+  name: 'GPT từ đầu: attention, mô hình, pretraining'
+  rank: 'Tầng B'
+  rating: 'Raschka ch.3–5'
+  color: 'green'
+  locked: true
+  note: 'đề cương — chưa soạn nội dung'
+  topics:
+  - id: 'llm-attention-impl'
+    title: 'Cài attention: self-attention, causal, multi-head, dropout'
+    stars: 2
+    src: 'Raschka ch.3 Coding Attention Mechanisms'
+    prereq: ['llm-text-data', 'M2·dl-attention']
+    practice: 'Gõ lại các lớp attention của ch.3 (từ bản không trọng số tới MultiHeadAttention gộp ma trận), kiểm causal mask bằng cách đổi token tương lai và thấy đầu ra không đổi.'
+    understand: 'Vì sao gộp Q, K, V của mọi head vào một phép nhân ma trận cho kết quả như tách riêng?'
+  - id: 'llm-gpt-model'
+    title: 'Mô hình GPT và đếm số tham số'
+    stars: 3
+    src: 'Raschka ch.4 Implementing a GPT Model from Scratch'
+    prereq: ['llm-attention-impl']
+    practice: 'Gõ lại GPT-2 small (124M) của ch.4, đếm tham số bằng công thức theo d_model, số lớp, vocab và so với sum(p.numel()); giải thích chênh lệch do weight tying.'
+    understand: 'Phần lớn tham số nằm ở đâu (embedding, attention, MLP)? Số tham số MLP gấp mấy lần attention trong một block?'
+  - id: 'llm-pretraining-decoding'
+    title: 'Pretraining nhỏ và chiến lược giải mã'
+    stars: 3
+    src: 'Raschka ch.5 Pretraining on Unlabeled Data'
+    prereq: ['llm-gpt-model', 'A3·llm-decoding']
+    practice: 'Pretrain trên một corpus nhỏ, vẽ đường loss train và validation; so greedy, temperature, top-k trên cùng prompt; nạp trọng số GPT-2 công khai.'
+    understand: 'Perplexity liên hệ với cross-entropy thế nào? Vì sao corpus nhỏ làm mô hình học thuộc lòng nhanh?'
+
+- key: 'm3-adaptation'
+  name: 'Fine-tune và alignment'
+  rank: 'Tầng C'
+  rating: 'Raschka ch.6–7, phụ lục E; AI Engineering ch.2, 7; CS336'
+  color: 'cyan'
+  locked: true
+  note: 'đề cương — chưa soạn nội dung'
+  topics:
+  - id: 'llm-finetune-classification'
+    title: 'Fine-tune GPT cho phân loại văn bản'
+    stars: 2
+    src: 'Raschka ch.6 Finetuning for Text Classification'
+    prereq: ['llm-pretraining-decoding']
+    practice: 'Thay đầu ra bằng lớp phân loại, fine-tune trên bộ spam của ch.6; so fine-tune toàn bộ với chỉ fine-tune lớp cuối.'
+    understand: 'Vì sao dùng token cuối cùng làm biểu diễn của cả câu trong mô hình causal?'
+  - id: 'llm-instruction-tuning'
+    title: 'Instruction tuning (SFT)'
+    stars: 2
+    src: 'Raschka ch.7 Finetuning to Follow Instructions'
+    prereq: ['llm-finetune-classification']
+    practice: 'Định dạng dữ liệu instruction, mask loss của phần prompt, fine-tune và chấm đầu ra bằng một LLM khác như ch.7.'
+    understand: 'Vì sao chỉ tính loss trên phần trả lời? Dữ liệu SFT ít mà chất lượng cao hơn nhiều mà nhiễu vì sao?'
+  - id: 'llm-lora'
+    title: 'LoRA và chọn giữa prompt, RAG, fine-tune (câu 4 đề M3)'
+    stars: 3
+    src: 'Raschka phụ lục E; Hu et al., LoRA (2021); AI Engineering ch.7'
+    prereq: ['llm-instruction-tuning', 'T1·la-svd']
+    practice: 'Tính 65.536 so với ~16,8 triệu tham số cho 4096×4096, r = 8; cài lớp LoRA, fine-tune trên Colab và so với fine-tune toàn bộ về bộ nhớ và chất lượng.'
+    understand: 'Vì sao khởi tạo B = 0? Vì sao cập nhật hạng thấp vẫn đủ? Tiêu chí chọn prompt, RAG hay fine-tune?'
+  - id: 'llm-alignment-dpo'
+    title: 'Pretraining, SFT, RLHF và DPO: hàm mục tiêu (câu 5 đề M3)'
+    stars: 3
+    src: 'AI Engineering ch.2; Ouyang et al., InstructGPT (2022); Rafailov et al., DPO (2023); CS336 bài giảng post-training'
+    prereq: ['llm-instruction-tuning', 'T3·entropy-kl']
+    practice: 'Viết hàm mục tiêu của từng giai đoạn; suy ra loss DPO từ mục tiêu RLHF có ràng buộc KL; cài loss DPO trên batch giả và kiểm dấu gradient.'
+    understand: 'Mô hình tham chiếu và hệ số β đóng vai trò gì? DPO bỏ được bước nào của RLHF?'
+
+- key: 'm3-evaluation'
+  name: 'Đánh giá LLM'
+  rank: 'Tầng D'
+  rating: 'AI Engineering ch.3–4'
+  color: 'blue'
+  locked: true
+  note: 'đề cương — chưa soạn nội dung'
+  topics:
+  - id: 'llm-eval-methods'
+    title: 'Phương pháp đánh giá: thước đo chính xác, tương đồng, AI-as-judge'
+    stars: 2
+    src: 'AI Engineering ch.3 Evaluation Methodology, ch.4 Evaluate AI Systems'
+    prereq: ['llm-overview']
+    practice: 'Xây bộ test 50 câu cho một tác vụ tiếng Việt, có tiêu chí chấm viết rõ; chấm bằng exact match, độ tương đồng embedding và LLM.'
+    understand: 'Khi nào thước đo tự động đủ, khi nào phải có người chấm? Vì sao cần bộ test riêng cho từng thành phần?'
+  - id: 'llm-judge-reliability'
+    title: 'Độ tin cậy của LLM-as-judge và đánh giá faithfulness (câu 6 đề M3)'
+    stars: 3
+    src: 'AI Engineering ch.3; Zheng et al., Judging LLM-as-a-Judge (MT-Bench, 2023); RAGAS metrics'
+    prereq: ['llm-eval-methods']
+    practice: 'Tự gán nhãn 50 mẫu, cho LLM chấm cùng tiêu chí, tính Cohen''s kappa; đo thiên lệch vị trí (đổi thứ tự hai câu trả lời) và thiên lệch độ dài.'
+    understand: 'Vì sao phải tách đánh giá retrieval và generation? Kappa sửa điều gì mà tỉ lệ đồng ý thô bỏ qua?'
+  - id: 'llm-eval-statistics'
+    title: 'So sánh hai prompt: McNemar và cỡ mẫu (câu 7 đề M3)'
+    stars: 3
+    src: 'statsmodels mcnemar; AI Engineering ch.4'
+    prereq: ['llm-eval-methods', 'T4·hypothesis-testing']
+    practice: 'Chạy McNemar trên kết quả đúng/sai của hai prompt trên cùng bộ test; ước lượng cỡ mẫu để phát hiện chênh 5 điểm phần trăm với power 80% bằng mô phỏng.'
+    understand: 'Vì sao không dùng kiểm định hai mẫu độc lập? Cỡ mẫu phụ thuộc vào tỉ lệ cặp bất đồng thế nào?'
+
+- key: 'm3-rag'
+  name: 'Prompt, RAG, tối ưu suy luận và kiểm tra lại'
+  rank: 'Tầng E'
+  rating: 'AI Engineering ch.5, 6, 9'
+  color: 'violet'
+  locked: true
+  note: 'đề cương — chưa soạn nội dung'
+  topics:
+  - id: 'llm-prompting'
+    title: 'Prompt engineering và phòng thủ prompt injection'
+    stars: 1
+    src: 'AI Engineering ch.5 Prompt Engineering'
+    prereq: ['llm-eval-methods']
+    practice: 'Viết và đánh giá 3 phiên bản prompt cho một tác vụ trên bộ test của `llm-eval-methods`; thử 5 kiểu prompt injection và một cách phòng thủ.'
+    understand: 'Vì sao thay đổi nhỏ trong prompt cần đánh giá lại trên cả bộ test? Prompt injection gián tiếp qua tài liệu RAG xảy ra thế nào?'
+  - id: 'llm-retrieval-metrics'
+    title: 'Thước đo retrieval: Recall@k, MRR, nDCG (câu 2 đề M3)'
+    stars: 2
+    src: 'AI Engineering ch.6; Thakur et al., BEIR (2021)'
+    prereq: ['llm-eval-methods']
+    practice: 'Tính tay Recall@3 = 0,5, MRR = 1, nDCG@5 ≈ 0,877 cho ví dụ của đề; cài ba hàm và kiểm trên ví dụ đó.'
+    understand: 'Trong pipeline có reranker, tầng truy hồi nên tối ưu Recall@k còn tầng rerank tối ưu nDCG hay MRR, vì sao?'
+  - id: 'llm-hybrid-retrieval'
+    title: 'BM25, dense, hybrid, chunking, reranker và RRF (câu 3 đề M3)'
+    stars: 3
+    src: 'AI Engineering ch.6; Reimers & Gurevych, SBERT (2019); Cormack et al., RRF (2009)'
+    prereq: ['llm-retrieval-metrics', 'A3·ann-search']
+    practice: 'Cài BM25, dense retrieval bằng một mô hình embedding đa ngôn ngữ và hybrid bằng RRF (k = 60); so Recall@k theo cách chunk.'
+    understand: 'Vì sao RRF không cần chuẩn hoá điểm? Cross-encoder chính xác hơn bi-encoder nhưng chậm hơn vì sao?'
+  - id: 'llm-rag-project'
+    title: 'Dự án RAG: hybrid search và reranker, đo trước và sau'
+    stars: 3
+    src: 'AI Engineering ch.6; Lewis et al., RAG (2020)'
+    prereq: ['llm-hybrid-retrieval', 'llm-judge-reliability', 'llm-prompting']
+    practice: 'RAG trên một bộ tài liệu tiếng Việt (dùng luôn đồ án RAG luật lao động nếu học S3): bộ test có nhãn tài liệu liên quan, đo Recall@k trước và sau khi thêm hybrid và reranker, đo faithfulness của câu trả lời.'
+    understand: 'Lỗi của hệ thống nằm ở retrieval hay generation, và bạn biết bằng số liệu nào?'
+  - id: 'llm-inference-optimization'
+    title: 'Tối ưu suy luận: KV cache, batching, quantization'
+    stars: 3
+    src: 'AI Engineering ch.9 Inference Optimization'
+    prereq: ['llm-gpt-model']
+    practice: 'Thêm KV cache vào GPT tự cài, đo tốc độ sinh trước và sau; tính bộ nhớ KV cache theo số lớp, số head, d_head, độ dài chuỗi và batch.'
+    understand: 'Vì sao giai đoạn prefill bị giới hạn bởi tính toán còn decode bị giới hạn bởi băng thông bộ nhớ? (liên hệ S3 `mls-llm-serving`)'
+  - id: 'llm-retest'
+    title: 'Kiểm tra lại M3 (đạt từ 2,5 trở lên)'
+    stars: 3
+    src: 'Đề M3 (7 câu)'
+    prereq: ['llm-rag-project', 'llm-lora', 'llm-alignment-dpo', 'llm-eval-statistics']
+    practice: 'Làm lại 7 câu đề M3 không xem tài liệu; tự chấm theo L0–L3, câu dưới L2 quay lại chủ đề tương ứng.'
+    understand: 'Câu nào bạn tính được nhưng chưa nói được khi nào nên dùng?'
+
+- key: 'm3-depth'
+  name: 'Chiều sâu'
+  rank: 'Chiều sâu'
+  rating: '7 chủ đề'
+  color: 'orange'
+  locked: true
+  note: 'đề cương — chưa soạn nội dung'
+  topics:
+  - id: 'llm-cs336-basics'
+    title: 'CS336 Assignment 1: tokenizer, Transformer LM, optimizer, huấn luyện'
+    stars: 4
+    src: 'Stanford CS336 (Spring 2026), Assignment 1 Basics'
+    prereq: ['llm-pretraining-decoding']
+    practice: 'Làm Assignment 1: BPE tokenizer, Transformer LM, AdamW, vòng huấn luyện từ đầu, qua toàn bộ test của bài.'
+    understand: 'Phần nào bạn đã cài ở M3 nhưng chưa đủ tối ưu để huấn luyện thật?'
+  - id: 'llm-cs336-systems'
+    title: 'CS336 Assignment 2: hệ thống (profiling, FlashAttention, song song phân tán)'
+    stars: 4
+    src: 'Stanford CS336 (Spring 2026), Assignment 2 Systems'
+    prereq: ['llm-cs336-basics', 'llm-inference-optimization']
+    practice: 'Làm Assignment 2: profile, cài attention dạng tiled, huấn luyện song song dữ liệu.'
+    understand: 'Vì sao attention dạng tiled giảm truy cập bộ nhớ mà kết quả vẫn chính xác (online softmax)?'
+  - id: 'llm-scaling-laws'
+    title: 'Scaling laws: Chinchilla'
+    stars: 4
+    src: 'Hoffmann et al., Training Compute-Optimal LLMs (2022); CS336 Assignment 3 Scaling'
+    prereq: ['llm-pretraining-decoding']
+    practice: 'Huấn luyện một dãy mô hình nhỏ với ngân sách FLOPs cố định, khớp luật luỹ thừa và ước lượng tỉ lệ token/tham số tối ưu.'
+    understand: 'Vì sao FLOPs ≈ 6·N·D? Kết luận "khoảng 20 token mỗi tham số" phụ thuộc giả định nào?'
+  - id: 'llm-pretraining-data'
+    title: 'Dữ liệu pretraining: lọc, khử trùng lặp, chất lượng'
+    stars: 4
+    src: 'Stanford CS336 (Spring 2026), Assignment 4 Data; AI Engineering ch.8'
+    prereq: ['llm-pretraining-decoding']
+    practice: 'Làm Assignment 4: trích văn bản từ dữ liệu web, lọc ngôn ngữ và chất lượng, khử trùng lặp bằng MinHash.'
+    understand: 'Khử trùng lặp gần đúng bằng MinHash dựa trên tính chất nào của Jaccard?'
+  - id: 'llm-rl-reasoning'
+    title: 'Alignment và RL cho suy luận (SFT, RL với phần thưởng kiểm được, DPO)'
+    stars: 4
+    src: 'Stanford CS336 (Spring 2026), Assignment 5 Alignment and Reasoning RL; DPO paper'
+    prereq: ['llm-alignment-dpo', 'llm-cs336-basics']
+    practice: 'Làm Assignment 5: SFT rồi RL với phần thưởng kiểm được trên bài toán có đáp án, so độ chính xác trước và sau.'
+    understand: 'Phần thưởng kiểm được khác reward model học từ sở thích ở đâu, và hack phần thưởng xảy ra thế nào?'
+  - id: 'llm-late-interaction'
+    title: 'Late interaction: ColBERT'
+    stars: 4
+    src: 'Khattab & Zaharia, ColBERT (2020)'
+    prereq: ['llm-hybrid-retrieval']
+    practice: 'Đọc bài báo, cài điểm MaxSim trên embedding mức token và so với bi-encoder và cross-encoder trên bộ test RAG.'
+    understand: 'ColBERT nằm ở đâu giữa bi-encoder và cross-encoder về chi phí và chất lượng?'
+  - id: 'llm-papers-classics'
+    title: 'Đọc bài báo gốc: Attention, GPT-2/3, InstructGPT, LoRA, RAG'
+    stars: 4
+    src: 'Vaswani et al. (2017); Radford et al. (2019); Brown et al. (2020); Ouyang et al. (2022); Hu et al. (2021); Lewis et al. (2020)'
+    prereq: ['llm-alignment-dpo', 'llm-rag-project']
+    practice: 'Mỗi bài báo viết tóm tắt 1 trang: vấn đề, ý chính, thí nghiệm then chốt, điều ngày nay đã đổi.'
+    understand: 'Ý nào trong các bài báo này còn nguyên giá trị, ý nào đã bị thay thế?'

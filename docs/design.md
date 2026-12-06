@@ -50,9 +50,10 @@ Khi làm app riêng (host riêng, không phải artifact) thì không có giới
 - Nội dung T0, T1a (cần trước GĐ1, 28/12/2026), rồi các môn còn lại theo thứ tự giai đoạn. Nguồn và roadmap chi tiết cho T0–T5: [math-roadmaps.md](math-roadmaps.md); roadmap dạng đề cương (87 chủ đề) đã có trong app ở `content-src/math/`, còn thiếu nội dung chi tiết từng chủ đề.
 - Nhóm Lập trình: nguồn và roadmap P1–P4 ở [prog-roadmaps.md](prog-roadmaps.md); đề cương 88 chủ đề ở `content-src/prog/`. **P1 đã có nội dung chi tiết** (18 chủ đề, tầng Chiều sâu còn đề cương); P2–P4 còn đề cương.
 - Nhóm System Design: nguồn và roadmap S1–S3 ở [sysdesign-roadmaps.md](sysdesign-roadmaps.md); đề cương 78 chủ đề ở `content-src/sysdesign/`. **S1 đã có nội dung chi tiết** (24 chủ đề, tầng Chiều sâu còn đề cương); S2, S3 còn đề cương, chờ chọn Track B của GĐ4.
+- Nhóm ML/AI: nguồn và roadmap M1–M3 ở [ml-roadmaps.md](ml-roadmaps.md); đề cương 75 chủ đề ở `content-src/ml/`. **M1, M2 đã có nội dung chi tiết** (mỗi môn 17 chủ đề, tầng Chiều sâu còn đề cương); M3 còn đề cương, có bảng gợi ý học song song với S3 trong `summary`.
 - Tiên quyết khác môn cho chủ đề chi tiết (hiện chỉ đề cương mới ghi được `P4·…`). (Tab Go cho lab MIT 6.5840 đã làm: `languages` theo chủ đề.)
 - Nối màn Rừng / Thống kê với nhiều môn (hiện cố định `algo`; Focus đã chọn được chủ đề mọi môn).
 - Đồ thị tiên quyết dạng sơ đồ trên Roadmap.
 - Tìm kiếm toàn cục (chủ đề, bài, ghi chú).
 - Thông báo trình duyệt khi hết giờ Focus.
-- Chạy `scripts/check_links.py` và sửa link hỏng.
+- Chạy `scripts/check_links.py` và sửa link hỏng. (2026-12-06: chỉ còn trang ESL `hastie.su.domains/ElemStatLearn/` từ chối kết nối; giữ link vì đó là bản miễn phí chính thức.)

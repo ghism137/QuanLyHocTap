@@ -1,0 +1,142 @@
+# M1 · Tầng B — Phân loại (ISLP ch.4, ESL 4.3–4.4)
+- id: ml-logistic-regression
+  title: 'Logistic regression: loss từ Bernoulli, gradient, Hessian (câu 1 đề M1)'
+  title_en: Logistic regression from the Bernoulli likelihood
+  stars: 3
+  hours: 8
+  prereq: [ml-linear-regression]
+  goals:
+    - 'Suy ra loss của logistic regression từ log-likelihood Bernoulli và gradient $X^\top(\sigma(Xw) - y)$ (câu 1 đề M1, mức L2).'
+    - 'Chứng minh loss lồi qua Hessian $X^\top S X$ và giải thích vì sao trọng số tiến ra vô cùng khi dữ liệu tách được tuyến tính (mức L3).'
+    - 'Cài logistic regression bằng NumPy, kiểm gradient bằng sai phân hữu hạn (checklist M1.2).'
+  knowledge: |
+    **Mô hình.** Nhãn $y_i \in \{0, 1\}$, $p_i = P(y_i = 1 \mid x_i) = \sigma(x_i^\top w)$ với $\sigma(z) = 1/(1 + e^{-z})$. Tương đương: log-odds $\log\frac{p}{1-p} = x^\top w$ tuyến tính theo $x$.
+
+    **Loss từ likelihood.** Mỗi $y_i$ là Bernoulli($p_i$), nên $P(y_i) = p_i^{y_i}(1 - p_i)^{1 - y_i}$. Các mẫu độc lập, log-likelihood là tổng. Loss là âm log-likelihood (negative log-likelihood, cũng là binary cross-entropy):
+    $$L(w) = -\sum_{i=1}^{n}\Big[y_i \log p_i + (1 - y_i)\log(1 - p_i)\Big].$$
+    Cực tiểu $L$ chính là MLE (T4 `estimation-mle`).
+
+    **Gradient.** Dùng $\sigma'(z) = \sigma(z)(1 - \sigma(z))$. Với $z_i = x_i^\top w$:
+    $$\frac{\partial L}{\partial z_i} = -\Big[\frac{y_i}{p_i} - \frac{1 - y_i}{1 - p_i}\Big]p_i(1 - p_i) = p_i - y_i.$$
+    Theo quy tắc chuỗi, $\partial z_i / \partial w = x_i$, nên
+    $$\nabla L(w) = \sum_i (p_i - y_i)\,x_i = X^\top\big(\sigma(Xw) - y\big).$$
+    Cùng dạng "sai số nhân đầu vào" như hồi quy tuyến tính, $X^\top(Xw - y)$.
+
+    **Hessian và tính lồi (mức L3).** Đạo hàm thêm lần nữa: $\partial p_i/\partial w = p_i(1-p_i)x_i$, nên
+    $$\nabla^2 L(w) = \sum_i p_i(1 - p_i)\,x_i x_i^\top = X^\top S X,\qquad S = \operatorname{diag}\big(p_i(1 - p_i)\big).$$
+    Với mọi $v$: $v^\top X^\top S X v = \sum_i p_i(1-p_i)(x_i^\top v)^2 \ge 0$ vì $0 < p_i < 1$. Hessian nửa xác định dương ở mọi $w$, nên $L$ lồi (T5 `convex-functions`): mọi cực tiểu địa phương là toàn cục. Nếu $X$ có hạng cột đầy đủ thì $X^\top S X$ xác định dương và $L$ lồi chặt.
+
+    **Dữ liệu tách được tuyến tính (mức L3).** Giả sử có $w^\ast$ với $x_i^\top w^\ast > 0$ khi $y_i = 1$ và $< 0$ khi $y_i = 0$. Xét $w = c\,w^\ast$, $c \to \infty$: mọi $p_i$ tiến về đúng nhãn, mỗi số hạng của $L$ tiến về 0, nên $L(c\,w^\ast) \to 0$. Nhưng $L(w) > 0$ với mọi $w$ hữu hạn. Vậy infimum bằng 0 **không đạt được**: không có MLE hữu hạn, gradient descent làm $\|w\|$ tăng mãi (chậm, theo log của số bước) và xác suất dự đoán bị đẩy về 0 hoặc 1. Cách sửa: thêm $\frac{\lambda}{2}\|w\|^2$. Loss khi đó lồi chặt và có cực tiểu hữu hạn duy nhất. scikit-learn mặc định có phạt L2 một phần vì lý do này.
+
+    **Newton (IRLS).** $w \leftarrow w - (X^\top S X)^{-1}X^\top(p - y)$. Mỗi bước là một bài bình phương tối thiểu có trọng số $S$, nên còn gọi là iteratively reweighted least squares. Hội tụ bậc hai, thường 5–10 bước; mỗi bước tốn $O(np^2 + p^3)$.
+
+    **Kiểm gradient bằng sai phân.** Với mỗi toạ độ $j$:
+    $$g_j^{\text{num}} = \frac{L(w + h e_j) - L(w - h e_j)}{2h},\quad h \approx 10^{-5},$$
+    rồi so sai số tương đối $\frac{|g - g^{\text{num}}|}{\max(|g|, |g^{\text{num}}|, 10^{-12})}$. Dùng `float64`; sai phân trung tâm có sai số $O(h^2)$, còn sai phân một phía chỉ $O(h)$.
+
+    **Nhiều lớp.** Softmax $p_{ik} = e^{z_{ik}}/\sum_j e^{z_{ij}}$, loss cross-entropy, gradient $X^\top(P - Y)$ với $Y$ one-hot. Cùng cấu trúc, và là lớp cuối của mọi mạng phân loại ở M2.
+
+    **Tự kiểm (Hiểu)**
+    1. Vì sao Hessian $X^\top S X$ chứng tỏ loss lồi? Khi nào lồi chặt?
+    2. Vì sao trọng số tiến ra vô cùng khi dữ liệu tách được tuyến tính, và regularization chữa thế nào?
+    3. Vì sao gradient check dùng sai phân trung tâm và `float64`?
+  patterns:
+    - id: LG1
+      name: Suy ra loss và gradient từ một giả định phân phối
+      signs: 'Cho mô hình xác suất của nhãn (Bernoulli, categorical, Gauss, Poisson).'
+      approach: 'Viết likelihood một mẫu → lấy âm log → tổng → đạo hàm theo tham số tự nhiên $z$ (thường ra "dự đoán − nhãn") → quy tắc chuỗi qua $z = Xw$.'
+    - id: LG2
+      name: Kiểm gradient bằng số
+      signs: 'Vừa cài tay một gradient.'
+      approach: 'Sai phân trung tâm từng toạ độ ở vài điểm $w$ ngẫu nhiên, float64, sai số tương đối < 1e-6.'
+  problems:
+    - {name: 'Tự cài: suy ra loss Bernoulli, gradient Xᵀ(σ(Xw) − y), Hessian XᵀSX bằng văn bản; giải thích trường hợp tách được (câu 1 đề M1, mức L3)', src: 'Tự cài', url: 'https://www.statlearning.com/', stars: 3, pattern: LG1, core: true}
+    - {name: 'Tự cài: logistic regression bằng NumPy (gradient descent và Newton), gradient check sai số tương đối < 1e-6, khớp scikit-learn khi gần như tắt phạt', src: 'Tự cài', url: 'https://scikit-learn.org/stable/modules/linear_model.html', stars: 3, pattern: LG2, core: true}
+    - {name: 'Tự cài: dữ liệu tách được, vẽ ‖w‖ theo số bước gradient descent có và không có phạt L2', src: 'Tự cài', url: 'https://scikit-learn.org/stable/modules/linear_model.html', stars: 2, pattern: LG1, core: false}
+  implement:
+    - 'Lớp `LogReg` với `loss(w)`, `grad(w)`, `hess(w)`, `fit_gd(lr, steps)`, `fit_newton(steps)`; loss tính ổn định bằng `np.logaddexp(0, -z)` và `np.logaddexp(0, z)`; hàm `grad_check(f, g, w)` trả về sai số tương đối lớn nhất.'
+  checkpoints:
+    - {id: CP1, text: 'Suy ra loss, gradient, Hessian đúng; lập luận tách được đúng (câu 1 đề M1, mức L3).', evidence: 'Ghi chú'}
+    - {id: CP2, text: 'Logistic NumPy qua gradient check < 1e-6, Newton hội tụ trong ≤ 10 bước, hệ số khớp scikit-learn (checklist M1.2).', evidence: 'Notebook'}
+    - {id: CP3, text: 'Trả lời bằng văn bản 3 câu Tự kiểm.', evidence: 'Ghi chú'}
+  tips:
+    - 'Viết gradient check trước khi viết vòng lặp huấn luyện; nó bắt lỗi dấu và lỗi chuyển vị trong vài giây.'
+  insights:
+    - 'Đạo hàm theo logit ra "dự đoán − nhãn" không phải trùng hợp: mọi GLM với hàm liên kết chính tắc đều cho dạng này (T4 `pca-glm`).'
+    - 'Cùng phép tính sẽ gặp lại ở M2 (`dl-mlp-numpy`): softmax cross-entropy theo logit cũng là $P - Y$.'
+  lang:
+    py: |
+      - $\log(1 + e^{-z})$ tính thẳng sẽ tràn số khi $z$ rất âm: dùng `np.logaddexp(0, -z)`; `scipy.special.expit` cho $\sigma$ ổn định.
+      - scikit-learn mặc định phạt L2 với `C=1.0`. Để so với MLE thuần, đặt `C` rất lớn hoặc tắt phạt theo cách mà tài liệu của phiên bản bạn dùng ghi (tham số `penalty` đã đổi qua các phiên bản).
+  refs:
+    - {title: 'ISLP 4.3 Logistic Regression', url: 'https://www.statlearning.com/'}
+    - {title: 'scikit-learn — Logistic regression', url: 'https://scikit-learn.org/stable/modules/linear_model.html'}
+    - {title: 'ESL 4.4 Logistic Regression (Newton/IRLS)', url: 'https://hastie.su.domains/ElemStatLearn/'}
+
+- id: ml-generative-classifiers
+  title: 'LDA, QDA, naive Bayes và so với logistic regression'
+  title_en: Generative classifiers (LDA, QDA, naive Bayes)
+  stars: 2
+  hours: 6
+  prereq: [ml-logistic-regression]
+  goals:
+    - 'Suy ra hàm phân biệt tuyến tính của LDA từ giả định Gauss chung hiệp phương sai.'
+    - 'So LDA, QDA, naive Bayes, logistic, kNN về giả định, số tham số và khi nào mỗi cái thắng.'
+    - 'Cài LDA bằng NumPy và so với scikit-learn.'
+  knowledge: |
+    **Mô hình sinh và mô hình phân biệt.** Logistic regression mô hình hoá trực tiếp $P(Y \mid X)$ (*discriminative*). Cách thứ hai (*generative*): mô hình hoá $f_k(x) = P(X = x \mid Y = k)$ và prior $\pi_k$, rồi dùng định lý Bayes
+    $$P(Y = k \mid X = x) = \frac{\pi_k f_k(x)}{\sum_\ell \pi_\ell f_\ell(x)}.$$
+
+    **LDA.** Giả định $X \mid Y = k \sim \mathcal{N}(\mu_k, \Sigma)$ với **cùng** $\Sigma$ cho mọi lớp. Lấy log của $\pi_k f_k(x)$, bỏ các số hạng chung mọi lớp (kể cả $x^\top\Sigma^{-1}x$), được hàm phân biệt
+    $$\delta_k(x) = x^\top\Sigma^{-1}\mu_k - \tfrac12\mu_k^\top\Sigma^{-1}\mu_k + \log\pi_k,$$
+    tuyến tính theo $x$. Gán $x$ cho lớp có $\delta_k$ lớn nhất. Ước lượng: $\hat\pi_k = n_k/n$, $\hat\mu_k$ là trung bình lớp, $\hat\Sigma$ là hiệp phương sai gộp $\frac{1}{n - K}\sum_k\sum_{i: y_i = k}(x_i - \hat\mu_k)(x_i - \hat\mu_k)^\top$.
+
+    **QDA.** Mỗi lớp một $\Sigma_k$: số hạng $-\frac12 x^\top\Sigma_k^{-1}x$ không còn triệt tiêu, biên quyết định thành bậc hai. Số tham số hiệp phương sai: LDA $p(p+1)/2$, QDA $K\,p(p+1)/2$. QDA linh hoạt hơn nhưng Var lớn hơn; cần nhiều dữ liệu.
+
+    **Naive Bayes.** Giả định các thuộc tính độc lập khi biết lớp: $f_k(x) = \prod_j f_{kj}(x_j)$. Mỗi $f_{kj}$ ước lượng một chiều (Gauss, histogram, hoặc tần suất cho biến rời rạc). Giả định gần như luôn sai, nhưng Bias tăng thêm thường nhỏ hơn Var giảm được, nhất là khi $p$ lớn so với $n$ (phân loại văn bản).
+
+    **LDA và logistic cho cùng dạng log-odds** $\log\frac{P(Y=1\mid x)}{P(Y=0\mid x)} = \beta_0 + x^\top\beta$, nhưng ước lượng khác nhau:
+    - Logistic cực đại likelihood **có điều kiện** $\prod P(y_i \mid x_i)$, không giả định gì về phân phối của $x$.
+    - LDA cực đại likelihood **đầy đủ** $\prod P(x_i, y_i)$, dùng thêm giả định Gauss của $x$.
+
+    Nếu giả định Gauss đúng, LDA dùng được nhiều thông tin hơn nên hiệu quả hơn với ít dữ liệu. Nếu sai (ngoại lai, biến nhị phân), logistic vững hơn. Khi dữ liệu tách được, LDA vẫn có nghiệm hữu hạn còn logistic thì không (`ml-logistic-regression`). So sánh đầy đủ là ADV.3 ở tầng Chiều sâu.
+
+    **Bảng chọn nhanh (ISLP 4.5).**
+
+    | Biên thật | Thắng thường là |
+    |---|---|
+    | Tuyến tính, dữ liệu gần Gauss | LDA |
+    | Tuyến tính, phân phối không Gauss | Logistic |
+    | Bậc hai vừa phải | QDA, naive Bayes |
+    | Rất phi tuyến, $n$ lớn | kNN với $k$ chọn bằng CV |
+
+    Liên hệ khác môn: phân phối Gauss nhiều chiều ở T3 (`joint-distributions`).
+
+    **Tự kiểm (Hiểu)**
+    1. Mô hình sinh và mô hình phân biệt khác nhau ở cái được mô hình hoá?
+    2. Vì sao LDA cho biên tuyến tính còn QDA cho biên bậc hai? Số hạng nào triệt tiêu?
+    3. Khi nào LDA thắng logistic với ít dữ liệu, khi nào thua?
+  patterns:
+    - id: GC1
+      name: Chọn bộ phân loại theo giả định
+      signs: 'Phải chọn giữa LDA, QDA, naive Bayes, logistic, kNN.'
+      approach: 'Xem $n$ so với $p$, hình dạng biên mong đợi, phân phối của $x$ trong từng lớp; so bằng CV thay vì đoán.'
+  problems:
+    - {name: 'ISLP Lab Ch04: Classification Methods (logistic, LDA, QDA, naive Bayes, KNN)', src: 'ISLP', url: 'https://islp.readthedocs.io/en/latest/labs/Ch04-classification-lab.html', stars: 2, pattern: GC1, core: true}
+    - {name: 'Tự cài: LDA bằng NumPy (π, μ, Σ gộp, δ_k), dự đoán khớp LinearDiscriminantAnalysis', src: 'Tự cài', url: 'https://scikit-learn.org/stable/modules/lda_qda.html', stars: 2, pattern: GC1, core: true}
+    - {name: 'Tự cài: mô phỏng LDA và logistic theo n = 20…2000 khi dữ liệu Gauss và khi dữ liệu có đuôi nặng (Student-t, 3 bậc tự do)', src: 'Tự cài', url: 'https://scikit-learn.org/stable/modules/lda_qda.html', stars: 3, pattern: GC1, core: false}
+  implement:
+    - 'LDA: tính $\hat\pi_k$, $\hat\mu_k$, $\hat\Sigma$ gộp; giải $\hat\Sigma a_k = \hat\mu_k$ bằng `np.linalg.solve` thay vì nghịch đảo; $\delta_k(x) = x^\top a_k - \frac12\hat\mu_k^\top a_k + \log\hat\pi_k$.'
+  checkpoints:
+    - {id: CP1, text: 'Lab Ch04 chạy xong; có bảng so lỗi test của 5 phương pháp.', evidence: 'Notebook'}
+    - {id: CP2, text: 'LDA tự cài dự đoán trùng scikit-learn; có đồ thị so LDA với logistic theo n (checklist M1.2).', evidence: 'Notebook'}
+    - {id: CP3, text: 'Trả lời bằng văn bản 3 câu Tự kiểm.', evidence: 'Ghi chú'}
+  tips:
+    - 'scikit-learn ước lượng Σ theo nhiều solver; nếu kết quả lệch ở chữ số cuối, kiểm mẫu số $n - K$ hay $n$.'
+  insights:
+    - 'Naive Bayes thắng trên văn bản dù giả định sai là ví dụ điển hình của đánh đổi bias–variance (`ml-bias-variance`).'
+  refs:
+    - {title: 'ISLP 4.4–4.5 Generative Models for Classification; A Comparison of Classification Methods', url: 'https://www.statlearning.com/'}
+    - {title: 'ISLP Lab Ch04', url: 'https://islp.readthedocs.io/en/latest/labs/Ch04-classification-lab.html'}
+    - {title: 'scikit-learn — Linear and Quadratic Discriminant Analysis', url: 'https://scikit-learn.org/stable/modules/lda_qda.html'}
+    - {title: 'scikit-learn — Naive Bayes', url: 'https://scikit-learn.org/stable/modules/naive_bayes.html'}

@@ -1,0 +1,308 @@
+# M1 · Tầng D — Cây, ensemble, SVM và học không giám sát (ISLP ch.8, 9, 12; ESL ch.10, 15)
+- id: ml-trees-forests
+  title: 'Cây quyết định, bagging, random forest (câu 6 đề M1)'
+  title_en: Decision trees, bagging and random forests
+  stars: 2
+  hours: 7
+  prereq: [ml-resampling]
+  goals:
+    - 'Giải thích cách cây hồi quy và cây phân loại chọn điểm chia, và cách tỉa theo cost-complexity.'
+    - 'Chứng minh phương sai của trung bình $B$ cây tương quan là $\rho\sigma^2 + (1-\rho)\sigma^2/B$; giải thích vì sao random forest lấy ngẫu nhiên thuộc tính (câu 6 đề M1, mức L2).'
+    - 'Dùng lỗi out-of-bag và permutation importance đúng cách.'
+  knowledge: |
+    **Cây hồi quy.** Chia không gian thuộc tính thành các hộp $R_1, \ldots, R_J$, dự đoán bằng trung bình $y$ trong hộp. Tìm phép chia tối ưu toàn cục là bài khó, nên dùng **chia nhị phân đệ quy tham lam**: tại mỗi nút, thử mọi thuộc tính $j$ và mọi ngưỡng $s$, chọn cặp làm giảm RSS nhiều nhất:
+    $$\min_{j,s}\Big[\sum_{x_i \in R_1(j,s)}(y_i - \bar y_{R_1})^2 + \sum_{x_i \in R_2(j,s)}(y_i - \bar y_{R_2})^2\Big].$$
+    **Cây phân loại** thay RSS bằng Gini $\sum_k \hat p_{mk}(1 - \hat p_{mk})$ hoặc entropy $-\sum_k \hat p_{mk}\log\hat p_{mk}$; cả hai nhạy với độ thuần của nút hơn tỉ lệ lỗi.
+
+    **Tỉa (cost-complexity).** Mọc cây lớn $T_0$, rồi với mỗi $\alpha$ tìm cây con cực tiểu $\mathrm{RSS}(T) + \alpha|T|$ ($|T|$ là số lá). Chọn $\alpha$ bằng CV. Cây đơn lẻ dễ đọc nhưng Var rất lớn: đổi vài điểm dữ liệu có thể đổi cả cây.
+
+    **Bagging.** Fit $B$ cây sâu (bias thấp, var cao) trên $B$ mẫu bootstrap, lấy trung bình (hồi quy) hoặc bỏ phiếu (phân loại). Mỗi cây không dùng khoảng 1/3 dữ liệu (xác suất $\approx e^{-1}$, `ml-resampling`), nên dự đoán mỗi điểm bằng các cây không thấy nó cho **lỗi out-of-bag (OOB)**: ước lượng sai số test gần như miễn phí.
+
+    **Phương sai của trung bình các cây tương quan.** Gọi $T_b$ là dự đoán của cây $b$ tại một điểm, $\operatorname{Var}(T_b) = \sigma^2$, $\operatorname{Corr}(T_b, T_c) = \rho$ với $b \ne c$. Khi đó
+    $$\operatorname{Var}\Big(\frac1B\sum_b T_b\Big) = \frac{1}{B^2}\Big[\sum_b \operatorname{Var}(T_b) + \sum_{b \ne c}\operatorname{Cov}(T_b, T_c)\Big] = \frac{1}{B^2}\big[B\sigma^2 + B(B-1)\rho\sigma^2\big],$$
+    $$= \frac{\sigma^2}{B} + \frac{B-1}{B}\rho\sigma^2 = \rho\sigma^2 + \frac{(1-\rho)\sigma^2}{B}.$$
+    Tăng $B$ chỉ xoá được số hạng thứ hai. Số hạng $\rho\sigma^2$ còn nguyên: nếu các cây giống nhau ($\rho \approx 1$) thì trung bình cũng không giảm Var.
+
+    **Random forest.** Tại **mỗi lần chia**, chỉ xét một tập con ngẫu nhiên $m$ thuộc tính (thường $m \approx \sqrt p$ cho phân loại, $p/3$ cho hồi quy). Nếu có một thuộc tính rất mạnh, mọi cây bagging đều chia nó ở gốc nên rất giống nhau. Random forest buộc nhiều cây không được dùng nó, làm giảm $\rho$, nên giảm số hạng $\rho\sigma^2$, đổi lại $\sigma^2$ của mỗi cây tăng nhẹ. $m = p$ chính là bagging.
+
+    **Độ quan trọng thuộc tính.** Impurity-based importance (mặc định `feature_importances_`) thiên vị thuộc tính liên tục và nhiều giá trị, và tính trên tập train. Dùng **permutation importance** trên tập validation: xáo trộn một cột, đo điểm giảm bao nhiêu. Thuộc tính tương quan mạnh chia nhau độ quan trọng nên cả hai có thể trông yếu.
+
+    **Tự kiểm (Hiểu)**
+    1. Vì sao bagging giảm variance mà gần như không tăng bias?
+    2. Lấy ngẫu nhiên thuộc tính làm giảm $\rho$ thế nào, và vì sao giảm $\rho$ quan trọng hơn tăng $B$?
+    3. Lỗi OOB ước lượng cái gì, và vì sao nó gần với CV?
+  patterns:
+    - id: TF1
+      name: Giảm variance bằng trung bình
+      signs: 'Mô hình bias thấp nhưng rất nhạy với dữ liệu (cây sâu).'
+      approach: 'Bagging; nếu các mô hình còn giống nhau, thêm ngẫu nhiên để giảm tương quan (chọn thuộc tính ngẫu nhiên); kiểm bằng lỗi OOB.'
+  problems:
+    - {name: 'ISLP Lab Ch08: Tree-Based Methods (cây, bagging, random forest, boosting, BART)', src: 'ISLP', url: 'https://islp.readthedocs.io/en/latest/labs/Ch08-baggboost-lab.html', stars: 2, pattern: TF1, core: true}
+    - {name: 'Tự cài: chứng minh Var của trung bình B cây tương quan ρ bằng ρσ² + (1 − ρ)σ²/B (câu 6 đề M1, mức L2)', src: 'Tự cài', url: 'https://www.statlearning.com/', stars: 2, pattern: TF1, core: true}
+    - {name: 'Tự cài: đo ρ giữa dự đoán của các cây và Var của trung bình theo max_features (1, √p, p) qua nhiều tập train', src: 'Tự cài', url: 'https://scikit-learn.org/stable/modules/ensemble.html', stars: 3, pattern: TF1, core: true}
+    - {name: 'Tự cài: so impurity importance với permutation importance khi thêm một cột ID ngẫu nhiên nhiều giá trị', src: 'Tự cài', url: 'https://scikit-learn.org/stable/modules/permutation_importance.html', stars: 2, pattern: TF1, core: false}
+  implement:
+    - 'Lấy `rf.estimators_`, dự đoán từng cây trên lưới điểm test, lặp qua 50 tập train mới; ước lượng $\sigma^2$ (phương sai một cây) và $\rho$ (tương quan trung bình giữa các cặp cây), so $\rho\sigma^2 + (1-\rho)\sigma^2/B$ với phương sai đo trực tiếp của rừng.'
+  checkpoints:
+    - {id: CP1, text: 'Chứng minh đúng và giải thích vai trò của lấy ngẫu nhiên thuộc tính (câu 6 đề M1, mức L2; checklist M1.5).', evidence: 'Ghi chú'}
+    - {id: CP2, text: 'Lab Ch08 chạy xong; số đo ρ theo max_features khớp công thức.', evidence: 'Notebook'}
+    - {id: CP3, text: 'Trả lời bằng văn bản 3 câu Tự kiểm.', evidence: 'Ghi chú'}
+  tips:
+    - 'Random forest hầu như không overfit theo số cây: thêm cây chỉ làm số hạng thứ hai nhỏ đi. Overfit (nếu có) đến từ cây quá sâu trên dữ liệu nhiễu.'
+  insights:
+    - 'Công thức $\rho\sigma^2 + (1-\rho)\sigma^2/B$ dùng lại cho mọi ensemble, kể cả ensemble mạng nơ-ron ở M2: lợi ích đến từ sự khác nhau giữa các thành viên.'
+  refs:
+    - {title: 'ISLP ch.8 Tree-Based Methods', url: 'https://www.statlearning.com/'}
+    - {title: 'ISLP Lab Ch08', url: 'https://islp.readthedocs.io/en/latest/labs/Ch08-baggboost-lab.html'}
+    - {title: 'scikit-learn — Ensembles: Gradient boosting, random forests, bagging', url: 'https://scikit-learn.org/stable/modules/ensemble.html'}
+    - {title: 'scikit-learn — Permutation feature importance', url: 'https://scikit-learn.org/stable/modules/permutation_importance.html'}
+    - {title: 'ESL ch.15 Random Forests', url: 'https://hastie.su.domains/ElemStatLearn/'}
+
+- id: ml-gradient-boosting
+  title: 'Gradient boosting là gradient descent trong không gian hàm'
+  title_en: Gradient boosting as functional gradient descent
+  stars: 3
+  hours: 8
+  prereq: [ml-trees-forests]
+  goals:
+    - 'Giải thích gradient boosting là gradient descent trong không gian hàm, với residual là âm gradient của squared loss (câu 6 đề M1, mức L3).'
+    - 'Cài gradient boosting cho squared loss và logistic loss, so với scikit-learn (checklist M1.5).'
+    - 'Hiểu vai trò của learning rate, số cây, độ sâu, subsample.'
+  knowledge: |
+    **Mô hình cộng dồn.** $F_M(x) = F_0(x) + \sum_{m=1}^{M}\nu\,h_m(x)$, mỗi $h_m$ là một cây nhỏ. Thêm từng cây một, không sửa các cây trước (*forward stagewise*).
+
+    **Gradient descent trong không gian hàm.** Coi giá trị dự đoán trên dữ liệu train, $\mathbf{F} = (F(x_1), \ldots, F(x_n))$, là biến cần tối ưu của $\mathcal{L}(\mathbf{F}) = \sum_i L(y_i, F(x_i))$. Một bước gradient descent theo $\mathbf{F}$ là
+    $$F(x_i) \leftarrow F(x_i) - \nu\,g_i,\qquad g_i = \frac{\partial L(y_i, F(x_i))}{\partial F(x_i)}.$$
+    Nhưng ta cần một **hàm** dùng được cả ở điểm mới, không chỉ một vector trên $n$ điểm train. Vì vậy ta fit một cây $h_m$ để xấp xỉ $-g_i$ (gọi là *pseudo-residual* $r_{im} = -g_i$) bằng bình phương tối thiểu, rồi cộng $\nu h_m$ vào mô hình. Cây là "hướng đi xuống" bị chiếu lên lớp hàm cây.
+
+    **Squared loss.** $L = \frac12(y - F)^2$ nên $-\partial L/\partial F = y - F$: pseudo-residual **chính là residual**. Boosting với squared loss = lặp lại "fit cây vào phần dư". Đây là ý câu 6 đề M1 chấm ở mức L3.
+
+    **Thuật toán (squared loss).**
+    1. $F_0(x) = \bar y$.
+    2. Với $m = 1..M$: $r_i = y_i - F_{m-1}(x_i)$; fit cây độ sâu $d$ vào $(x_i, r_i)$; $F_m = F_{m-1} + \nu h_m$.
+
+    **Logistic loss.** $F$ là log-odds, $p = \sigma(F)$, $L = -[y\log p + (1-y)\log(1-p)]$. Theo `ml-logistic-regression`, $-\partial L/\partial F = y - p$. Fit cây vào $y_i - p_i$. Thực tế giá trị của mỗi lá được đặt lại bằng một bước Newton: $\sum_{i \in \text{leaf}}(y_i - p_i)/\sum_{i \in \text{leaf}}p_i(1-p_i)$. XGBoost tổng quát hoá ý này: dùng cả gradient $g$ và Hessian $h$, giá trị lá tối ưu là $-G/(H + \lambda)$ với $G, H$ là tổng $g, h$ trong lá.
+
+    **Các núm.**
+    - *Learning rate (shrinkage)* $\nu$: nhỏ (0,01–0,1) cần nhiều cây hơn nhưng tổng quát hoá tốt hơn. $\nu$ và $M$ đánh đổi nhau; chọn $\nu$ nhỏ rồi dùng early stopping để chọn $M$.
+    - *Độ sâu cây* $d$: bậc tương tác giữa các thuộc tính. $d = 1$ (stump) cho mô hình cộng tính.
+    - *Subsample* < 1: mỗi cây dùng một phần dữ liệu (stochastic gradient boosting), vừa nhanh vừa regularize.
+    - Khác random forest: boosting **có** overfit theo số cây, nên cần validation hoặc early stopping.
+
+    **Thực tế.** Với dữ liệu bảng, `HistGradientBoostingClassifier/Regressor` (gom giá trị vào histogram, hỗ trợ giá trị thiếu và thuộc tính phân loại, early stopping) là lựa chọn mặc định mạnh; XGBoost, LightGBM, CatBoost cùng họ.
+
+    Liên hệ khác môn: gradient descent ở T5 (`gradient-methods`).
+
+    **Tự kiểm (Hiểu)**
+    1. Vì sao residual chính là âm gradient của squared loss? Với logistic loss thì cây được fit vào cái gì?
+    2. Vì sao phải fit một cây vào âm gradient thay vì cập nhật thẳng vector dự đoán?
+    3. Learning rate và số cây đánh đổi nhau thế nào? Vì sao boosting overfit theo số cây còn random forest thì không?
+  patterns:
+    - id: GB1
+      name: Boosting cho một loss bất kỳ
+      signs: 'Có loss khả vi và muốn mô hình cây cộng dồn.'
+      approach: 'Tính $-\partial L/\partial F$ trên từng điểm → fit cây hồi quy → (tuỳ chọn) đặt lại giá trị lá bằng line search/Newton → cộng với shrinkage; early stopping trên validation.'
+  problems:
+    - {name: 'Tự cài: gradient boosting cho squared loss bằng DecisionTreeRegressor, so dự đoán với GradientBoostingRegressor cùng learning_rate, max_depth, n_estimators', src: 'Tự cài', url: 'https://scikit-learn.org/stable/modules/ensemble.html', stars: 3, pattern: GB1, core: true}
+    - {name: 'Tự cài: viết giải thích "gradient boosting = gradient descent trong không gian hàm" và suy ra pseudo-residual cho squared và logistic loss (câu 6 đề M1, mức L3)', src: 'Tự cài', url: 'https://explained.ai/gradient-boosting/', stars: 3, pattern: GB1, core: true}
+    - {name: 'Tự cài: thêm logistic loss (giá trị lá bằng bước Newton), so log loss với HistGradientBoostingClassifier', src: 'Tự cài', url: 'https://scikit-learn.org/stable/modules/generated/sklearn.ensemble.HistGradientBoostingClassifier.html', stars: 3, pattern: GB1, core: false}
+    - {name: 'Tự cài: lưới learning_rate × n_estimators, vẽ sai số validation theo số cây cho từng learning rate', src: 'Tự cài', url: 'https://scikit-learn.org/stable/modules/ensemble.html', stars: 2, pattern: GB1, core: false}
+  implement:
+    - 'Lớp `GBRegressor(n_estimators, learning_rate, max_depth)` với `fit` lưu danh sách cây và `staged_predict` để vẽ đường sai số; so với `GradientBoostingRegressor(criterion="squared_error")` (mặc định là `friedman_mse`, có thể chọn điểm chia khác ở chữ số cuối).'
+  checkpoints:
+    - {id: CP1, text: 'Gradient boosting tự cài cho squared loss khớp scikit-learn (sai lệch dự đoán rất nhỏ) (checklist M1.5).', evidence: 'Notebook'}
+    - {id: CP2, text: 'Giải thích bằng văn bản boosting = gradient descent trong không gian hàm, có pseudo-residual cho hai loss (câu 6 đề M1, mức L3).', evidence: 'Ghi chú'}
+    - {id: CP3, text: 'Trả lời bằng văn bản 3 câu Tự kiểm.', evidence: 'Ghi chú'}
+  tips:
+    - 'Đặt cùng `random_state` và `criterion` cho cây tự cài và cây trong scikit-learn; khác biệt còn lại thường đến từ cách khởi tạo $F_0$.'
+  insights:
+    - 'Bagging giảm Var của các mô hình bias thấp; boosting giảm Bias bằng các mô hình yếu. Vì vậy random forest dùng cây sâu, boosting dùng cây nông.'
+    - 'AdaBoost là trường hợp riêng với exponential loss (ADV.5, `ml-esl-boosting-adaboost`).'
+  refs:
+    - {title: 'ISLP 8.2.3 Boosting', url: 'https://www.statlearning.com/'}
+    - {title: 'Terence Parr, Jeremy Howard — How to explain gradient boosting', url: 'https://explained.ai/gradient-boosting/'}
+    - {title: 'Chen & Guestrin, XGBoost: A Scalable Tree Boosting System (2016)', url: 'https://arxiv.org/abs/1603.02754'}
+    - {title: 'ESL ch.10 Boosting and Additive Trees (10.10 Numerical Optimization via Gradient Boosting)', url: 'https://hastie.su.domains/ElemStatLearn/'}
+
+- id: ml-svm-kernels
+  title: 'SVM: lề cực đại, soft margin, kernel'
+  title_en: Support vector machines and kernels
+  stars: 2
+  hours: 6
+  prereq: [ml-logistic-regression]
+  goals:
+    - 'Viết bài toán lề cực đại, soft margin và dạng hinge loss tương đương.'
+    - 'Giải thích vì sao chỉ support vector quyết định nghiệm và kernel trick dựa vào điều gì.'
+    - 'Chọn $C$ và $\gamma$ của SVM RBF bằng CV.'
+  knowledge: |
+    **Lề cực đại.** Với dữ liệu tách được và nhãn $y_i \in \{-1, +1\}$, tìm siêu phẳng $w^\top x + b = 0$ có khoảng cách tới điểm gần nhất lớn nhất. Chuẩn hoá sao cho điểm gần nhất có $y_i(w^\top x_i + b) = 1$; lề khi đó là $1/\|w\|$, nên bài toán là
+    $$\min_{w,b}\ \tfrac12\|w\|^2\quad\text{s.t.}\quad y_i(w^\top x_i + b) \ge 1.$$
+
+    **Soft margin.** Cho phép vi phạm bằng biến chùng $\xi_i \ge 0$:
+    $$\min\ \tfrac12\|w\|^2 + C\sum_i\xi_i\quad\text{s.t.}\quad y_i(w^\top x_i + b) \ge 1 - \xi_i.$$
+    Khử $\xi$ được dạng loss + phạt: $\min \sum_i \max\big(0, 1 - y_i f(x_i)\big) + \frac{1}{2C}\|w\|^2$. **Hinge loss** bằng 0 với điểm nằm ngoài lề và đúng phía. Logistic loss $\log(1 + e^{-yf})$ có hình rất giống nhưng không bao giờ bằng 0 đúng; vì vậy SVM và logistic có kết quả tương tự trên nhiều bài toán, chỉ logistic cho xác suất.
+
+    **Lưu ý về $C$.** Trong scikit-learn, $C$ lớn nghĩa là **phạt vi phạm nặng** (ít regularization, lề hẹp). Trong ISLP (mục 9.2), $C$ là **ngân sách** vi phạm, nên $C$ lớn nghĩa là lề rộng: ngược chiều. Khi làm lab Ch09 (dùng scikit-learn), đọc $C$ theo nghĩa của scikit-learn.
+
+    **Đối ngẫu và support vector.** Bài toán đối ngẫu (T5 `duality-kkt`):
+    $$\max_\alpha\ \sum_i\alpha_i - \tfrac12\sum_{i,j}\alpha_i\alpha_j y_i y_j\,x_i^\top x_j\quad\text{s.t.}\quad 0 \le \alpha_i \le C,\ \sum_i\alpha_i y_i = 0,$$
+    với $w = \sum_i\alpha_i y_i x_i$. Điều kiện bù (complementary slackness) của KKT cho $\alpha_i = 0$ với mọi điểm nằm hẳn ngoài lề. Chỉ các điểm trên lề hoặc vi phạm lề (support vector) có $\alpha_i > 0$, nên chỉ chúng quyết định nghiệm. Xoá một điểm không phải support vector rồi fit lại sẽ cho cùng nghiệm.
+
+    **Kernel trick.** Dữ liệu chỉ xuất hiện trong đối ngẫu qua tích vô hướng $x_i^\top x_j$, và hàm quyết định là $f(x) = \sum_i\alpha_i y_i\,x_i^\top x + b$. Thay tích vô hướng bằng kernel $K(x, x') = \langle\phi(x), \phi(x')\rangle$ là làm SVM tuyến tính trong không gian đặc trưng $\phi$ mà không cần tính $\phi$:
+    - Đa thức: $K = (1 + x^\top x')^d$.
+    - RBF: $K = \exp(-\gamma\|x - x'\|^2)$, không gian đặc trưng vô hạn chiều. $\gamma$ lớn thì kernel rất cục bộ, biên uốn lượn (Var cao).
+
+    **Nhiều lớp**: one-vs-one hoặc one-vs-rest. **Chi phí**: huấn luyện kernel SVM khoảng $O(n^2)$–$O(n^3)$, nên không hợp với $n$ hàng trăm nghìn; khi đó dùng SVM tuyến tính hoặc xấp xỉ kernel.
+
+    **Tự kiểm (Hiểu)**
+    1. Vì sao chỉ support vector quyết định nghiệm? Dùng điều kiện KKT để giải thích.
+    2. Kernel trick dựa vào điều gì của bài toán đối ngẫu?
+    3. Hinge loss và logistic loss giống và khác nhau ở đâu? $C$ của scikit-learn và $C$ của ISLP ngược chiều thế nào?
+  patterns:
+    - id: SV1
+      name: Chọn và chỉnh SVM
+      signs: 'Phân loại với $n$ vừa phải (≤ vài chục nghìn), biên có thể phi tuyến.'
+      approach: 'Chuẩn hoá trong Pipeline → thử LinearSVC trước → nếu thiếu, RBF với lưới log-scale cho $C$ và $\gamma$ bằng CV.'
+  problems:
+    - {name: 'ISLP Lab Ch09: Support Vector Machines', src: 'ISLP', url: 'https://islp.readthedocs.io/en/latest/labs/Ch09-svm-lab.html', stars: 2, pattern: SV1, core: true}
+    - {name: 'Tự cài: vẽ hinge loss, logistic loss và 0–1 loss trên cùng hình; so biên của LinearSVC và LogisticRegression trên cùng dữ liệu', src: 'Tự cài', url: 'https://scikit-learn.org/stable/modules/svm.html', stars: 2, pattern: SV1, core: true}
+    - {name: 'Tự cài: SVM RBF trên dữ liệu hai vòng tròn, lưới C × γ, vẽ biên và số support vector theo từng cặp', src: 'Tự cài', url: 'https://scikit-learn.org/stable/modules/svm.html', stars: 2, pattern: SV1, core: false}
+  implement:
+    - 'Kiểm bằng số ý "chỉ support vector quan trọng": fit `SVC(kernel="linear")`, bỏ một điểm không thuộc `support_` rồi fit lại, so `coef_` (giống nhau trong sai số `tol` của solver); bỏ một support vector nằm trên lề thì thường khác.'
+  checkpoints:
+    - {id: CP1, text: 'Lab Ch09 chạy xong; có đồ thị ba loss và lưới C × γ (checklist M1.6).', evidence: 'Notebook'}
+    - {id: CP2, text: 'Thí nghiệm bỏ điểm không phải support vector cho cùng nghiệm.', evidence: 'Notebook'}
+    - {id: CP3, text: 'Trả lời bằng văn bản 3 câu Tự kiểm.', evidence: 'Ghi chú'}
+  tips:
+    - 'SVM nhạy với thang đo của thuộc tính: luôn chuẩn hoá trong Pipeline.'
+  insights:
+    - 'Ý "thay tích vô hướng bằng kernel" quay lại ở Gaussian process (`ml-gaussian-processes`) và, theo cách khác, ở attention của M2 (tích vô hướng giữa query và key).'
+  refs:
+    - {title: 'ISLP ch.9 Support Vector Machines', url: 'https://www.statlearning.com/'}
+    - {title: 'ISLP Lab Ch09', url: 'https://islp.readthedocs.io/en/latest/labs/Ch09-svm-lab.html'}
+    - {title: 'scikit-learn — Support Vector Machines', url: 'https://scikit-learn.org/stable/modules/svm.html'}
+
+- id: ml-pca-svd
+  title: 'PCA qua SVD'
+  title_en: PCA via the SVD
+  stars: 2
+  hours: 5
+  goals:
+    - 'Giải thích vì sao thành phần chính là vector kỳ dị phải của $X$ đã căn giữa.'
+    - 'Cài PCA bằng SVD và so với scikit-learn, kể cả tỉ lệ phương sai giải thích (checklist M1.6).'
+    - 'Biết khi nào phải chuẩn hoá và cách chọn số thành phần.'
+  knowledge: |
+    **Mục tiêu.** Với $X$ cỡ $n \times p$ đã **căn giữa** (trừ trung bình từng cột), tìm hướng $v$ ($\|v\| = 1$) sao cho phương sai của hình chiếu $Xv$ lớn nhất:
+    $$\max_{\|v\|=1}\ \frac{1}{n-1}\|Xv\|^2 = \max_{\|v\|=1}\ v^\top\Big(\frac{X^\top X}{n-1}\Big)v.$$
+    Theo T1 (`la-symmetric-pd`), nghiệm là vector riêng của ma trận hiệp phương sai $\frac{1}{n-1}X^\top X$ ứng với trị riêng lớn nhất. Thành phần thứ hai là hướng phương sai lớn nhất **vuông góc** với hướng thứ nhất, và cứ thế.
+
+    **Qua SVD.** $X = UDV^\top$ (T1 `la-svd`). Khi đó $X^\top X = VD^2V^\top$: vector riêng của $X^\top X$ là các cột của $V$ (vector kỳ dị phải), trị riêng là $d_j^2$.
+    - Hướng chính (loadings): cột $v_j$ của $V$.
+    - Điểm (scores): $Z = XV = UD$, tức $z_j = d_j u_j$.
+    - Phương sai của thành phần $j$: $d_j^2/(n-1)$.
+    - Tỉ lệ phương sai giải thích (PVE): $d_j^2/\sum_k d_k^2$.
+
+    Tính bằng SVD của $X$ thay vì trị riêng của $X^\top X$, vì cùng lý do số điều kiện như ở `ml-linear-regression`.
+
+    **Xấp xỉ hạng thấp.** $X_k = \sum_{j \le k} d_j u_j v_j^\top$ là ma trận hạng $k$ gần $X$ nhất theo chuẩn Frobenius (Eckart–Young). Sai số $\|X - X_k\|_F^2 = \sum_{j > k}d_j^2$. Vì vậy PCA vừa là "hướng phương sai lớn nhất" vừa là "nén tốt nhất".
+
+    **Chuẩn hoá hay không.** PCA nhạy với thang đo: một cột đo bằng mét và một cột đo bằng milimét thì cột thứ hai chiếm hết phương sai. Các cột khác đơn vị → chuẩn hoá (dùng ma trận tương quan). Cùng đơn vị và độ lớn có ý nghĩa (ví dụ pixel) → chỉ căn giữa.
+
+    **Chọn số thành phần.** Scree plot (PVE theo $j$) và tìm "khuỷu"; hoặc giữ đủ để tổng PVE đạt ngưỡng (ví dụ 90%); hoặc nếu PCA là bước tiền xử lý cho mô hình có giám sát, chọn $k$ bằng CV.
+
+    **Dấu.** $v_j$ và $-v_j$ đều đúng. Khi so với thư viện, so tới dấu (scikit-learn chuẩn hoá dấu bằng `svd_flip`).
+
+    Liên hệ khác môn: PCA trong thống kê ở T4 (`pca-glm`).
+
+    **Tự kiểm (Hiểu)**
+    1. Vì sao thành phần chính là vector kỳ dị phải của $X$ đã căn giữa? Quên căn giữa thì thành phần đầu tiên thường chỉ về đâu?
+    2. Vì sao phải chuẩn hoá khi các cột khác đơn vị?
+    3. Liên hệ giữa PVE và sai số tái tạo hạng $k$ là gì?
+  patterns:
+    - id: PC1
+      name: Giảm chiều bằng SVD
+      signs: 'Nhiều thuộc tính tương quan; cần trực quan hoá, nén, hoặc khử đa cộng tuyến.'
+      approach: 'Căn giữa (chuẩn hoá nếu khác đơn vị) → SVD → scores $UD$, loadings $V$, PVE $d_j^2/\sum d^2$ → chọn $k$ theo scree hoặc CV.'
+  problems:
+    - {name: 'Tự cài: PCA bằng np.linalg.svd, so components_, explained_variance_ratio_ và transform với sklearn PCA (tới dấu)', src: 'Tự cài', url: 'https://scikit-learn.org/stable/modules/generated/sklearn.decomposition.PCA.html', stars: 2, pattern: PC1, core: true}
+    - {name: 'ISLP Lab Ch12 phần Principal Components Analysis và Matrix Completion', src: 'ISLP', url: 'https://islp.readthedocs.io/en/latest/labs/Ch12-unsup-lab.html', stars: 2, pattern: PC1, core: true}
+    - {name: 'Tự cài: nén ảnh chữ số 8×8 bằng PCA, vẽ sai số tái tạo theo k và kiểm bằng tổng d_j² bị bỏ', src: 'Tự cài', url: 'https://scikit-learn.org/stable/modules/decomposition.html', stars: 2, pattern: PC1, core: false}
+  implement:
+    - 'Hàm `pca(X, k)` trả về `components`, `scores`, `pve`, `mean`; `full_matrices=False` để SVD rẻ khi $n \gg p$; kiểm $\|X - X_k\|_F^2 = \sum_{j>k} d_j^2$ bằng số.'
+  checkpoints:
+    - {id: CP1, text: 'PCA tự cài khớp scikit-learn tới dấu (checklist M1.6).', evidence: 'Notebook'}
+    - {id: CP2, text: 'Lab Ch12 phần PCA chạy xong; có scree plot và nhận xét số thành phần chọn.', evidence: 'Notebook'}
+    - {id: CP3, text: 'Trả lời bằng văn bản 3 câu Tự kiểm.', evidence: 'Ghi chú'}
+  tips:
+    - 'Fit PCA chỉ trên tập train khi PCA là bước tiền xử lý; đó cũng là một bước "học từ dữ liệu" phải nằm trong Pipeline.'
+  insights:
+    - 'Ridge co mạnh nhất theo các hướng có $d_j$ nhỏ, đúng là các thành phần chính cuối; PCR bỏ hẳn chúng. ESL ch.3 làm rõ điều này (`ml-esl-linear-shrinkage`).'
+  lang:
+    py: |
+      - `np.linalg.svd(X, full_matrices=False)` trả về `U, s, Vt`: các hướng chính là **hàng** của `Vt`, giống `components_` của scikit-learn.
+  refs:
+    - {title: 'ISLP 12.2 Principal Components Analysis', url: 'https://www.statlearning.com/'}
+    - {title: 'ISLP Lab Ch12', url: 'https://islp.readthedocs.io/en/latest/labs/Ch12-unsup-lab.html'}
+    - {title: 'scikit-learn — PCA', url: 'https://scikit-learn.org/stable/modules/generated/sklearn.decomposition.PCA.html'}
+
+- id: ml-clustering
+  title: 'k-means và phân cụm phân cấp'
+  title_en: k-means and hierarchical clustering
+  stars: 2
+  hours: 5
+  prereq: [ml-pca-svd]
+  goals:
+    - 'Chứng minh Lloyd làm giảm hàm mục tiêu của k-means mỗi bước và giải thích vì sao chỉ đạt cực tiểu địa phương.'
+    - 'So các loại linkage của phân cụm phân cấp và hiện tượng chaining.'
+    - 'Biết các quyết định thực tế: chuẩn hoá, độ đo khác biệt, chọn $K$.'
+  knowledge: |
+    **k-means.** Chia $n$ điểm thành $K$ cụm để cực tiểu tổng bình phương trong cụm:
+    $$W = \sum_{k=1}^{K}\sum_{i \in C_k}\|x_i - \mu_k\|^2.$$
+    **Lloyd** xen kẽ hai bước: (1) gán mỗi điểm cho tâm gần nhất; (2) đặt mỗi tâm bằng trung bình các điểm của cụm. Bước (1) không làm $W$ tăng vì mỗi điểm chọn tâm gần nhất. Bước (2) không làm $W$ tăng vì trung bình là điểm cực tiểu tổng bình phương khoảng cách. Có hữu hạn cách gán, nên thuật toán dừng sau hữu hạn bước, nhưng ở một **cực tiểu địa phương** phụ thuộc khởi tạo. Cách xử lý: chạy nhiều lần (`n_init`) lấy $W$ nhỏ nhất, và khởi tạo k-means++ (chọn tâm mới với xác suất tỉ lệ bình phương khoảng cách tới tâm gần nhất). Phần cài đặt Lloyd đã có ở A3 (`kmeans-lloyd`); ở đây tập trung vào cách dùng như một phương pháp thống kê.
+
+    **Phân cụm phân cấp (agglomerative).** Bắt đầu mỗi điểm một cụm, lặp lại việc gộp hai cụm gần nhau nhất; kết quả là cây (dendrogram). Cắt cây ở một độ cao cho số cụm; không cần chọn $K$ trước. "Gần" giữa hai cụm theo **linkage**:
+
+    | Linkage | Khoảng cách giữa hai cụm | Đặc điểm |
+    |---|---|---|
+    | Complete | lớn nhất giữa các cặp điểm | cụm gọn, cân |
+    | Average | trung bình các cặp | thoả hiệp, hay dùng |
+    | Single | nhỏ nhất giữa các cặp | tạo chuỗi dài (chaining), cụm mất cân bằng |
+    | Centroid | giữa hai tâm | có thể đảo ngược (gộp ở độ cao thấp hơn lần gộp trước) |
+    | Ward | mức tăng $W$ khi gộp | gần với mục tiêu của k-means |
+
+    **Chaining** của single linkage: hai cụm chỉ cần **một** cặp điểm gần nhau là bị gộp, nên một dãy điểm nối tiếp kéo các nhóm xa nhau vào cùng cụm.
+
+    **Các quyết định thực tế** (ISLP 12.4.3) thường ảnh hưởng kết quả hơn cả thuật toán:
+    - Chuẩn hoá các biến hay không.
+    - Độ đo khác biệt: Euclid, hay khoảng cách dựa trên tương quan (hai khách hàng mua cùng *kiểu* sản phẩm dù số lượng khác).
+    - Chọn $K$: không có đáp án đúng; elbow của $W$, silhouette, hoặc theo mục đích sử dụng. Kiểm độ ổn định bằng cách phân cụm lại trên tập con.
+
+    Phân cụm luôn trả về cụm, kể cả khi dữ liệu không có cấu trúc cụm. Coi kết quả là giả thuyết để kiểm, không phải sự thật.
+
+    **Tự kiểm (Hiểu)**
+    1. Vì sao mỗi bước Lloyd không làm $W$ tăng, nhưng thuật toán chỉ đạt cực tiểu địa phương?
+    2. Linkage nào cho chaining và vì sao?
+    3. Vì sao chuẩn hoá và độ đo khác biệt có thể đổi hẳn kết quả phân cụm?
+  patterns:
+    - id: CL1
+      name: Phân cụm có kiểm chứng
+      signs: 'Dữ liệu không nhãn, cần tìm nhóm.'
+      approach: 'Quyết định chuẩn hoá và độ đo trước → chạy k-means (n_init lớn) và phân cấp (average/complete) → so kết quả → kiểm độ ổn định trên tập con → chỉ báo cụm ổn định.'
+  problems:
+    - {name: 'ISLP Lab Ch12 phần Clustering (K-means, hierarchical, NCI60)', src: 'ISLP', url: 'https://islp.readthedocs.io/en/latest/labs/Ch12-unsup-lab.html', stars: 2, pattern: CL1, core: true}
+    - {name: 'Tự cài: so k-means với phân cấp (complete, average, single) trên dữ liệu hai mặt trăng và ba blob, đo adjusted Rand index với nhãn thật', src: 'Tự cài', url: 'https://scikit-learn.org/stable/modules/clustering.html', stars: 2, pattern: CL1, core: true}
+    - {name: 'Tự cài: k-means khởi tạo ngẫu nhiên và k-means++, 100 lần chạy, phân phối của W cuối cùng', src: 'Tự cài', url: 'https://scikit-learn.org/stable/modules/clustering.html', stars: 2, pattern: CL1, core: false}
+  implement:
+    - 'Tái dùng Lloyd của A3 hoặc `KMeans`; với phân cấp dùng `scipy.cluster.hierarchy.linkage` và `dendrogram`; vẽ 4 dendrogram (4 linkage) cạnh nhau cho cùng dữ liệu.'
+  checkpoints:
+    - {id: CP1, text: 'Lab Ch12 phần phân cụm chạy xong (checklist M1.6).', evidence: 'Notebook'}
+    - {id: CP2, text: 'Bảng so ARI của k-means và 3 linkage trên 2 bộ dữ liệu, có giải thích chaining.', evidence: 'Notebook'}
+    - {id: CP3, text: 'Trả lời bằng văn bản 3 câu Tự kiểm.', evidence: 'Ghi chú'}
+  tips:
+    - 'Thử k-means trên dữ liệu đều (không có cụm) với K = 3: nó vẫn trả về 3 cụm gọn gàng. Đó là bài học đáng nhớ nhất của chủ đề này.'
+  insights:
+    - 'k-means là giới hạn của EM cho hỗn hợp Gauss khi phương sai chung tiến về 0 (`ml-em-mixtures`).'
+  refs:
+    - {title: 'ISLP 12.4 Clustering Methods', url: 'https://www.statlearning.com/'}
+    - {title: 'ISLP Lab Ch12', url: 'https://islp.readthedocs.io/en/latest/labs/Ch12-unsup-lab.html'}
+    - {title: 'scikit-learn — Clustering', url: 'https://scikit-learn.org/stable/modules/clustering.html'}

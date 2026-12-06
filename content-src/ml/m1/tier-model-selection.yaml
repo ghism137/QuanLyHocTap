@@ -1,0 +1,205 @@
+# M1 · Tầng C — Đánh giá và chọn mô hình (ISLP ch.5–6, scikit-learn Common pitfalls, ESL 7.10)
+- id: ml-resampling
+  title: 'Cross-validation và bootstrap'
+  title_en: Cross-validation and the bootstrap
+  stars: 2
+  hours: 5
+  prereq: [ml-bias-variance, ml-linear-regression]
+  goals:
+    - 'So validation set, LOOCV và k-fold về bias và variance của ước lượng sai số.'
+    - 'Dùng bootstrap ước lượng sai số chuẩn của một đại lượng bất kỳ.'
+    - 'Tự cài k-fold CV và bootstrap, kiểm bằng công thức đóng.'
+  knowledge: |
+    **Vấn đề.** Sai số train đánh giá thấp sai số test. Ta cần ước lượng sai số test mà không có dữ liệu mới.
+
+    **Validation set.** Chia đôi một lần. Hai nhược điểm: ước lượng dao động mạnh theo cách chia; và mô hình chỉ train trên một phần dữ liệu nên sai số bị **ước lượng cao** (thêm dữ liệu thì sai số thường giảm).
+
+    **LOOCV.** Lặp $n$ lần, mỗi lần bỏ ra một điểm: $\mathrm{CV}_{(n)} = \frac1n\sum_i \mathrm{MSE}_i$. Gần như không bias (train trên $n - 1$ điểm), nhưng $n$ mô hình gần giống hệt nhau cho các sai số **tương quan mạnh**, nên trung bình của chúng có phương sai lớn. Với hồi quy tuyến tính (và mọi phương pháp làm mượt tuyến tính) có lối tắt:
+    $$\mathrm{CV}_{(n)} = \frac1n\sum_{i=1}^{n}\left(\frac{y_i - \hat y_i}{1 - h_{ii}}\right)^2,$$
+    với $h_{ii}$ là phần tử đường chéo của ma trận chiếu $H$ (`ml-linear-regression`): chỉ cần fit một lần.
+
+    **k-fold** ($k = 5$ hoặc 10): chia $k$ phần, mỗi lần giữ một phần làm validation. Mô hình train trên $(k-1)/k$ dữ liệu nên bias nhỉnh hơn LOOCV, nhưng các mô hình ít chồng lấn nên ước lượng ít dao động hơn. Thực tế $k = 5$–$10$ là thoả hiệp tốt. Với phân loại, dùng *stratified* k-fold để giữ tỉ lệ lớp trong mỗi phần, rất quan trọng khi mất cân bằng (`ml-imbalanced-metrics`).
+
+    **CV dùng để làm gì.** (1) Ước lượng sai số test của *một* mô hình; (2) chọn siêu tham số: lấy đáy của đường CV. Khi làm cả hai cùng lúc, ước lượng ở đáy bị lạc quan, cần nested CV (`ml-leakage-nested-cv`). Quy tắc "một sai số chuẩn": chọn mô hình đơn giản nhất có sai số CV nằm trong 1 SE của đáy.
+
+    **Bootstrap.** Muốn biết sai số chuẩn của một ước lượng $\hat\alpha$ nhưng không có công thức. Lấy $B$ mẫu bootstrap (mỗi mẫu rút $n$ điểm **có hoàn lại** từ dữ liệu), tính $\hat\alpha^{*b}$ trên từng mẫu:
+    $$\widehat{\mathrm{SE}}(\hat\alpha) = \sqrt{\frac{1}{B-1}\sum_{b=1}^{B}\big(\hat\alpha^{*b} - \bar\alpha^{*}\big)^2}.$$
+    Xác suất một điểm **không** có mặt trong mẫu bootstrap là $(1 - 1/n)^n \to e^{-1} \approx 0{,}368$. Vì vậy dùng mẫu bootstrap để ước lượng sai số test thì phải đánh giá trên các điểm không được chọn (out-of-bag, xem `ml-trees-forests`); đánh giá trên chính dữ liệu gốc sẽ lạc quan vì khoảng 63% điểm đã nằm trong tập train.
+
+    Liên hệ khác môn: bootstrap như một phương pháp suy luận ở T4 (`bootstrap`).
+
+    **Tự kiểm (Hiểu)**
+    1. LOOCV và 10-fold đánh đổi bias và variance của *ước lượng sai số* thế nào? Vì sao các mô hình của LOOCV tương quan mạnh?
+    2. Bootstrap ước lượng cái gì? Vì sao không dùng nó để ước lượng sai số test bằng cách đánh giá trên dữ liệu gốc?
+    3. Chứng minh $(1 - 1/n)^n \to e^{-1}$ và giải thích ý nghĩa của nó.
+  patterns:
+    - id: RS1
+      name: Ước lượng sai số và độ bất định bằng lấy mẫu lại
+      signs: 'Cần sai số test hoặc sai số chuẩn mà không có công thức hay dữ liệu mới.'
+      approach: 'Sai số test → k-fold (stratified nếu phân loại, theo nhóm/thời gian nếu dữ liệu phụ thuộc); sai số chuẩn → bootstrap với B ≥ 1000.'
+  problems:
+    - {name: 'ISLP Lab Ch05: Cross-Validation and the Bootstrap', src: 'ISLP', url: 'https://islp.readthedocs.io/en/latest/labs/Ch05-resample-lab.html', stars: 2, pattern: RS1, core: true}
+    - {name: 'Tự cài: k-fold CV và LOOCV bằng NumPy cho hồi quy đa thức; kiểm LOOCV bằng lối tắt h_ii khớp tới 1e-10', src: 'Tự cài', url: 'https://scikit-learn.org/stable/modules/cross_validation.html', stars: 2, pattern: RS1, core: true}
+    - {name: 'Tự cài: bootstrap SE của hệ số hồi quy, so với SE theo công thức của statsmodels; lặp lại khi phương sai sai số không đều', src: 'Tự cài', url: 'https://www.statlearning.com/', stars: 2, pattern: RS1, core: false}
+  implement:
+    - 'Hàm `kfold_indices(n, k, seed)` và `cv_score(fit, predict, X, y, k)`; hàm `bootstrap_se(stat, data, B)`; mô phỏng lặp 100 lần để so phương sai của ước lượng LOOCV, 5-fold, 10-fold.'
+  checkpoints:
+    - {id: CP1, text: 'Lab Ch05 chạy xong (checklist M1.3).', evidence: 'Notebook'}
+    - {id: CP2, text: 'CV tự cài khớp cross_val_score; lối tắt LOOCV khớp; bootstrap SE gần SE công thức khi giả định đúng và lệch khi giả định sai, có giải thích.', evidence: 'Notebook'}
+    - {id: CP3, text: 'Trả lời bằng văn bản 3 câu Tự kiểm.', evidence: 'Ghi chú'}
+  tips:
+    - 'Luôn cố định `random_state` của cách chia và báo cả độ lệch chuẩn giữa các fold, không chỉ trung bình.'
+  insights:
+    - 'Bootstrap SE lệch khỏi SE công thức khi phương sai không đều chính là lúc nên tin bootstrap hơn: công thức dựa trên giả định đã bị phá.'
+  refs:
+    - {title: 'ISLP ch.5 Resampling Methods', url: 'https://www.statlearning.com/'}
+    - {title: 'ISLP Lab Ch05', url: 'https://islp.readthedocs.io/en/latest/labs/Ch05-resample-lab.html'}
+    - {title: 'scikit-learn — Cross-validation: evaluating estimator performance', url: 'https://scikit-learn.org/stable/modules/cross_validation.html'}
+
+- id: ml-leakage-nested-cv
+  title: 'Rò rỉ dữ liệu, Pipeline và nested CV (câu 4 đề M1)'
+  title_en: Data leakage, pipelines and nested cross-validation
+  stars: 3
+  hours: 6
+  prereq: [ml-resampling]
+  goals:
+    - 'Chỉ ra và sửa ba lỗi leakage: chuẩn hoá trước khi chia, chia ngẫu nhiên chuỗi thời gian, target encoding trên toàn bộ dữ liệu (câu 4 đề M1, mức L2).'
+    - 'Giải thích nested CV khi vừa chọn siêu tham số vừa đánh giá (mức L3).'
+    - 'Cài nested CV bằng scikit-learn và đo độ lạc quan của CV không lồng (checklist M1.3).'
+  knowledge: |
+    **Leakage** là khi thông tin không có lúc dự đoán thật lọt vào quá trình huấn luyện hoặc đánh giá. Điểm offline đẹp, rồi mô hình hỏng khi triển khai. Quy tắc chung: **mọi thứ học từ dữ liệu** (trung bình để chuẩn hoá, giá trị điền thiếu, thuộc tính được chọn, bảng mã hoá) phải học **chỉ trên phần train của từng lần chia**.
+
+    **Tình huống 1: chuẩn hoá trước khi chia.** `StandardScaler().fit(X)` trên toàn bộ dữ liệu rồi mới chia train/test: trung bình và độ lệch chuẩn đã "nhìn thấy" tập test.
+    - Với chuẩn hoá, mức thổi phồng thường nhỏ. Cùng lỗi đó với **chọn thuộc tính** thì rất nặng: chọn 100 thuộc tính tương quan nhất với nhãn trên toàn bộ dữ liệu rồi mới CV, thì ngay cả khi mọi thuộc tính là nhiễu thuần, độ chính xác CV vẫn cao hơn hẳn 50% (ESL 7.10.2, "the wrong way to do cross-validation").
+    - Sửa: gói mọi bước vào `Pipeline`, đưa cả pipeline vào `cross_val_score` hoặc `GridSearchCV`; mỗi fold fit lại scaler và bộ chọn thuộc tính.
+
+    **Tình huống 2: chia ngẫu nhiên dữ liệu chuỗi thời gian.** Tập train chứa các điểm **sau** điểm test, nên mô hình dùng tương lai để đoán quá khứ. Thêm nữa, các điểm liền kề tương quan nên điểm test có "anh em sinh đôi" trong tập train.
+    - Sửa: chia theo thời gian, train trên quá khứ và test trên tương lai (`TimeSeriesSplit`, có `gap` nếu nhãn được tính trên một cửa sổ). Các thuộc tính trễ (lag) và trung bình trượt cũng chỉ được dùng dữ liệu trước thời điểm dự đoán.
+    - Cùng họ lỗi: một khách hàng có nhiều dòng nằm ở cả train và test → dùng `GroupKFold`.
+
+    **Tình huống 3: target encoding trên toàn bộ dữ liệu.** Thay mỗi hạng mục bằng trung bình nhãn của hạng mục đó, tính trên mọi dòng. Giá trị mã hoá của một dòng chứa **chính nhãn của nó**. Hạng mục hiếm (1–2 dòng) gần như mã hoá thẳng nhãn, nên mô hình đạt điểm gần hoàn hảo.
+    - Sửa: tính bảng mã hoá trong từng fold (cross fitting) và làm mượt về trung bình toàn cục cho hạng mục hiếm. `TargetEncoder` của scikit-learn làm cross fitting bên trong `fit_transform`; lưu ý `fit(X).transform(X)` **không** tương đương `fit_transform(X)`.
+
+    **Nested CV (mức L3).** Khi dùng CV để chọn siêu tham số rồi báo luôn điểm CV tốt nhất, con số đó lạc quan: ta lấy **max** của nhiều ước lượng có nhiễu, và max của nhiều biến ngẫu nhiên có kỳ vọng lớn hơn kỳ vọng của từng cái. Thử càng nhiều cấu hình, độ lạc quan càng lớn.
+    - Nested CV có hai vòng. **Vòng trong** (ví dụ 3-fold trên phần train của vòng ngoài) chọn siêu tham số. **Vòng ngoài** (ví dụ 5-fold) đánh giá mô hình vừa được chọn trên phần nó chưa thấy.
+    - Trong scikit-learn: `cross_val_score(GridSearchCV(pipe, grid, cv=inner), X, y, cv=outer)`.
+    - Nested CV ước lượng hiệu năng của **cả quy trình** "chọn siêu tham số rồi fit", không phải của một mô hình cụ thể; mỗi fold ngoài có thể chọn siêu tham số khác nhau. Mô hình cuối cùng: chạy lại `GridSearchCV` trên toàn bộ dữ liệu.
+    - Chi phí: số lần fit nhân lên (fold ngoài × fold trong × số cấu hình).
+
+    **Tự kiểm (Hiểu)**
+    1. Với mỗi tình huống leakage trong ba tình huống trên, thông tin nào lọt vào, và sửa thế nào?
+    2. Vì sao điểm CV của mô hình đã chọn siêu tham số bằng chính CV đó bị lạc quan? Thử nhiều cấu hình hơn thì sao?
+    3. Nested CV ước lượng cái gì, không ước lượng cái gì? Mô hình cuối cùng đem triển khai lấy từ đâu?
+  patterns:
+    - id: LK1
+      name: Săn leakage
+      signs: 'Điểm offline cao bất thường, hoặc một thuộc tính đơn lẻ dự đoán gần hoàn hảo.'
+      approach: 'Hỏi với từng thuộc tính "giá trị này có sẵn tại thời điểm dự đoán không"; kiểm mọi bước fit có nằm trong Pipeline không; kiểm cách chia có tôn trọng thời gian và nhóm không.'
+    - id: LK2
+      name: Vừa chọn vừa đánh giá
+      signs: 'Cần một con số hiệu năng trung thực sau khi đã tinh chỉnh siêu tham số.'
+      approach: 'Nested CV; hoặc giữ riêng một tập test chỉ mở một lần cuối cùng.'
+  problems:
+    - {name: 'Tự cài: tái hiện 3 tình huống leakage của câu 4 đề M1, đo điểm bị thổi phồng so với cách làm đúng', src: 'Tự cài', url: 'https://scikit-learn.org/stable/common_pitfalls.html', stars: 3, pattern: LK1, core: true}
+    - {name: 'Tự cài: "wrong way to do CV": 50 mẫu, 5.000 thuộc tính nhiễu, chọn 100 thuộc tính trước rồi CV so với chọn trong Pipeline', src: 'Tự cài', url: 'https://scikit-learn.org/stable/modules/compose.html', stars: 2, pattern: LK1, core: true}
+    - {name: 'Tự cài: nested CV với GridSearchCV trong cross_val_score; đo chênh lệch nested và non-nested qua 30 lần chia ngẫu nhiên', src: 'Tự cài', url: 'https://scikit-learn.org/stable/auto_examples/model_selection/plot_nested_cross_validation_iris.html', stars: 3, pattern: LK2, core: true}
+    - {name: 'Tự cài: dữ liệu giá theo ngày, so KFold xáo trộn với TimeSeriesSplit cho cùng mô hình có thuộc tính lag', src: 'Tự cài', url: 'https://scikit-learn.org/stable/modules/generated/sklearn.model_selection.TimeSeriesSplit.html', stars: 2, pattern: LK1, core: false}
+  implement:
+    - 'Notebook "leakage zoo": mỗi tình huống một ô "làm sai" và một ô "làm đúng" trên cùng dữ liệu, in hai điểm cạnh nhau; target encoding làm sai bằng `groupby().transform("mean")` trên toàn bộ dữ liệu, làm đúng bằng `TargetEncoder` trong Pipeline.'
+  checkpoints:
+    - {id: CP1, text: 'Ba tình huống leakage có số đo "sai" và "đúng" và cách sửa (câu 4 đề M1, mức L2).', evidence: 'Notebook'}
+    - {id: CP2, text: 'Nested CV cài xong; giải thích bằng văn bản nó ước lượng cái gì, kèm số đo độ lạc quan của non-nested (mức L3; checklist M1.3).', evidence: 'Notebook + ghi chú'}
+    - {id: CP3, text: 'Trả lời bằng văn bản 3 câu Tự kiểm.', evidence: 'Ghi chú'}
+  tips:
+    - 'Nếu một thuộc tính đơn lẻ cho AUC > 0,95 trên bài toán khó, hãy giả định đó là leakage cho tới khi chứng minh được điều ngược lại.'
+  insights:
+    - 'Training–serving skew và point-in-time join ở S3 (`mls-feature-store`) là tình huống 2 phiên bản production: thuộc tính tính bằng dữ liệu "tương lai" so với lúc dự đoán.'
+    - 'Dự án `ml-fraud-project` chia theo thời gian vì đúng lý do của tình huống 2.'
+  lang:
+    py: |
+      - `make_pipeline(StandardScaler(), SelectKBest(k=100), LogisticRegression())` rồi đưa cả pipeline vào CV; tên tham số trong lưới là `<tên bước>__<tham số>`, ví dụ `logisticregression__C`.
+      - `TimeSeriesSplit(n_splits=5, gap=7)` bỏ 7 mẫu giữa train và test.
+  refs:
+    - {title: 'scikit-learn — Common pitfalls and recommended practices (data leakage)', url: 'https://scikit-learn.org/stable/common_pitfalls.html'}
+    - {title: 'scikit-learn — Nested versus non-nested cross-validation (ví dụ)', url: 'https://scikit-learn.org/stable/auto_examples/model_selection/plot_nested_cross_validation_iris.html'}
+    - {title: 'scikit-learn — TargetEncoder (cross fitting)', url: 'https://scikit-learn.org/stable/modules/generated/sklearn.preprocessing.TargetEncoder.html'}
+    - {title: 'ESL 7.10.2 The Wrong and Right Way to Do Cross-validation', url: 'https://hastie.su.domains/ElemStatLearn/'}
+
+- id: ml-regularization-map
+  title: 'Ridge, lasso, chọn mô hình; L1/L2 như ước lượng MAP (câu 3 đề M1)'
+  title_en: Ridge, lasso and regularization as MAP estimation
+  stars: 3
+  hours: 8
+  prereq: [ml-resampling]
+  goals:
+    - 'Giải thích L1 và L2 như ước lượng MAP với prior Laplace và Gauss; giải thích tính thưa bằng hình học (câu 3 đề M1, mức L2).'
+    - 'Suy ra toán tử soft-thresholding cho trường hợp một chiều (mức L3).'
+    - 'Cài lasso bằng coordinate descent và so đường hệ số với scikit-learn (checklist M1.4).'
+  knowledge: |
+    **Chọn tập con** (ISLP 6.1): best subset ($2^p$ mô hình), forward/backward stepwise ($O(p^2)$ mô hình). Chọn kích thước bằng $C_p$, AIC, BIC, $R^2$ hiệu chỉnh hoặc CV. Rời rạc và tốn kém; regularization là phiên bản liên tục.
+
+    **Ridge và lasso.** Chuẩn hoá các cột trước (phạt phụ thuộc đơn vị đo), không phạt hệ số chặn.
+    $$\hat\beta^{\text{ridge}} = \arg\min_\beta \|y - X\beta\|^2 + \lambda\|\beta\|_2^2 = (X^\top X + \lambda I)^{-1}X^\top y,$$
+    $$\hat\beta^{\text{lasso}} = \arg\min_\beta \|y - X\beta\|^2 + \lambda\|\beta\|_1.$$
+    Ridge có nghiệm đóng, luôn tồn tại kể cả khi $p > n$; lasso không có nghiệm đóng nhưng lồi.
+
+    **Như ước lượng MAP.** Giả định $y \mid \beta \sim \mathcal{N}(X\beta, \sigma^2 I)$. MAP cực đại posterior, tức cực tiểu $-\log p(y \mid \beta) - \log p(\beta)$:
+    - Prior Gauss $\beta_j \sim \mathcal{N}(0, \tau^2)$ độc lập: $-\log p(\beta) = \frac{1}{2\tau^2}\|\beta\|_2^2 + \text{const}$. Nhân cả hàm mục tiêu với $2\sigma^2$ được ridge với $\lambda = \sigma^2/\tau^2$.
+    - Prior Laplace $p(\beta_j) = \frac{1}{2b}e^{-|\beta_j|/b}$: $-\log p(\beta) = \frac1b\|\beta\|_1 + \text{const}$, nên được lasso với $\lambda = 2\sigma^2/b$.
+
+    Prior càng hẹp ($\tau$, $b$ nhỏ) thì $\lambda$ càng lớn. Ridge là cả mode **và** trung bình của posterior (posterior Gauss); lasso chỉ là mode. Trung bình posterior với prior Laplace **không** thưa: tính thưa là đặc tính của mode, không phải của mô hình Bayes đầy đủ. (T4 `bayesian-inference`.)
+
+    **Vì sao L1 cho nghiệm thưa: hình học.** Dạng ràng buộc tương đương: cực tiểu RSS với $\|\beta\|_1 \le s$ (hình thoi, có đỉnh nằm trên các trục) hoặc $\|\beta\|_2^2 \le s$ (hình tròn, trơn). Các đường đồng mức của RSS là ellipse quanh nghiệm OLS. Ellipse mở rộng dần cho tới khi chạm miền ràng buộc. Hình thoi có đỉnh nhọn nằm trên trục, nên điểm chạm đầu tiên thường là một đỉnh, nơi một số toạ độ bằng 0 đúng. Hình tròn không có đỉnh nên điểm chạm hầu như không bao giờ nằm đúng trên trục. Trong số chiều cao, hình thoi có rất nhiều đỉnh và cạnh có toạ độ 0, nên càng dễ thưa.
+
+    **Soft-thresholding một chiều (mức L3).** Cực tiểu $g(\beta) = \frac12(z - \beta)^2 + \lambda|\beta|$ với $\lambda > 0$. Dùng dưới vi phân: $0 \in \beta - z + \lambda\,\partial|\beta|$, trong đó $\partial|\beta| = \{\operatorname{sign}\beta\}$ nếu $\beta \ne 0$ và $[-1, 1]$ nếu $\beta = 0$.
+    - $\beta > 0$: $\beta = z - \lambda$, hợp lệ khi $z > \lambda$.
+    - $\beta < 0$: $\beta = z + \lambda$, hợp lệ khi $z < -\lambda$.
+    - $\beta = 0$: cần $z \in [-\lambda, \lambda]$.
+
+    Gộp lại: $\hat\beta = S_\lambda(z) = \operatorname{sign}(z)\,(|z| - \lambda)_+$. So với ridge một chiều, $\frac12(z-\beta)^2 + \frac\lambda2\beta^2$ cho $\hat\beta = z/(1+\lambda)$: chỉ co theo tỉ lệ, không bao giờ về 0 đúng. Khi các cột của $X$ trực chuẩn, nghiệm lasso đầy đủ là soft-thresholding từng hệ số OLS.
+
+    **Coordinate descent cho lasso.** Theo quy ước của scikit-learn, cực tiểu $\frac{1}{2n}\|y - X\beta\|^2 + \alpha\|\beta\|_1$. Cố định mọi hệ số trừ $\beta_j$; đặt phần dư riêng $r^{(j)} = y - \sum_{k \ne j}x_k\beta_k$. Khi đó
+    $$\beta_j \leftarrow \frac{S_\alpha\big(\tfrac1n x_j^\top r^{(j)}\big)}{\tfrac1n x_j^\top x_j}.$$
+    Lặp qua các $j$ cho tới khi hội tụ; bắt đầu từ $\alpha$ lớn (mọi hệ số bằng 0) rồi giảm dần, dùng nghiệm trước làm điểm khởi đầu (warm start), sẽ được cả đường hệ số. $\alpha_{\max} = \max_j |x_j^\top y|/n$ là giá trị nhỏ nhất làm mọi hệ số bằng 0.
+
+    **Khi nào chọn cái nào.** Lasso khi tin rằng chỉ ít biến có ích (và cần mô hình dễ đọc). Ridge khi nhiều biến cùng có ích nhỏ. Nhóm biến tương quan mạnh: lasso chọn tuỳ tiện một biến, ridge chia đều. Elastic net trộn cả hai. Chọn $\lambda$ bằng CV.
+
+    Liên hệ khác môn: SVD ở T1 (`la-svd`) giải thích ridge co theo hướng nào (ADV.2, `ml-esl-linear-shrinkage`).
+
+    **Tự kiểm (Hiểu)**
+    1. Prior Laplace và Gauss cho ra L1 và L2 thế nào? $\lambda$ liên hệ với $\sigma^2$ và độ rộng prior ra sao?
+    2. Vì sao hình thoi của L1 cho nghiệm thưa còn hình tròn của L2 thì không?
+    3. Suy ra soft-thresholding một chiều; vì sao ridge một chiều không bao giờ cho đúng 0?
+  patterns:
+    - id: RG1
+      name: Regularization như prior
+      signs: 'Cần giải thích hoặc chọn một hàm phạt.'
+      approach: 'Viết −log likelihood + −log prior; đọc λ như tỉ lệ nhiễu trên độ rộng prior; mode cho ước lượng điểm.'
+    - id: RG2
+      name: Bài toán lồi có số hạng |·|
+      signs: 'Hàm mục tiêu không khả vi tại 0.'
+      approach: 'Dưới vi phân, xét ba trường hợp dấu; ra soft-thresholding; mở rộng nhiều chiều bằng coordinate descent hoặc proximal gradient.'
+  problems:
+    - {name: 'Tự cài: viết MAP với prior Gauss và Laplace ra ridge và lasso, giải thích tính thưa bằng hình học, suy ra soft-thresholding một chiều (câu 3 đề M1, mức L3)', src: 'Tự cài', url: 'https://www.statlearning.com/', stars: 3, pattern: RG1, core: true}
+    - {name: 'ISLP Lab Ch06: Linear Models and Regularization Methods', src: 'ISLP', url: 'https://islp.readthedocs.io/en/latest/labs/Ch06-varselect-lab.html', stars: 2, pattern: RG1, core: true}
+    - {name: 'Tự cài: lasso bằng coordinate descent có warm start; đường hệ số khớp sklearn.linear_model.lasso_path tới 1e-6', src: 'Tự cài', url: 'https://scikit-learn.org/stable/auto_examples/linear_model/plot_lasso_coordinate_descent_path.html', stars: 3, pattern: RG2, core: true}
+    - {name: 'Tự cài: hai biến tương quan 0,95 cùng có ích; so hệ số của lasso, ridge, elastic net theo λ', src: 'Tự cài', url: 'https://scikit-learn.org/stable/modules/linear_model.html', stars: 2, pattern: RG1, core: false}
+  implement:
+    - 'Hàm `soft_threshold(z, a)`; `lasso_cd(X, y, alphas, tol)` duy trì phần dư $r$ và cập nhật $r \mathrel{+}= x_j(\beta_j^{\text{old}} - \beta_j^{\text{new}})$ để mỗi bước chỉ tốn $O(n)$; vẽ đường hệ số theo $\log\alpha$ và đặt cạnh đồ thị của scikit-learn.'
+  checkpoints:
+    - {id: CP1, text: 'Bản viết MAP, hình học và soft-thresholding đúng (câu 3 đề M1, mức L3; checklist M1.4).', evidence: 'Ghi chú'}
+    - {id: CP2, text: 'Lab Ch06 chạy xong; lasso tự cài khớp lasso_path.', evidence: 'Notebook'}
+    - {id: CP3, text: 'Trả lời bằng văn bản 3 câu Tự kiểm.', evidence: 'Ghi chú'}
+  tips:
+    - 'Quy ước hàm mục tiêu khác nhau giữa sách và thư viện ($\frac12$, $\frac1n$, $\lambda$ hay $\alpha$); viết rõ quy ước trước khi so số.'
+  insights:
+    - 'Weight decay trong deep learning là ridge; ở M2 (`dl-regularization-adamw`) bạn sẽ thấy với Adam, "L2 trong loss" và "weight decay" không còn là một.'
+  lang:
+    py: |
+      - `Lasso(alpha=...)` của scikit-learn dùng hệ số $\frac{1}{2n}$ trước RSS; `Ridge(alpha=...)` thì không chia $n$. Hai `alpha` vì thế không cùng thang.
+      - Chuẩn hoá bằng `StandardScaler` trong Pipeline, không chuẩn hoá trước khi CV (`ml-leakage-nested-cv`).
+  refs:
+    - {title: 'ISLP ch.6 Linear Model Selection and Regularization', url: 'https://www.statlearning.com/'}
+    - {title: 'ISLP Lab Ch06', url: 'https://islp.readthedocs.io/en/latest/labs/Ch06-varselect-lab.html'}
+    - {title: 'scikit-learn — Lasso and Elastic Net (coordinate descent path)', url: 'https://scikit-learn.org/stable/auto_examples/linear_model/plot_lasso_coordinate_descent_path.html'}
+    - {title: 'ESL 3.4 Shrinkage Methods', url: 'https://hastie.su.domains/ElemStatLearn/'}

@@ -436,7 +436,7 @@ Giống nhóm Toán (`docs/math-roadmaps.md` mục 7), cộng mấy điểm riê
 
 1. **`problems` bắt buộc và phải là link https.** Môn lập trình có judge cho một phần: LeetCode (SQL, concurrency), PostgreSQL Exercises, Exercism, test của lab (xv6, CS144, BusTub). Phần còn lại là bài "Tự cài" (`src: 'Tự cài'`, `url` trỏ tới tài liệu đối chiếu, tên bài nêu tiêu chí đạt). Id bài ngoài CSES/Codeforces/LeetCode là `x-` + tên đã slug hoá, nên **tên bài phải ổn định ngay từ đầu**.
 2. **`languages`**: P1, P2, P4 là `[py]` (SQL viết trong khối mã của phần lý thuyết); P3 là `[cpp, py]` vì phần hệ điều hành viết C và lab CS144 viết C++. BusTub (Chiều sâu P4) cũng là C++; khi soạn chi tiết tầng đó có thể cần `lang.cpp` cho riêng các chủ đề BusTub.
-3. **Nút "Ra đề" theo môn** (đã làm 2026-12-06): `_subject.yaml` có `tutor` và `quiz_format`; `js/claude.js` dùng chúng, môn không khai báo giữ mẫu "2 bài lập trình + 1 câu chứng minh" của Thuật toán. Đã khai báo cho P1–P4, A3, T0–T5, S1–S3.
+3. **Nút "Ra đề" theo môn** (đã làm 2026-12-06): `_subject.yaml` có `tutor` và `quiz_format`; `js/claude.js` dùng chúng, môn không khai báo giữ mẫu "2 bài lập trình + 1 câu chứng minh" của Thuật toán. Đã khai báo cho P1–P4, A3, T0–T5, S1–S3, M1–M3.
 4. **Dòng Hiểu chưa có chỗ trong schema của chủ đề chi tiết.** Khi soạn P1, đặt các câu Hiểu ở cuối `knowledge` (mục "Tự kiểm") và một checkpoint "trả lời bằng văn bản" để có bằng chứng.
 5. **Rừng, Thống kê vẫn chỉ tính `algo`** (`docs/design.md`, backlog).
 

@@ -1,0 +1,109 @@
+# M2 · Deep learning. Tầng A–E có nội dung chi tiết (file tier-*.yaml, soạn 2026-12-06); tầng Chiều sâu còn dạng đề cương.
+# Đề cương ban đầu của tầng A–E (dòng Làm/Hiểu) lưu ở docs/ml-roadmaps.md mục 5; câu Hiểu nay nằm ở mục "Tự kiểm" cuối `knowledge` mỗi chủ đề.
+# Bậc đề cương: `locked: true` + `topics` dict (id, title, stars, src, prereq khác môn dạng 'T2·autodiff-backprop', practice, understand). Không đổi `id` chủ đề.
+id: 'm2'
+code: 'M2'
+title: 'Deep learning'
+title_en: 'Deep learning'
+tutor: 'gia sư deep learning (NumPy và PyTorch)'
+quiz_format: '1 câu tính kích thước tensor hoặc số tham số (conv, attention, MLP), 1 câu suy ra hoặc giải thích cơ chế (gradient, khởi tạo, normalization, optimizer), 1 câu viết code PyTorch ngắn có bước kiểm bằng số (gradient check, so với module có sẵn) và 1 tình huống debug huấn luyện (đường loss mô tả bằng lời), yêu cầu nêu các bước kiểm tra theo thứ tự. Kèm 3 câu hỏi lại sẽ hỏi sau khi nộp.'
+languages: [py]
+stars_note: 'Thang ★ của nhóm ML/AI: ★ dùng được bằng thư viện, ★★ suy ra được công thức và chọn đúng công cụ, ★★★ tự cài bằng NumPy hoặc PyTorch và kiểm bằng số, ★★★★ đọc được bài báo hoặc chương sách nâng cao và chứng minh lại.'
+summary: |
+  **Mức đích L3.** 17 chủ đề ở tầng A–E có đầy đủ lý thuyết, bài tập, cài đặt tay và checkpoint; 7 chủ đề tầng Chiều sâu (makemore/WaveNet, CS231n, GNN, VAE và flow, diffusion, UDL ch.20, sách Bishop) còn dạng đề cương. Học theo phụ thuộc, không gắn lịch.
+
+  Đề M2 có 7 câu; câu 1 (MLP NumPy), câu 2 (gradient biến mất và khởi tạo He) và câu 3 (attention) có ω = 2. Phần code phải chạy được và qua bước kiểm tra ghi trong tiêu chí. Kiểm tra lại cần trung bình ≥ 2,5 (chủ đề `dl-retest`).
+
+  Hai trục theo checklist M2.1–M2.8: Simon Prince, *Understanding Deep Learning* (UDL, MIT Press 2023, PDF miễn phí v5.0.2) ch.1–12, mỗi chương có notebook chính thức; Andrej Karpathy, *Neural Networks: Zero to Hero* (miễn phí): micrograd, makemore phần 3–4, Let's build GPT. Bổ sung: ghi chú CS231n, tài liệu PyTorch, bài viết "A Recipe for Training Neural Networks". Bài cần GPU (ResNet CIFAR-10, GPT 10 triệu tham số) chạy trên Colab.
+
+  Mỗi chủ đề kết thúc bằng mục **Tự kiểm (Hiểu)**. Bảy câu của đề M2 và đầu ra M2.1–M2.8 của checklist đều có checkpoint tương ứng (ghi "câu k đề M2", "checklist M2.k"). Bài tập là notebook UDL, bài của Karpathy và bài "Tự cài" (tự tick khi đạt tiêu chí ghi trong tên bài).
+
+  Phụ thuộc khác môn (ghi trong nội dung, không thành tiên quyết của app): autodiff từ T2; SGD từ T5; MLE từ T4; entropy và KL từ T3; NumPy từ P1; logistic regression, bias–variance và ridge từ M1. M2 là nền của M3.
+tiers:
+- key: 'm2-foundations'
+  name: 'Nền: mạng nơ-ron và lan truyền ngược'
+  rank: 'Tầng A'
+  rating: 'UDL ch.1–4; Karpathy micrograd'
+  color: 'gray'
+  file: 'tier-foundations.yaml'
+- key: 'm2-training'
+  name: 'Loss, tối ưu và khởi tạo'
+  rank: 'Tầng B'
+  rating: 'UDL ch.5–7; Karpathy makemore 3–4'
+  color: 'green'
+  file: 'tier-training.yaml'
+- key: 'm2-generalization'
+  name: 'Tổng quát hoá và regularization'
+  rank: 'Tầng C'
+  rating: 'UDL ch.8–9'
+  color: 'cyan'
+  file: 'tier-generalization.yaml'
+- key: 'm2-architectures'
+  name: 'Kiến trúc: CNN, ResNet, attention, transformer'
+  rank: 'Tầng D'
+  rating: 'UDL ch.10–12; Karpathy Let''s build GPT'
+  color: 'blue'
+  file: 'tier-architectures.yaml'
+- key: 'm2-practice'
+  name: 'Debug huấn luyện và kiểm tra lại'
+  rank: 'Tầng E'
+  rating: 'Karpathy, A Recipe for Training Neural Networks'
+  color: 'violet'
+  file: 'tier-practice.yaml'
+- key: 'm2-depth'
+  name: 'Chiều sâu'
+  rank: 'Chiều sâu'
+  rating: '7 chủ đề'
+  color: 'orange'
+  locked: true
+  note: 'đề cương — chưa soạn nội dung'
+  topics:
+  - id: 'dl-wavenet-makemore'
+    title: 'makemore: từ MLP tới WaveNet'
+    stars: 3
+    src: 'Karpathy makemore phần 1, 2, 5; Bengio et al. (2003); van den Oord et al., WaveNet (2016)'
+    prereq: ['dl-backprop-manual']
+    practice: 'Gõ lại makemore bigram → MLP → WaveNet phân cấp, so loss validation và số tham số giữa các bước.'
+    understand: 'Gộp ngữ cảnh phân cấp (dilated) hơn MLP phẳng ở đâu?'
+  - id: 'dl-cs231n-assignments'
+    title: 'Bài tập CS231n'
+    stars: 4
+    src: 'Stanford CS231n, Assignments 1–3'
+    prereq: ['dl-resnet-cifar', 'dl-transformer-gpt']
+    practice: 'Làm các bài tập CS231n (kNN, SVM, softmax, two-layer net, BatchNorm, dropout, CNN, transformer cho captioning) và qua mọi kiểm tra trong notebook.'
+    understand: 'Phần nào trong bài tập bạn đã làm ở M2 và phần nào mới?'
+  - id: 'dl-gnn'
+    title: 'Mạng nơ-ron đồ thị'
+    stars: 4
+    src: 'UDL ch.13 Graph neural networks'
+    prereq: ['dl-attention']
+    practice: 'Cài GCN bằng ma trận kề chuẩn hoá trên bộ Cora, so với MLP không dùng cạnh.'
+    understand: 'Vì sao GNN phải bất biến với hoán vị node? Over-smoothing khi chồng nhiều lớp là gì?'
+  - id: 'dl-vae-flows'
+    title: 'Mô hình sinh: VAE và normalizing flows'
+    stars: 4
+    src: 'UDL ch.14, 16, 17; Kingma & Welling, Auto-Encoding Variational Bayes (2013)'
+    prereq: ['dl-resnet-cifar', 'T3·entropy-kl']
+    practice: 'Suy ra ELBO; cài VAE trên MNIST với reparameterization trick, vẽ không gian ẩn.'
+    understand: 'Vì sao không backprop qua phép lấy mẫu được nếu không reparameterize? Flow đổi được likelihood chính xác nhờ đâu?'
+  - id: 'dl-diffusion'
+    title: 'Diffusion model'
+    stars: 4
+    src: 'UDL ch.18 Diffusion models; Ho et al., DDPM (2020)'
+    prereq: ['dl-vae-flows']
+    practice: 'Cài DDPM nhỏ trên dữ liệu 2D (hình xoắn ốc) rồi trên MNIST; vẽ quá trình khử nhiễu.'
+    understand: 'Vì sao dự đoán nhiễu tương đương với tối ưu ELBO (bỏ trọng số)? Số bước lấy mẫu đánh đổi với chất lượng thế nào?'
+  - id: 'dl-why-it-works'
+    title: 'Vì sao deep learning hoạt động: overparameterization, lottery ticket, adversarial'
+    stars: 4
+    src: 'UDL ch.20 Why does deep learning work?'
+    prereq: ['dl-double-descent', 'T4·learning-theory']
+    practice: 'Tái hiện lottery ticket nhỏ (tỉa trọng số rồi train lại từ khởi tạo gốc) và tấn công FGSM trên mạng MNIST.'
+    understand: 'Vì sao lý thuyết tổng quát hoá cổ điển không giải thích được mạng quá tham số? FGSM khai thác tính chất gì?'
+  - id: 'dl-bishop-foundations'
+    title: 'Bishop & Bishop, Deep Learning: Foundations and Concepts'
+    stars: 4
+    src: 'Bishop & Bishop, Deep Learning: Foundations and Concepts (2024), bản đọc online miễn phí'
+    prereq: ['dl-transformer-gpt']
+    practice: 'Đọc các chương về xác suất, mạng, transformer, mô hình sinh để đối chiếu với UDL; giải bài tập có lời giải (ch.2–10).'
+    understand: 'Cách trình bày của Bishop khác UDL ở chỗ nào (xác suất trước hay hàm trước)?'

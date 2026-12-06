@@ -1,0 +1,117 @@
+# M2 · Tầng C — Tổng quát hoá và regularization (UDL ch.8–9; Loshchilov & Hutter 2019)
+- id: dl-double-descent
+  title: 'Đo hiệu năng, bias–variance trong deep learning, double descent'
+  title_en: Measuring performance and double descent
+  stars: 2
+  hours: 6
+  prereq: [dl-pytorch-basics]
+  goals:
+    - 'Tự vẽ đường double descent trên dữ liệu nhỏ (checklist M2.4).'
+    - 'Giải thích vì sao sai số test giảm lại khi vượt ngưỡng nội suy, và vai trò của nghiệm chuẩn nhỏ nhất.'
+    - 'Giải thích vì sao nhiễu nhãn làm đỉnh cao hơn.'
+  knowledge: |
+    **Nhắc lại (UDL 8.1–8.2).** Sai số test = nhiễu + bias² + variance (M1 `ml-bias-variance`). Theo bức tranh cổ điển, tăng độ phức tạp thì sai số test có hình chữ U.
+
+    **Double descent (UDL 8.4).** Với mạng nơ-ron và nhiều mô hình khác, khi tăng số tham số $p$ so với số mẫu train $n$:
+    1. *Vùng cổ điển* ($p < n$): hình chữ U như thường.
+    2. *Ngưỡng nội suy* ($p \approx n$): mô hình vừa đủ khớp hoàn toàn tập train; chỉ có đúng một cách khớp và cách đó phải uốn rất mạnh để đi qua mọi điểm nhiễu. Sai số test **đạt đỉnh**.
+    3. *Vùng quá tham số* ($p \gg n$): có vô số nghiệm khớp hoàn toàn tập train. Thuật toán chọn một nghiệm "trơn" trong số đó, nên sai số test **giảm lại**, có khi xuống dưới đáy của vùng cổ điển.
+
+    **Vì sao giảm lại: nghiệm chuẩn nhỏ nhất.** Ví dụ dễ cài nhất là hồi quy trên đặc trưng ngẫu nhiên: $\Phi = \mathrm{ReLU}(XW)$ với $W$ ngẫu nhiên cố định, $p$ đặc trưng, chỉ fit lớp tuyến tính cuối. Khi $p > n$, dùng nghiệm $\hat\beta = \Phi^+ y$ (giả nghịch đảo), là nghiệm khớp hoàn toàn có $\|\beta\|$ nhỏ nhất. Thêm đặc trưng làm tăng số cách khớp, nên nghiệm chuẩn nhỏ nhất càng có chuẩn nhỏ và càng trơn. Gradient descent khởi tạo từ 0 cho bài bình phương tối thiểu hội tụ đúng về nghiệm này: đó là **regularization ngầm** của thuật toán tối ưu. Ở $p \approx n$, $\Phi$ gần suy biến (trị kỳ dị nhỏ nhất gần 0) nên $\|\hat\beta\|$ phình rất lớn.
+
+    **Nhiễu nhãn làm đỉnh cao hơn.** Ở ngưỡng nội suy, mô hình buộc phải khớp cả nhiễu; nhiễu càng lớn thì phải uốn càng mạnh. Không có nhiễu nhãn, đỉnh có thể gần như không thấy.
+
+    **Thêm hai chiều của double descent** (Nakkiran et al. 2019): theo số epoch (epoch-wise) và theo số mẫu (thêm dữ liệu có thể làm tệ đi ở gần ngưỡng).
+
+    **Chiều cao (UDL 8.4.1).** Trong không gian nhiều chiều, hầu hết thể tích của khối cầu nằm sát vỏ và hai vector ngẫu nhiên gần như vuông góc. Trực giác hai, ba chiều thường sai ở đây (notebook 8.4).
+
+    **Thực hành đo hiệu năng.** Tách train / validation / test; chỉ dùng test một lần cuối. Với deep learning, chọn siêu tham số bằng validation thay vì CV vì huấn luyện đắt.
+
+    **Tự kiểm (Hiểu)**
+    1. Vì sao sai số test lại giảm khi vượt ngưỡng nội suy? Nghiệm chuẩn nhỏ nhất đóng vai trò gì?
+    2. Vì sao nhiễu nhãn làm đỉnh cao hơn?
+    3. Ở đúng ngưỡng nội suy, vì sao $\|\hat\beta\|$ phình to? Dùng trị kỳ dị của $\Phi$ để giải thích.
+  patterns:
+    - id: DD1
+      name: Quét độ phức tạp qua ngưỡng nội suy
+      signs: 'Muốn thấy hoặc kiểm tra double descent.'
+      approach: 'Cố định n; quét p từ nhỏ tới khoảng 10n theo log-scale, dày quanh p = n; nghiệm chuẩn nhỏ nhất (pinv) hoặc GD từ 0; trung bình vài seed; vẽ cả sai số train và test, thêm nhiễu nhãn để đỉnh rõ.'
+  problems:
+    - {name: 'Tự cài: đường double descent bằng hồi quy đặc trưng ngẫu nhiên ReLU, n = 100, p từ 10 tới 1.000, nghiệm pinv, có và không có nhiễu nhãn; vẽ thêm ‖β‖ theo p (checklist M2.4)', src: 'Tự cài', url: 'https://arxiv.org/abs/1912.02292', stars: 3, pattern: DD1, core: true}
+    - {name: 'UDL notebook 8.3 Double Descent', src: 'UDL', url: 'https://github.com/udlbook/udlbook/blob/main/Notebooks/Chap08/8_3_Double_Descent.ipynb', stars: 2, pattern: DD1, core: true}
+    - {name: 'UDL notebook 8.4 High Dimensional Spaces', src: 'UDL', url: 'https://github.com/udlbook/udlbook/blob/main/Notebooks/Chap08/8_4_High_Dimensional_Spaces.ipynb', stars: 1, pattern: DD1, core: false}
+    - {name: 'Tự cài: MLP trên MNIST rút gọn (4.000 ảnh, 20% nhãn nhiễu), quét độ rộng lớp ẩn, huấn luyện tới loss train ≈ 0', src: 'Tự cài', url: 'https://arxiv.org/abs/1912.02292', stars: 3, pattern: DD1, core: false}
+  implement:
+    - 'Hàm `random_features(X, p, seed)`; với mỗi p: fit `np.linalg.pinv(Phi) @ y`, đo MSE train/test, $\|\beta\|$ và trị kỳ dị nhỏ nhất của $\Phi$; trung bình 10 seed; trục x log-scale với vạch dọc ở p = n.'
+  checkpoints:
+    - {id: CP1, text: 'Đồ thị double descent tự vẽ có đỉnh ở p ≈ n, kèm đồ thị ‖β‖ và giải thích (checklist M2.4).', evidence: 'Notebook'}
+    - {id: CP2, text: 'Trả lời bằng văn bản 3 câu Tự kiểm.', evidence: 'Ghi chú'}
+  tips:
+    - 'Nếu không thấy đỉnh: tăng nhiễu nhãn, bỏ mọi regularization (kể cả ridge rất nhỏ), và lấy nhiều điểm quanh p = n.'
+  insights:
+    - 'Ridge với λ chọn tốt làm mất đỉnh: double descent là chuyện của nội suy không regularization, không phủ nhận bias–variance của M1.'
+  refs:
+    - {title: 'UDL ch.8 Measuring performance', url: 'https://udlbook.github.io/udlbook/'}
+    - {title: 'Nakkiran et al., Deep Double Descent (2019)', url: 'https://arxiv.org/abs/1912.02292'}
+
+- id: dl-regularization-adamw
+  title: 'Regularization: weight decay, dropout, augmentation; L2 và AdamW (câu 7 đề M2)'
+  title_en: Regularization, L2 versus decoupled weight decay (AdamW)
+  stars: 3
+  hours: 7
+  prereq: [dl-double-descent, dl-optimizers]
+  goals:
+    - 'Phân biệt L2 regularization với weight decay khi dùng Adam; nêu đúng hai thứ chỉ tương đương với SGD (câu 7 đề M2, mức L2).'
+    - 'Chỉ ra trong Adam số hạng L2 bị chia cho $\sqrt{v}$ nên tham số có gradient lớn bị phạt ít hơn (mức L3).'
+    - 'Dùng đúng dropout, early stopping, augmentation, ensembling (checklist M2.4).'
+  knowledge: |
+    **Các cách regularization (UDL ch.9).**
+    - *Phạt tường minh*: L2 $\frac\lambda2\|\phi\|^2$ (prior Gauss, như ridge ở M1).
+    - *Ngầm*: SGD với learning rate hữu hạn và batch nhỏ ưu tiên vùng phẳng; early stopping giới hạn khoảng cách đi được từ khởi tạo.
+    - *Ensembling*: trung bình nhiều mạng khác seed; giảm Var như random forest ở M1.
+    - *Dropout*: khi train, mỗi đơn vị bị đặt về 0 với xác suất $p$, phần còn lại nhân $1/(1-p)$ (inverted dropout) để kỳ vọng không đổi; khi eval, không làm gì. Mạng không thể dựa vào một đơn vị cụ thể.
+    - *Augmentation*: tạo biến thể của dữ liệu train (lật, cắt, đổi màu) mà nhãn không đổi; mã hoá bất biến mà ta biết trước.
+    - *Transfer learning*: bắt đầu từ mạng đã huấn luyện trên dữ liệu lớn.
+
+    **L2 và weight decay với SGD.** L2 trong loss: $\phi \leftarrow \phi - \alpha(\nabla L + \lambda\phi) = (1 - \alpha\lambda)\phi - \alpha\nabla L$. Weight decay: $\phi \leftarrow (1 - \lambda')\phi - \alpha\nabla L$. Hai cách **trùng nhau** khi $\lambda' = \alpha\lambda$. Đó là lý do hai tên được dùng lẫn lộn (mức L2). Với SGD có momentum, số hạng L2 đi qua bộ nhớ momentum nên chỉ gần tương đương.
+
+    **Với Adam thì khác (mức L3).** L2 trong loss nghĩa là gradient đưa vào Adam là $g = \nabla L + \lambda\phi$. Số hạng $\lambda\phi$ đi qua cả $m$ và $v$, rồi bị chia:
+    $$\Delta\phi_i = -\alpha\frac{\hat m_i}{\sqrt{\hat v_i} + \epsilon},\qquad \hat m_i \approx \mathbb{E}[\nabla_i L] + \lambda\phi_i.$$
+    Phần phạt thực sự tác động lên $\phi_i$ là khoảng $\alpha\lambda\phi_i/\sqrt{\hat v_i}$. Tham số nào có gradient lịch sử lớn ($\hat v_i$ lớn) thì bị phạt **ít hơn**; tham số có gradient nhỏ bị phạt nhiều hơn. Phạt không còn đồng đều như prior Gauss mong muốn, và hệ số tốt của $\lambda$ phụ thuộc chặt vào learning rate.
+
+    **AdamW** (Loshchilov & Hutter) tách weight decay khỏi gradient:
+    $$\phi \leftarrow \phi - \alpha\Big(\frac{\hat m}{\sqrt{\hat v} + \epsilon} + \lambda\phi\Big),$$
+    với $\hat m, \hat v$ tính từ $\nabla L$ **không** có số hạng phạt. Mọi tham số co cùng tỉ lệ $\alpha\lambda$ mỗi bước. Thực nghiệm cho thấy tổng quát hoá tốt hơn và $\lambda$ ít phụ thuộc vào learning rate hơn. Trong PyTorch, `torch.optim.Adam(weight_decay=...)` là **L2 kiểu cũ** (cộng vào gradient), còn `torch.optim.AdamW` là tách rời; hệ số decay mỗi bước là `lr * weight_decay`.
+
+    **Thực hành.** Không áp weight decay lên bias và tham số của LayerNorm/BatchNorm (chia `param_groups`). Dropout và BatchNorm cùng lúc cần cẩn thận về thứ tự. Early stopping theo loss validation, lưu checkpoint tốt nhất.
+
+    **Tự kiểm (Hiểu)**
+    1. Vì sao L2 và weight decay chỉ tương đương với SGD? Viết hai công thức cập nhật.
+    2. Trong Adam, số hạng L2 bị chia cho $\sqrt v$ nên tham số nào bị phạt ít hơn? Vì sao đó là vấn đề?
+    3. `torch.optim.Adam(weight_decay=0.01)` và `torch.optim.AdamW(weight_decay=0.01)` khác nhau ở đâu?
+  patterns:
+    - id: RA1
+      name: Chọn regularization
+      signs: 'Khoảng cách train–validation lớn.'
+      approach: 'Augmentation trước (rẻ, hiệu quả nhất với ảnh) → AdamW với weight decay, loại bias/norm → dropout nếu mạng kết nối đầy đủ lớn → early stopping → ensemble nếu còn ngân sách.'
+  problems:
+    - {name: 'Tự cài: viết công thức L2 và weight decay với SGD và với Adam, chỉ ra L2 bị chia cho √v (câu 7 đề M2, mức L3)', src: 'Tự cài', url: 'https://arxiv.org/abs/1711.05101', stars: 3, pattern: RA1, core: true}
+    - {name: 'Tự cài: kiểm bằng số: hai tham số có thang gradient khác nhau 100 lần, so mức co sau 1.000 bước với Adam + L2 và AdamW', src: 'Tự cài', url: 'https://docs.pytorch.org/docs/stable/generated/torch.optim.AdamW.html', stars: 3, pattern: RA1, core: true}
+    - {name: 'Tự cài: cùng CNN nhỏ trên CIFAR-10, so Adam + L2 với AdamW qua lưới (lr, weight_decay), vẽ heatmap accuracy validation', src: 'Tự cài', url: 'https://arxiv.org/abs/1711.05101', stars: 3, pattern: RA1, core: false}
+    - {name: 'UDL notebook 9.1 L2 Regularization', src: 'UDL', url: 'https://github.com/udlbook/udlbook/blob/main/Notebooks/Chap09/9_1_L2_Regularization.ipynb', stars: 2, pattern: RA1, core: false}
+    - {name: 'UDL notebook 9.5 Augmentation', src: 'UDL', url: 'https://github.com/udlbook/udlbook/blob/main/Notebooks/Chap09/9_5_Augmentation.ipynb', stars: 1, pattern: RA1, core: false}
+  implement:
+    - 'Cài tay vòng cập nhật Adam có tuỳ chọn `decoupled=True/False`, so với `torch.optim.Adam` và `torch.optim.AdamW` trên cùng tham số (khớp tới 1e-7); hàm `param_groups(model, wd)` tách tham số có và không decay.'
+  checkpoints:
+    - {id: CP1, text: 'Bản viết câu 7 đề M2 đủ ý L2 và L3 (checklist M2.4).', evidence: 'Ghi chú'}
+    - {id: CP2, text: 'Thí nghiệm số cho thấy Adam + L2 phạt không đều còn AdamW phạt đều.', evidence: 'Notebook'}
+    - {id: CP3, text: 'Trả lời bằng văn bản 3 câu Tự kiểm.', evidence: 'Ghi chú'}
+  tips:
+    - 'Đọc mã nguồn hoặc phần "Algorithm" trong tài liệu của `torch.optim.Adam` và `AdamW`: tài liệu PyTorch viết rõ chỗ khác nhau bằng giả mã.'
+  insights:
+    - 'Cùng một hiện tượng "tiền xử lý gradient làm méo mọi thứ đi qua gradient" xuất hiện khi dùng gradient clipping hoặc optimizer có chuẩn hoá khác; luôn hỏi số hạng phạt có đi qua bước chuẩn hoá không.'
+  refs:
+    - {title: 'UDL ch.9 Regularization', url: 'https://udlbook.github.io/udlbook/'}
+    - {title: 'Loshchilov & Hutter, Decoupled Weight Decay Regularization (2019)', url: 'https://arxiv.org/abs/1711.05101'}
+    - {title: 'PyTorch — AdamW', url: 'https://docs.pytorch.org/docs/stable/generated/torch.optim.AdamW.html'}
+    - {title: 'Srivastava et al., Dropout (JMLR 2014)', url: 'https://www.cs.toronto.edu/~hinton/absps/JMLRdropout.pdf'}
