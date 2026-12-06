@@ -235,7 +235,7 @@
         h('label.row', { style: { gap: '6px', fontSize: '13px' } }, h('span.dim', 'tổng/tuần'),
           h('input', { type: 'number', min: 0, max: 7 * 1440, step: 30, value: total, style: { width: '84px' }, 'aria-label': 'Tổng số phút mỗi tuần', onchange: (e) => setWeek(e.target.value) }),
           h('span.mono.dim', `= ${LT.fmtMin(total)}`))),
-      h('div.grid', { style: { gridTemplateColumns: 'repeat(7, minmax(0, 1fr))', gap: '6px' } }, order.map((d) => h('label.field', h('span.label', LT.WEEKDAYS[d]),
+      h('div.grid', { style: { gridTemplateColumns: 'repeat(auto-fill, minmax(70px, 1fr))', gap: '6px' } }, order.map((d) => h('label.field', h('span.label', LT.WEEKDAYS[d]),
         h('input', { type: 'number', min: 0, max: 1440, step: 15, value: st().dailyMinutes[String(d)] || 0, style: { width: '100%' }, 'aria-label': `Số phút ${WD_FULL[d]}`,
           onchange: (e) => setDay(d, e.target.value) })))),
       h('div.row', { style: { marginTop: '8px' } },
@@ -252,22 +252,23 @@
     const S = LT.store;
     const blocks = st().blocks;
     const swap = (i, j) => { [blocks[i], blocks[j]] = [blocks[j], blocks[i]]; S.touch('core'); LT.app.render(); };
-    const rows = blocks.map((b, i) => h('tr',
-      h('td', h('span.row', { style: { gap: '6px', flexWrap: 'nowrap' } }, LT.forest.miniTree(LT.forest.blockTree(b.id), false, 22), h('b.mono', b.id))),
-      h('td', h('select', { 'aria-label': `Cây mặc định của khối ${b.id}`, onchange: (e) => { blocks[i].tree = e.target.value; S.touch('core'); LT.app.render(); } },
-        LT.forest.COLORS.map((c) => h('optgroup', { label: c.name }, LT.forest.TREES.filter((t) => t.color === c.id).map((t) => h('option', { value: t.id, selected: LT.forest.blockTree(b.id) === t.id }, t.name)))))),
-      h('td', h('input', { type: 'text', value: b.name, style: { width: '100%' }, 'aria-label': `Tên khối ${b.id}`, onchange: (e) => { blocks[i].name = e.target.value.trim() || b.name; S.touch('core'); LT.app.render(); } })),
-      h('td', h('input', { type: 'number', min: 5, max: 600, step: 5, value: b.minutes, style: { width: '76px' }, 'aria-label': `Phút khối ${b.id}`, onchange: (e) => { blocks[i].minutes = LT.clamp(Math.round(Number(e.target.value) || b.minutes), 5, 600); S.touch('core'); LT.app.render(); } })),
-      h('td', h('select', { 'aria-label': `Loại khối ${b.id}`, onchange: (e) => { blocks[i].kind = e.target.value; S.touch('core'); LT.app.render(); } },
+    const lab = (t, el) => h('label.blk-f', h('span.blk-lab', t), el);
+    const rows = blocks.map((b, i) => h('div.blk-row', { role: 'listitem' },
+      h('span.blk-id', LT.forest.miniTree(LT.forest.blockTree(b.id), false, 22), h('b.mono', b.id)),
+      lab('Tên', h('input', { type: 'text', value: b.name, 'aria-label': `Tên khối ${b.id}`, onchange: (e) => { blocks[i].name = e.target.value.trim() || b.name; S.touch('core'); LT.app.render(); } })),
+      lab('Phút mặc định', h('input', { type: 'number', min: 5, max: 600, step: 5, value: b.minutes, 'aria-label': `Phút khối ${b.id}`, onchange: (e) => { blocks[i].minutes = LT.clamp(Math.round(Number(e.target.value) || b.minutes), 5, 600); S.touch('core'); LT.app.render(); } })),
+      lab('Loại', h('select', { 'aria-label': `Loại khối ${b.id}`, onchange: (e) => { blocks[i].kind = e.target.value; S.touch('core'); LT.app.render(); } },
         Object.entries(KIND).map(([val, l]) => h('option', { value: val, selected: (b.kind || 'deep') === val }, l)))),
-      h('td.num', h('span.row', { style: { gap: '2px', flexWrap: 'nowrap', justifyContent: 'flex-end' } },
+      lab('Cây', h('select', { 'aria-label': `Cây mặc định của khối ${b.id}`, onchange: (e) => { blocks[i].tree = e.target.value; S.touch('core'); LT.app.render(); } },
+        LT.forest.COLORS.map((c) => h('optgroup', { label: c.name }, LT.forest.TREES.filter((t) => t.color === c.id).map((t) => h('option', { value: t.id, selected: LT.forest.blockTree(b.id) === t.id }, t.name)))))),
+      h('span.blk-act',
         h('button.btn.small.icon.ghost', { type: 'button', 'aria-label': `Đưa khối ${b.id} lên trong thứ tự mặc định`, disabled: i === 0, onclick: () => swap(i, i - 1) }, LT.icon('up')),
         h('button.btn.small.icon.ghost', { type: 'button', 'aria-label': `Đưa khối ${b.id} xuống trong thứ tự mặc định`, disabled: i === blocks.length - 1, onclick: () => swap(i, i + 1) }, LT.icon('down')),
         blocks.length > 1 ? LT.confirmButton('Xoá', 'Xoá thật?', () => {
           blocks.splice(i, 1);
           const dm = {}; for (const [d, m] of Object.entries(st().dayMins || {})) { const c = { ...m }; delete c[b.id]; dm[d] = c; } st().dayMins = dm;
           S.touch('core'); LT.toast(`Đã xoá khối ${b.id} (các phiên cũ vẫn giữ nhãn)`); LT.app.render();
-        }, 'btn.small.ghost') : null))));
+        }, 'btn.small.ghost') : null)));
     const add = () => {
       const id = newBlockId();
       blocks.push({ id, name: 'Khối mới', minutes: 30, kind: 'practice' });
@@ -280,7 +281,8 @@
     };
     return h('div.panel',
       h('div.panel-head', h('h2', 'Khối học'), h('button.btn.small', { type: 'button', onclick: add }, LT.icon('plus'), 'Thêm khối')),
-      h('div.table-wrap', h('table', h('thead', h('tr', h('th', 'Khối'), h('th', 'Cây'), h('th', 'Tên'), h('th', 'Phút mặc định'), h('th', 'Loại'), h('th', ''))), h('tbody', rows))),
+      h('div.blk-list', h('div.blk-row.blk-head', { 'aria-hidden': 'true' }, h('span', 'Khối'), h('span', 'Tên'), h('span', 'Phút mặc định'), h('span', 'Loại'), h('span', 'Cây'), h('span')),
+        h('div', { role: 'list' }, rows)),
       h('p.faint', { style: { fontSize: '12px', marginBottom: 0 } }, 'Phút mặc định dùng cho thứ chưa đặt phút từng khối: các khối co giãn theo tỉ lệ này cho khớp số phút mục tiêu. ↑↓ đổi thứ tự mặc định. Cây = loài trồng mặc định khi bắt đầu Focus với khối này (vẫn đổi được ở màn Focus).'));
   }
 
@@ -306,15 +308,16 @@
     acc = 0;
     const rows = phases.map((p, i) => {
       const from = LT.addDays(tl.start, acc * 7), to = LT.addDays(tl.start, (acc + p.weeks) * 7 - 1); acc += p.weeks;
-      return h('tr' + (tl.phase?.id === p.id ? '.cur' : ''),
-        h('td', h('input', { type: 'text', value: p.id, style: { width: '64px' }, 'aria-label': `Mã giai đoạn ${i + 1}`, onchange: (e) => savePh((a) => { a[i].id = e.target.value.trim() || p.id; }) })),
-        h('td', h('input', { type: 'text', value: p.name, style: { width: '100%' }, 'aria-label': `Tên giai đoạn ${p.id}`, onchange: (e) => savePh((a) => { a[i].name = e.target.value.trim() || p.name; }) })),
-        h('td', h('input', { type: 'number', min: 1, max: 104, value: p.weeks, style: { width: '64px' }, 'aria-label': `Số tuần giai đoạn ${p.id}`, onchange: (e) => savePh((a) => { a[i].weeks = LT.clamp(Math.round(Number(e.target.value) || p.weeks), 1, 104); }) })),
-        h('td.mono.dim', { style: { fontSize: '12px', whiteSpace: 'nowrap' } }, `${fmtD(from)}/${String(from.getFullYear()).slice(2)} – ${fmtD(to)}/${String(to.getFullYear()).slice(2)}`),
-        h('td.num', h('span.row', { style: { gap: '2px', flexWrap: 'nowrap', justifyContent: 'flex-end' } },
+      const lab = (t, el) => h('label.blk-f', h('span.blk-lab', t), el);
+      return h('div.blk-row.ph-row' + (tl.phase?.id === p.id ? '.cur' : ''), { role: 'listitem' },
+        lab('Mã', h('input', { type: 'text', value: p.id, 'aria-label': `Mã giai đoạn ${i + 1}`, onchange: (e) => savePh((a) => { a[i].id = e.target.value.trim() || p.id; }) })),
+        lab('Tên', h('input', { type: 'text', value: p.name, 'aria-label': `Tên giai đoạn ${p.id}`, onchange: (e) => savePh((a) => { a[i].name = e.target.value.trim() || p.name; }) })),
+        lab('Số tuần', h('input', { type: 'number', min: 1, max: 104, value: p.weeks, 'aria-label': `Số tuần giai đoạn ${p.id}`, onchange: (e) => savePh((a) => { a[i].weeks = LT.clamp(Math.round(Number(e.target.value) || p.weeks), 1, 104); }) })),
+        h('span.mono.dim.ph-when', `${fmtD(from)}/${String(from.getFullYear()).slice(2)} – ${fmtD(to)}/${String(to.getFullYear()).slice(2)}`),
+        h('span.blk-act',
           h('button.btn.small.icon.ghost', { type: 'button', 'aria-label': `Đưa ${p.id} lên`, disabled: i === 0, onclick: () => savePh((a) => { [a[i], a[i - 1]] = [a[i - 1], a[i]]; }) }, LT.icon('up')),
           h('button.btn.small.icon.ghost', { type: 'button', 'aria-label': `Đưa ${p.id} xuống`, disabled: i === phases.length - 1, onclick: () => savePh((a) => { [a[i], a[i + 1]] = [a[i + 1], a[i]]; }) }, LT.icon('down')),
-          phases.length > 1 ? LT.confirmButton('Xoá', 'Xoá thật?', () => savePh((a) => { a.splice(i, 1); }, `Đã xoá giai đoạn ${p.id}`), 'btn.small.ghost') : null)));
+          phases.length > 1 ? LT.confirmButton('Xoá', 'Xoá thật?', () => savePh((a) => { a.splice(i, 1); }, `Đã xoá giai đoạn ${p.id}`), 'btn.small.ghost') : null));
     });
     const addPhase = () => savePh((a) => {
       const n = Math.max(-1, ...a.map((p) => Number(/\d+/.exec(p.id)?.[0] ?? -1))) + 1;
@@ -335,7 +338,8 @@
       h('div.row', h('div.label', { style: { flex: '1' } }, `Giai đoạn — ${phases.length} giai đoạn, ${totalW} tuần`),
         own ? LT.confirmButton('Về mặc định', 'Bấm lần nữa để về mặc định', () => { S.setSetting('phases', null); LT.toast('Đã về các giai đoạn mặc định'); LT.app.render(); }, 'btn.small.ghost') : null,
         h('button.btn.small', { type: 'button', onclick: addPhase }, LT.icon('plus'), 'Thêm giai đoạn')),
-      h('div.table-wrap', h('table', h('thead', h('tr', h('th', 'Mã'), h('th', 'Tên'), h('th', 'Tuần'), h('th', 'Thời gian'), h('th', ''))), h('tbody', rows))));
+      h('div.blk-list', h('div.blk-row.ph-row.blk-head', { 'aria-hidden': 'true' }, h('span', 'Mã'), h('span', 'Tên'), h('span', 'Tuần'), h('span', 'Thời gian'), h('span')),
+        h('div', { role: 'list' }, rows)));
   }
 
   function timerPanel() {

@@ -421,7 +421,31 @@ math[display="block"] { display: block; margin: 10px auto; width: fit-content; m
 .ed-row .ed-min { display: inline-flex; align-items: center; gap: 2px; }
 .ed-row .ed-min input { width: 64px; }
 .ed-add { margin-top: 8px; padding-top: 8px; border-top: 1px dashed var(--line2); }
-tr.cur td { background: color-mix(in srgb, var(--accent) 8%, transparent); }
+/* Khối học (Lịch): hàng dạng lưới, khung hẹp thì tự xuống dòng và hiện nhãn từng ô */
+.blk-list { container-type: inline-size; }
+.blk-row { display: grid; grid-template-columns: 64px minmax(120px, 1fr) 96px 130px 150px 120px; gap: 8px; align-items: center; padding: 7px 2px; border-bottom: 1px solid var(--line); }
+.blk-row:last-child { border-bottom: 0; }
+.blk-head { color: var(--dim); font-family: var(--mono); font-size: 10.5px; text-transform: uppercase; letter-spacing: .8px; padding-top: 0; }
+.blk-id { display: inline-flex; align-items: center; gap: 6px; }
+.blk-f { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.blk-f input, .blk-f select { width: 100%; }
+.blk-lab { display: none; font-size: 11px; color: var(--faint); }
+.blk-act { display: inline-flex; gap: 2px; justify-content: flex-end; flex-wrap: nowrap; }
+.ph-row { grid-template-columns: 80px minmax(120px, 1fr) 76px 130px 120px; }
+.ph-row.cur { background: color-mix(in srgb, var(--accent) 8%, transparent); }
+.ph-when { font-size: 12px; white-space: nowrap; }
+@container (max-width: 680px) {
+  .blk-head { display: none; }
+  .ph-row { grid-template-columns: 1fr 1fr; }
+  .ph-row .blk-f:nth-of-type(2) { grid-column: 1 / -1; grid-row: 2; }
+  .ph-row .blk-f:nth-of-type(1) { grid-column: 1; grid-row: 1; }
+  .ph-row .blk-act { grid-column: 2; grid-row: 1; }
+  .blk-row { grid-template-columns: 1fr 1fr; padding: 10px 2px; }
+  .blk-id { grid-column: 1; }
+  .blk-act { grid-column: 2; grid-row: 1; }
+  .blk-row:not(.ph-row) .blk-f:first-of-type { grid-column: 1 / -1; }
+  .blk-lab { display: block; }
+}
 .phase-bar { display: flex; height: 34px; border-radius: 5px; overflow: hidden; border: 1px solid var(--line); position: relative; }
 .phase-bar .ph { display: flex; align-items: center; justify-content: center; font-family: var(--mono); font-size: 11px; color: var(--dim); border-right: 1px solid var(--line); background: var(--panel2); min-width: 0; overflow: hidden; white-space: nowrap; }
 .phase-bar .ph:nth-child(even) { background: var(--panel3); }
