@@ -1,0 +1,360 @@
+# P1 · Tầng D — Luồng điều khiển và đồng thời (Fluent Python 2e, ch.17–21)
+- id: py-iterators-generators
+  title: 'Iterator, generator và yield from'
+  title_en: Iterators, generators, and yield from
+  stars: 3
+  hours: 6
+  prereq: [py-sequences, py-functions-scope]
+  goals:
+    - 'Phân biệt iterable và iterator; cài iterator protocol bằng class (`__iter__`, `__next__`).'
+    - 'Viết generator xử lý dữ liệu lớn hơn bộ nhớ (câu 3 đề P1) và chứng minh bộ nhớ không tăng theo kích thước file.'
+    - 'Giải thích `yield from` (uỷ quyền, chuyển tiếp `send`/`throw`, nhận giá trị `return`) và dùng thành thạo `itertools`.'
+  knowledge: |
+    **Hai khái niệm.**
+    - *Iterable*: object mà `iter(x)` trả về được một iterator — có `__iter__`, hoặc có `__getitem__` nhận chỉ số từ 0.
+    - *Iterator*: object có `__next__` (trả phần tử kế hoặc ném `StopIteration`) **và** `__iter__` trả về chính nó.
+
+    Vòng `for x in xs` gọi `it = iter(xs)` một lần, rồi `next(it)` tới khi gặp `StopIteration`. Iterator chỉ duyệt được **một lần**; iterable (list, dict) cho ra iterator mới mỗi lần `iter` được gọi. Lỗi kinh điển: truyền một generator vào hàm duyệt hai lần (tính `sum` rồi tính `len`) — lần hai rỗng.
+
+    **Generator function** là hàm có `yield`. Gọi nó không chạy thân hàm mà trả về một generator (một iterator); mỗi `next` chạy tới `yield` kế tiếp rồi **tạm dừng, giữ nguyên frame** (biến cục bộ, vị trí lệnh). Generator expression `(f(x) for x in xs)` là dạng rút gọn.
+
+    **Câu 3 đề P1: đọc file lớn theo lô k dòng.**
+
+    ```python
+    def batches(path, k, encoding='utf-8'):
+        with open(path, encoding=encoding) as f:
+            batch = []
+            for line in f:              # file là iterator theo dòng, đọc có bộ đệm
+                batch.append(line)
+                if len(batch) == k:
+                    yield batch
+                    batch = []
+            if batch:                   # lô cuối thiếu
+                yield batch
+    ```
+
+    Bộ nhớ là O(k · độ dài dòng), không phụ thuộc kích thước file. Từ Python 3.12 có sẵn `itertools.batched(f, k)` (trả tuple). Cùng logic viết bằng class:
+
+    ```python
+    class Batches:
+        def __init__(self, lines, k):
+            self._it, self._k = iter(lines), k
+        def __iter__(self):
+            return self
+        def __next__(self):
+            batch = list(itertools.islice(self._it, self._k))
+            if not batch:
+                raise StopIteration
+            return batch
+    ```
+
+    **`yield from sub`** (FP ch.17, mức L3 của câu 3): bề ngoài giống `for x in sub: yield x`, nhưng còn (1) chuyển tiếp `send()` và `throw()` của bên gọi vào generator con, (2) nhận giá trị `return v` của generator con làm giá trị của biểu thức `yield from`. Đây là nền móng lịch sử của coroutine trước khi có `async`/`await`.
+
+    **`itertools` hay dùng:** `islice`, `chain.from_iterable`, `groupby` (chỉ gom các phần tử **liền nhau** — phải sắp trước), `accumulate`, `pairwise`, `batched`, `tee` (tốn bộ nhớ nếu hai nhánh lệch xa), `zip_longest`, `product`.
+
+    **Generator như coroutine cổ điển.** `gen.send(v)` đưa `v` vào làm giá trị của biểu thức `yield`; phải "mồi" bằng `next(gen)` trước. FP bản 2 thu gọn phần này và chuyển chi tiết ra bài đọc thêm *Classic Coroutines*.
+
+    **Tự kiểm (Hiểu)**
+    1. Iterable khác iterator ở đâu, và vì sao iterator chỉ duyệt được một lần? Viết hàm phát hiện và báo lỗi khi bị truyền một iterator đã cạn.
+    2. `yield from` làm thêm gì ngoài vòng `for ... yield`?
+    3. Vì sao `itertools.groupby` trên dữ liệu chưa sắp cho ra nhiều nhóm trùng khoá?
+  patterns:
+    - id: D1
+      name: Iterator bao một cấu trúc
+      signs: 'Duyệt lười một cấu trúc lồng, có thể nhìn trước phần tử kế.'
+      approach: 'Stack các iterator con; giữ một phần tử đệm cho `peek`.'
+    - id: D2
+      name: Pipeline lười
+      signs: 'Dữ liệu lớn, xử lý nhiều bước (lọc, biến đổi, gom lô).'
+      approach: 'Chuỗi generator nối nhau, mỗi bước O(1) bộ nhớ; kết thúc bằng một bước tiêu thụ.'
+  problems:
+    - {name: 'Flatten Nested List Iterator', src: LeetCode, url: 'https://leetcode.com/problems/flatten-nested-list-iterator/', stars: 2, pattern: D1, core: true}
+    - {name: 'Peeking Iterator', src: LeetCode, url: 'https://leetcode.com/problems/peeking-iterator/', stars: 2, pattern: D1, core: true}
+    - {name: 'Tự cài: generator đọc file 5 GB theo lô k dòng, bộ nhớ đỉnh không phụ thuộc kích thước file', src: 'Tự cài', url: 'https://docs.python.org/3/library/tracemalloc.html', stars: 2, pattern: D2, core: true}
+    - {name: 'Flatten Array', src: Exercism, url: 'https://exercism.org/tracks/python/exercises/flatten-array', stars: 1, pattern: D2, core: false}
+  implement:
+    - '`batches(path, k)` dạng generator và dạng class `Batches`; test: file rỗng, số dòng chia hết cho k, lô cuối thiếu; đo bộ nhớ đỉnh bằng `tracemalloc` với file 10 MB và 1 GB (checklist P1.5).'
+    - 'Pipeline log: `đọc dòng → parse → lọc lỗi → gom lô 1000 → ghi`, mỗi bước một generator; đếm số dòng xử lý mỗi giây.'
+    - 'Ví dụ `yield from` cho thấy giá trị `return` của generator con được bên ngoài nhận, và `throw()` đi xuyên vào generator con.'
+  lang:
+    py: |
+      - `return` trong generator ném `StopIteration(value)`; ném `StopIteration` thủ công bên trong generator bị đổi thành `RuntimeError` (PEP 479).
+      - `itertools.batched(it, n, strict=True)` (3.13+) ném lỗi nếu lô cuối thiếu.
+  checkpoints:
+    - {id: CP1, text: 'Generator đọc file lớn theo lô, xử lý đúng lô cuối, bộ nhớ đỉnh đo được không phụ thuộc kích thước file (câu 3 đề P1, mức L2; checklist P1.5).', evidence: 'File + output tracemalloc'}
+    - {id: CP2, text: 'Bản class có `__iter__`/`__next__` và giải thích `yield from` (câu 3 đề P1, mức L3).', evidence: 'File test + ghi chú'}
+    - {id: CP3, text: 'Pass 2 bài LeetCode cốt lõi.', evidence: 'Link submission'}
+  tips:
+    - 'Viết generator trước, đọc phần cài đặt `Sentence` qua năm phiên bản trong ch.17 sau, để thấy cùng một vấn đề đi từ `__getitem__` đến generator expression.'
+  insights:
+    - 'Generator là "hàm có thể tạm dừng" — cùng ý tưởng với coroutine trong `py-asyncio` và với mô hình iterator (Volcano) của bộ thực thi truy vấn ở P4.'
+    - 'Lỗi hay gặp: viết `def f(): ... yield ...` rồi quên rằng gọi `f()` không chạy gì cả cho tới khi được duyệt.'
+  refs:
+    - {title: 'Fluent Python 2e, ch.17 Iterators, Generators, and Classic Coroutines', url: 'https://github.com/fluentpython/example-code-2e/tree/master/17-it-generator'}
+    - {title: 'Fluent Python extra — Classic Coroutines', url: 'https://www.fluentpython.com/extra/classic-coroutines/'}
+    - {title: 'Python docs — itertools', url: 'https://docs.python.org/3/library/itertools.html'}
+
+- id: py-context-managers
+  title: 'Context manager, contextlib và khối else/match'
+  title_en: Context managers, contextlib, else and match blocks
+  stars: 3
+  hours: 4
+  prereq: [py-iterators-generators, py-decorators]
+  goals:
+    - 'Viết context manager dạng class và dạng `@contextmanager`, xử lý đúng exception trong khối `with`.'
+    - 'Giải thích giá trị trả về của `__exit__` quyết định exception có bị nuốt không (câu 5 đề P1, mức L3).'
+    - 'Dùng `ExitStack`, `suppress` và khối `else` của `for`/`while`/`try` đúng nghĩa.'
+  knowledge: |
+    **Giao thức.** `with expr as x: body` tương đương (giản lược):
+
+    ```python
+    mgr = expr
+    x = mgr.__enter__()          # giá trị trả về của __enter__ gắn vào x (không phải mgr!)
+    try:
+        body
+    except BaseException as e:
+        if not mgr.__exit__(type(e), e, e.__traceback__):
+            raise                # __exit__ trả giá trị falsy: ném lại
+    else:
+        mgr.__exit__(None, None, None)
+    ```
+
+    `__exit__` trả **truthy** thì exception bị **nuốt**; trả `None` (mặc định khi không `return`) thì exception lan tiếp. Chỉ trả `True` khi thật sự muốn chặn lỗi (như `contextlib.suppress`).
+
+    **Câu 5 đề P1 — đo thời gian.**
+
+    ```python
+    class Timer:
+        def __enter__(self):
+            self.t0 = time.perf_counter()
+            return self
+        def __exit__(self, exc_type, exc, tb):
+            self.elapsed = time.perf_counter() - self.t0
+            return False                 # không nuốt lỗi
+
+    @contextlib.contextmanager
+    def timer(label):
+        t0 = time.perf_counter()
+        try:
+            yield
+        finally:                         # thiếu finally: lỗi trong khối with bỏ qua dòng in
+            print(f'{label}: {time.perf_counter() - t0:.4f}s')
+    ```
+
+    Với `@contextmanager`: phần trước `yield` là `__enter__`, giá trị `yield` ra gắn vào biến `as`, phần sau là `__exit__`. Exception trong khối `with` được **ném vào generator tại chỗ `yield`**; không có `try/finally` thì phần dọn dẹp bị bỏ qua. Bắt exception đó mà không ném lại nghĩa là nuốt nó.
+
+    **contextlib.** `suppress(*excs)`, `redirect_stdout`, `closing`, `nullcontext`, `chdir` (3.11+). `ExitStack` quản lý **số lượng tuỳ ý** context lúc chạy (mở n file mà n chỉ biết lúc chạy) và gỡ chúng theo thứ tự ngược, kể cả khi một cái giữa chừng lỗi. Context manager dạng `@contextmanager` cũng dùng được như decorator.
+
+    **Khối `else` (FP ch.18).** `for … else` / `while … else`: khối `else` chạy khi vòng lặp **kết thúc tự nhiên** (không bị `break`) — đọc là "then", không phải "otherwise". `try … else`: chạy khi khối `try` không ném lỗi; đặt ở đó những lệnh không cần được bảo vệ bởi `except`, để `except` không vô tình bắt lỗi của chúng.
+
+    **`match`.** FP ch.18 dùng `match/case` để viết bộ thông dịch Lisp nhỏ (`lis.py`): pattern theo sequence, mapping, class, có guard `if`. `case [x]` khớp list/tuple một phần tử nhưng **không** khớp `str`.
+
+    **Tự kiểm (Hiểu)**
+    1. Vì sao `@contextmanager` phải bọc `yield` trong `try/finally`?
+    2. `__exit__` trả giá trị nào thì exception bị nuốt? Viết test chứng minh.
+    3. `ExitStack` giải quyết bài toán gì mà `with` lồng nhau không giải được?
+  patterns:
+    - id: D1
+      name: Bọc tài nguyên có dọn dẹp
+      signs: 'Mở/đóng, khoá/mở khoá, đổi/trả trạng thái toàn cục.'
+      approach: 'Context manager; trạng thái cũ lưu ở `__enter__`, trả lại trong `__exit__`/`finally`.'
+  problems:
+    - {name: 'Paasio', src: Exercism, url: 'https://exercism.org/tracks/python/exercises/paasio', stars: 3, pattern: D1, core: true}
+    - {name: 'Tự cài: Timer dạng class và @contextmanager, test chứng minh __exit__ trả True nuốt exception', src: 'Tự cài', url: 'https://docs.python.org/3/library/contextlib.html', stars: 2, pattern: D1, core: true}
+    - {name: 'Tự cài: mở n file bằng ExitStack, test tất cả được đóng khi file thứ k lỗi', src: 'Tự cài', url: 'https://docs.python.org/3/library/contextlib.html#contextlib.ExitStack', stars: 2, pattern: D1, core: false}
+  implement:
+    - '`Timer` dạng class và `timer` dạng `@contextmanager`; test: thời gian đo được khi khối `with` ném lỗi; một biến thể `__exit__` trả `True` và test cho thấy lỗi biến mất (checklist P1.5).'
+    - '`temp_env(**vars)`: đổi biến môi trường trong khối `with`, trả lại giá trị cũ (kể cả biến chưa từng tồn tại) khi ra.'
+  lang:
+    py: |
+      - `async with` dùng `__aenter__`/`__aexit__`; bản generator là `@contextlib.asynccontextmanager`.
+      - `contextlib.AbstractContextManager` cho sẵn `__enter__` trả `self`.
+  checkpoints:
+    - {id: CP1, text: 'Context manager đo thời gian dạng class và dạng `@contextmanager` (câu 5 đề P1, mức L2; checklist P1.5).', evidence: 'File test + output'}
+    - {id: CP2, text: 'Test chứng minh giá trị trả về của `__exit__` quyết định exception có bị nuốt (câu 5, mức L3).', evidence: 'Output pytest'}
+    - {id: CP3, text: 'Exercism Paasio pass toàn bộ test.', evidence: 'Link bài nộp'}
+  tips:
+    - 'Chủ đề ngắn; làm ngay sau decorator vì `@contextmanager` vừa là decorator vừa dùng generator.'
+  insights:
+    - 'Unit of Work ở P2 (Cosmic Python ch.6) là một context manager: `with uow:` mở transaction, `__exit__` rollback nếu chưa commit.'
+    - '`try/finally` trong generator chỉ chạy khi generator được đóng; generator bị bỏ dở mà chưa thu hồi thì dọn dẹp bị trễ — lý do `@contextmanager` gọi tới cùng.'
+  refs:
+    - {title: 'Fluent Python 2e, ch.18 with, match, and else Blocks', url: 'https://github.com/fluentpython/example-code-2e/tree/master/18-with-match'}
+    - {title: 'Python docs — contextlib', url: 'https://docs.python.org/3/library/contextlib.html'}
+
+- id: py-concurrency-models
+  title: 'Mô hình đồng thời: thread, process, GIL, executor'
+  title_en: Concurrency models, the GIL, and executors
+  stars: 3
+  hours: 7
+  prereq: [py-iterators-generators]
+  goals:
+    - 'Phân biệt đồng thời (concurrency) với song song (parallelism), và ba đơn vị thực thi: process, thread, coroutine.'
+    - 'Chọn đúng mô hình cho tác vụ CPU-bound và I/O-bound, giải thích bằng GIL (câu 4 đề P1).'
+    - 'Đo và giải thích tốc độ của tuần tự, `ThreadPoolExecutor`, `ProcessPoolExecutor` trên hai loại tác vụ.'
+  knowledge: |
+    **Đồng thời và song song.** Đồng thời: nhiều tác vụ **đang dở** cùng lúc, xen kẽ nhau (một CPU vẫn được). Song song: nhiều tác vụ **chạy** cùng một thời điểm (cần nhiều CPU). Mọi hệ song song là đồng thời; ngược lại thì không.
+
+    **Ba đơn vị.**
+    | | Process | Thread | Coroutine (asyncio) |
+    |---|---|---|---|
+    | Bộ nhớ | riêng, giao tiếp qua pickle/pipe | chung trong process | chung, một thread |
+    | Chuyển đổi | hệ điều hành, đắt | hệ điều hành (preemptive) | tự nguyện tại `await` |
+    | Song song CPU (bản CPython thường) | có | không | không |
+    | Chi phí tạo | lớn | vừa | rất nhỏ |
+
+    **GIL (Global Interpreter Lock)** của bản CPython thường: trong một process, tại mỗi thời điểm chỉ một thread chạy bytecode Python. Thread đang chạy nhả GIL khi (1) gọi I/O chặn (đọc file, socket, `time.sleep`), (2) hàm C chủ động nhả (NumPy, nén zlib, hashlib với dữ liệu lớn), (3) có thread khác đã chờ GIL quá khoảng chuyển (mặc định 5 ms, `sys.getswitchinterval()`): thread đang chạy được yêu cầu nhả ra ở lệnh bytecode kế tiếp.
+
+    Hệ quả cho **câu 4 đề P1**:
+    - *I/O-bound* (gọi mạng, đọc đĩa): thread hoặc asyncio — phần lớn thời gian là chờ, GIL được nhả trong lúc chờ.
+    - *CPU-bound* thuần Python: thread **không** nhanh hơn (thậm chí chậm hơn vì tranh GIL); dùng `multiprocessing`/`ProcessPoolExecutor` — mỗi process có GIL riêng — hoặc đẩy vòng lặp xuống C (NumPy).
+    - Bản **free-threaded** (`python3.13t` trở đi, PEP 703) bỏ GIL; xem chủ đề Chiều sâu `py-gil-free-threading`.
+
+    **GIL không làm code an toàn luồng.** `x += 1` là nhiều lệnh bytecode (đọc, cộng, ghi); thread có thể bị chuyển giữa chừng, làm mất cập nhật. Mọi trạng thái dùng chung vẫn cần `threading.Lock` hoặc truyền dữ liệu qua `queue.Queue`.
+
+    **`concurrent.futures`.**
+
+    ```python
+    from concurrent.futures import ProcessPoolExecutor, as_completed
+    with ProcessPoolExecutor() as ex:                     # mặc định: số CPU
+        futures = {ex.submit(is_prime, n): n for n in numbers}
+        for fut in as_completed(futures):                 # theo thứ tự xong, không theo thứ tự gửi
+            n = futures[fut]
+            print(n, fut.result())                        # result() ném lại exception của tác vụ
+    ```
+
+    `executor.map(fn, xs)` trả kết quả **theo thứ tự đầu vào**; `submit` + `as_completed` trả theo thứ tự hoàn thành. Với process: hàm và đối số phải pickle được, hàm phải định nghĩa ở cấp module, và script cần `if __name__ == '__main__':` (trên Windows/macOS process con khởi động bằng `spawn`, chạy lại module chính).
+
+    **Định luật Amdahl.** Nếu tỉ lệ $p$ của công việc song song hoá được trên $n$ CPU, tăng tốc tối đa là $\dfrac{1}{(1-p) + p/n}$. Chi phí pickle dữ liệu sang process con là phần tuần tự thường bị quên.
+
+    **Tự kiểm (Hiểu)**
+    1. GIL chặn cái gì và không chặn cái gì? Vì sao NumPy chạy song song được trong thread?
+    2. Vì sao thread có GIL vẫn có race condition với `x += 1`? Tái hiện được không (gợi ý: tăng số lần lặp, `sys.setswitchinterval` nhỏ)?
+    3. Với tác vụ CPU-bound gồm 10⁴ việc rất nhỏ, vì sao `ProcessPoolExecutor` có thể chậm hơn tuần tự? Tham số `chunksize` của `map` giúp gì?
+  patterns:
+    - id: D1
+      name: Đồng bộ thứ tự giữa các thread
+      signs: 'Nhiều thread phải chạy xen kẽ theo một thứ tự cố định.'
+      approach: '`threading.Event`, `Semaphore` hoặc `Condition`; mỗi thread chờ tín hiệu của bước trước.'
+    - id: D2
+      name: Chọn mô hình theo loại tác vụ
+      signs: 'Cần tăng tốc một lô công việc độc lập.'
+      approach: 'Đo trước: chờ I/O → thread/asyncio; tính toán Python → process; tính toán NumPy → vector hoá trước, rồi mới nghĩ tới song song.'
+  problems:
+    - {name: 'Print in Order', src: LeetCode, url: 'https://leetcode.com/problems/print-in-order/', stars: 1, pattern: D1, core: true}
+    - {name: 'Print FooBar Alternately', src: LeetCode, url: 'https://leetcode.com/problems/print-foobar-alternately/', stars: 2, pattern: D1, core: true}
+    - {name: 'Building H2O', src: LeetCode, url: 'https://leetcode.com/problems/building-h2o/', stars: 2, pattern: D1, core: false}
+    - {name: 'Tự cài: benchmark CPU-bound và I/O-bound với tuần tự, ThreadPool, ProcessPool; bảng và giải thích', src: 'Tự cài', url: 'https://docs.python.org/3/library/concurrent.futures.html', stars: 3, pattern: D2, core: true}
+    - {name: 'Bank Account', src: Exercism, url: 'https://exercism.org/tracks/python/exercises/bank-account', stars: 2, pattern: D1, core: false}
+  implement:
+    - 'Benchmark: tác vụ CPU-bound (kiểm nguyên tố bằng chia thử cho 40 số ~10¹⁵) và I/O-bound (100 lần `time.sleep(0.1)` giả lập gọi mạng); bốn cách: tuần tự, `ThreadPoolExecutor`, `ProcessPoolExecutor`, (asyncio cho I/O); bảng thời gian + số CPU máy (checklist P1.6).'
+    - 'Tái hiện race condition của `counter += 1` với 4 thread × 10⁶ lần, rồi sửa bằng `Lock`; đo chi phí của khoá.'
+  lang:
+    py: |
+      - Đo thời gian thực bằng `time.perf_counter()`, không dùng `time.time()`.
+      - `os.process_cpu_count()` (3.13+) trả số CPU process được phép dùng; `os.cpu_count()` là số CPU của máy.
+      - Trên Windows, chạy benchmark process từ file `.py`, không từ notebook (spawn cần import được hàm).
+  checkpoints:
+    - {id: CP1, text: 'Bảng benchmark CPU-bound/I/O-bound × 3–4 cách, có giải thích từng con số bằng GIL (câu 4 đề P1, mức L2; checklist P1.6).', evidence: 'Notebook hoặc script + bảng'}
+    - {id: CP2, text: 'Tái hiện và sửa race condition của `+= 1`.', evidence: 'Script + output trước/sau'}
+    - {id: CP3, text: 'Pass 2 bài LeetCode concurrency cốt lõi bằng Python.', evidence: 'Link submission'}
+  tips:
+    - 'Ch.19 dùng ví dụ "spinner" chạy bằng thread, process và coroutine — gõ lại cả ba trước khi đọc giải thích.'
+    - 'Trước khi chạy benchmark, viết dự đoán thời gian cho từng ô của bảng; ghi lại ô nào đoán sai và vì sao.'
+  insights:
+    - 'P3 (`os-threads-locks`) dạy cùng bài toán ở tầng hệ điều hành: race condition, mutex, chi phí chuyển ngữ cảnh. Học P1 trước để có thí nghiệm, P3 sau để có cơ chế.'
+    - 'Lỗi hay gặp: dùng `ProcessPoolExecutor` cho tác vụ có đối số lớn (DataFrame) — chi phí pickle lớn hơn phần tính toán.'
+  refs:
+    - {title: 'Fluent Python 2e, ch.19 Concurrency Models in Python', url: 'https://github.com/fluentpython/example-code-2e/tree/master/19-concurrency'}
+    - {title: 'Fluent Python 2e, ch.20 Concurrent Executors', url: 'https://github.com/fluentpython/example-code-2e/tree/master/20-executors'}
+    - {title: 'Python behind the scenes #13: the GIL and its effects on Python multithreading', url: 'https://tenthousandmeters.com/blog/python-behind-the-scenes-13-the-gil-and-its-effects-on-python-multithreading/'}
+
+- id: py-asyncio
+  title: 'asyncio: coroutine, event loop, TaskGroup, giới hạn đồng thời'
+  title_en: Asynchronous programming with asyncio
+  stars: 3
+  hours: 8
+  prereq: [py-concurrency-models, py-context-managers]
+  goals:
+    - 'Giải thích event loop, coroutine, task và vì sao một lời gọi chặn làm đứng cả chương trình.'
+    - 'Chạy nhiều tác vụ với `TaskGroup`, giới hạn số tác vụ đồng thời bằng `Semaphore` (câu 4 đề P1, mức L3), đặt timeout và xử lý huỷ.'
+    - 'Đưa code chặn vào asyncio đúng cách (`asyncio.to_thread`, executor) và dùng `asyncio.Queue` cho producer–consumer.'
+  knowledge: |
+    **Mô hình.** Một thread, một *event loop*. *Coroutine* (`async def`) chạy tới `await` một thứ chưa xong thì **trả quyền** cho event loop; loop chọn coroutine khác đã sẵn sàng (I/O đã về, hẹn giờ đã tới). Chuyển đổi chỉ xảy ra tại `await` — giữa hai `await` code chạy liền mạch, không bị chen ngang (nên ít race hơn thread, nhưng không phải không có).
+
+    - Gọi `coro()` chỉ tạo object coroutine, chưa chạy gì.
+    - `await coro()` chạy nó **tuần tự** (chờ xong mới đi tiếp).
+    - `asyncio.create_task(coro())` lên lịch chạy **đồng thời**, trả về `Task` (một `Future`).
+    - `asyncio.run(main())` tạo loop, chạy `main` tới hết, đóng loop.
+
+    **Câu 4 đề P1, mức L3: 100 tác vụ, tối đa 10 cùng lúc.**
+
+    ```python
+    import asyncio, time
+
+    async def job(i, sem):
+        async with sem:                     # tối đa 10 job ở trong khối này cùng lúc
+            await asyncio.sleep(1)
+            return i
+
+    async def main():
+        sem = asyncio.Semaphore(10)
+        async with asyncio.TaskGroup() as tg:          # 3.11+
+            tasks = [tg.create_task(job(i, sem)) for i in range(100)]
+        return [t.result() for t in tasks]             # TaskGroup đã chờ tất cả
+
+    t0 = time.perf_counter()
+    asyncio.run(main())
+    print(time.perf_counter() - t0)     # ≈ 10 s: 100 job / 10 khe × 1 s
+    ```
+
+    **Structured concurrency với `TaskGroup`.** Khối `async with` chỉ kết thúc khi mọi task con xong. Nếu một task ném lỗi, các task còn lại bị **huỷ**, và lỗi được gom thành `ExceptionGroup` (bắt bằng `except*`). `asyncio.gather` là cách cũ: mặc định không huỷ các task khác khi một task lỗi.
+
+    **Huỷ và timeout.** `task.cancel()` ném `CancelledError` **vào coroutine tại điểm `await` hiện tại**; coroutine có thể dọn dẹp trong `finally` nhưng không nên nuốt lỗi đó. `async with asyncio.timeout(5):` (3.11+) huỷ khối sau 5 giây và đổi thành `TimeoutError`.
+
+    **Đừng chặn event loop.** `time.sleep(1)`, `requests.get`, tính toán nặng trong coroutine giữ thread duy nhất, làm **mọi** coroutine khác đứng. Dùng thư viện async (`asyncio.sleep`, `httpx.AsyncClient`, `asyncpg`), hoặc đẩy code chặn ra thread: `await asyncio.to_thread(blocking_fn, x)`. Bật `asyncio.run(main(), debug=True)` để loop cảnh báo các callback chạy quá 100 ms.
+
+    **Producer–consumer.** `asyncio.Queue(maxsize=n)`: `await q.put(x)` chờ khi đầy (backpressure), `await q.get()` chờ khi rỗng, `q.task_done()` + `await q.join()` để biết mọi việc đã xong.
+
+    **Async iterator và async context manager:** `async for` (gọi `__anext__`), `async with` (`__aenter__`/`__aexit__`), async generator (`async def` có `yield`).
+
+    **Tự kiểm (Hiểu)**
+    1. Vì sao một lời gọi `time.sleep` trong coroutine làm đứng cả event loop? Chứng minh bằng thí nghiệm đo thời gian.
+    2. Cancel một task thì exception nào được ném vào đâu? `TaskGroup` xử lý lỗi của một task con thế nào?
+    3. Với 100 job mỗi job 1 s và `Semaphore(10)`, tổng thời gian là bao nhiêu? Nếu bỏ semaphore? Nếu thay `asyncio.sleep` bằng `time.sleep`?
+  patterns:
+    - id: D1
+      name: Giới hạn đồng thời
+      signs: 'Gọi API có rate limit, mở nhiều kết nối, tải nhiều file.'
+      approach: '`Semaphore(n)` bọc phần gọi; hoặc n worker cố định đọc từ `Queue`.'
+    - id: D2
+      name: Pipeline bất đồng bộ
+      signs: 'Nhiều giai đoạn tốc độ khác nhau (tải → xử lý → ghi).'
+      approach: 'Mỗi giai đoạn một nhóm worker, nối bằng `asyncio.Queue(maxsize)` để có backpressure.'
+  problems:
+    - {name: 'Tự cài: 100 tác vụ asyncio.sleep(1) với Semaphore(10) trong TaskGroup, tổng ≈ 10 s', src: 'Tự cài', url: 'https://docs.python.org/3/library/asyncio-sync.html', stars: 2, pattern: D1, core: true}
+    - {name: 'Tự cài: producer–consumer bằng asyncio.Queue có backpressure và huỷ sạch khi Ctrl+C', src: 'Tự cài', url: 'https://docs.python.org/3/library/asyncio-queue.html', stars: 3, pattern: D2, core: true}
+    - {name: 'Tự cài: tải 200 URL từ server cục bộ bằng httpx.AsyncClient, so với requests tuần tự và ThreadPool', src: 'Tự cài', url: 'https://docs.python.org/3/library/asyncio-task.html', stars: 3, pattern: D1, core: false}
+  implement:
+    - 'Bài câu 4 (mức L3) như trên, thêm: một job ném lỗi → quan sát các job khác bị huỷ và `ExceptionGroup`; bọc toàn bộ trong `asyncio.timeout(5)`.'
+    - 'Thí nghiệm "chặn loop": hai coroutine, một dùng `time.sleep(1)`, một in nhịp mỗi 100 ms; đo khoảng lặng; sửa bằng `asyncio.to_thread`.'
+    - 'Pipeline 3 giai đoạn (sinh việc → xử lý giả lập I/O → ghi), mỗi giai đoạn k worker, `Queue(maxsize=10)`; in độ dài hàng đợi theo thời gian để thấy backpressure.'
+  lang:
+    py: |
+      - `except* ValueError as eg:` bắt phần `ValueError` của một `ExceptionGroup`; `eg.exceptions` là danh sách lỗi.
+      - Jupyter đã có event loop chạy sẵn: dùng `await main()` trực tiếp thay vì `asyncio.run`.
+      - Giữ tham chiếu tới task tạo bằng `create_task` ngoài TaskGroup (ví dụ trong một set), nếu không task có thể bị thu hồi giữa chừng.
+  checkpoints:
+    - {id: CP1, text: '100 tác vụ, tối đa 10 đồng thời bằng Semaphore, tổng thời gian khớp dự đoán (câu 4 đề P1, mức L3).', evidence: 'Script + output'}
+    - {id: CP2, text: 'Thí nghiệm chặn event loop và cách sửa, có số đo.', evidence: 'Script + output'}
+    - {id: CP3, text: 'Pipeline Queue có backpressure, dừng sạch khi huỷ.', evidence: 'Script + log'}
+    - {id: CP4, text: 'Trả lời 3 câu Tự kiểm bằng văn bản.', evidence: 'Ghi chú'}
+  tips:
+    - 'Ch.21 của FP viết cho 3.10; `TaskGroup` và `asyncio.timeout` (3.11) không có trong sách — đọc thêm trang Coroutines and Tasks của tài liệu chính thức.'
+  insights:
+    - 'asyncio là "generator + event loop": `await` trên Future chính là `yield` để trả quyền cho loop — chi tiết ở chủ đề Chiều sâu `py-async-internals`.'
+    - 'FastAPI (P2) chạy hàm `async def` trên event loop và hàm `def` thường trong thread pool; gọi thư viện chặn trong `async def` là lỗi hiệu năng phổ biến nhất của FastAPI.'
+  refs:
+    - {title: 'Fluent Python 2e, ch.21 Asynchronous Programming', url: 'https://github.com/fluentpython/example-code-2e/tree/master/21-async'}
+    - {title: 'Python docs — Coroutines and Tasks', url: 'https://docs.python.org/3/library/asyncio-task.html'}
+    - {title: 'Python docs — asyncio Synchronization Primitives', url: 'https://docs.python.org/3/library/asyncio-sync.html'}

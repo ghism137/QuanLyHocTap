@@ -52,6 +52,8 @@ content-src/               NGUỒN nội dung (YAML) — sửa ở đây
   algorithms/              môn Thuật toán: _subject.yaml + tier0..3.yaml
   ai-algorithms/           A3 Thuật toán cho AI: _subject.yaml + tier-search/sequence/vector.yaml
   math/t0..t5/             roadmap Toán dạng đề cương (chỉ _subject.yaml)
+  prog/p1..p4/             nhóm Lập trình: P1 có tier-*.yaml chi tiết, P2–P4 dạng đề cương
+  sysdesign/s1..s3/        nhóm System Design: S1 có tier-*.yaml chi tiết, S2, S3 dạng đề cương
 content/                   SINH RA bởi scripts/build_content.py (đừng sửa tay)
   data.js / data.json      toàn bộ nội dung cho web
   links.txt                mọi link để kiểm tra

@@ -1,0 +1,509 @@
+# S1 · Tầng E — Bài thiết kế kinh điển (Xu tập 1; system-design-primer). Mỗi bài: tự viết design doc trước, rồi mới đọc lời giải.
+- id: sd-rate-limiter
+  title: 'Thiết kế rate limiter'
+  title_en: Design a rate limiter
+  stars: 3
+  hours: 6
+  prereq: [sd-framework, sd-caching]
+  goals:
+    - 'Viết design doc rate limiter trước khi đọc lời giải, tự chấm theo rubric (checklist S1.5).'
+    - 'So sánh 5 thuật toán: token bucket, leaking bucket, fixed window, sliding window log, sliding window counter.'
+    - 'Cài rate limiter phân tán trên Redis bằng thao tác nguyên tử (Lua script) và kiểm với client đồng thời.'
+  knowledge: |
+    **Câu hỏi bước 1** (đổi kiến trúc): giới hạn theo gì (user, IP, API key)? Đặt ở client, server, hay gateway? Quy mô (số người dùng, số server)? Vượt giới hạn thì chặn cứng hay cho qua có đánh dấu? Có cần báo cho client không?
+
+    **Năm thuật toán.**
+
+    | Thuật toán | Cách làm | Bộ nhớ / khoá | Đặc điểm |
+    |---|---|---|---|
+    | **Token bucket** | Thùng chứa tối đa $b$ token, nạp $r$ token/s; mỗi request lấy 1 token, hết thì từ chối | 2 số (token, lần nạp cuối) | Cho phép đột biến tới $b$; phổ biến nhất |
+    | Leaking bucket | Request vào hàng đợi FIFO, xử lý ra với tốc độ cố định | Kích thước hàng đợi | Đầu ra đều; đột biến làm request mới bị bỏ dù request cũ đã lỗi thời |
+    | Fixed window counter | Đếm request trong mỗi cửa sổ cố định (mỗi phút) | 1 số | Đơn giản; **biên cửa sổ**: 2 lần giới hạn trong một khoảng 1 phút quanh mép cửa sổ |
+    | Sliding window log | Lưu timestamp mọi request; đếm số timestamp trong 1 phút gần nhất | Mọi timestamp | Chính xác; tốn bộ nhớ (lưu cả request bị từ chối) |
+    | Sliding window counter | Ước lượng: đếm cửa sổ hiện tại + đếm cửa sổ trước × phần chồng lấn | 2 số | Gần đúng (giả định request rải đều trong cửa sổ trước), rẻ |
+
+    Sliding window counter: giới hạn 100/phút, cửa sổ trước có 80 request, cửa sổ hiện tại (đã qua 30%) có 30 request → ước lượng $30 + 80 \times 0{,}7 = 86 < 100$, cho qua.
+
+    **Kiến trúc.** Rate limiter thường là middleware ở API gateway. Bộ đếm để trong **Redis** (RAM, nhanh, có TTL), dùng chung cho mọi server. Quy tắc giới hạn để trong file cấu hình, nạp vào cache. Vượt giới hạn: trả **HTTP 429 Too Many Requests**, header `Retry-After` và các header báo hạn mức còn lại (Xu gọi là `X-Ratelimit-Remaining`, `X-Ratelimit-Limit`, `X-Ratelimit-Retry-After`).
+
+    **Race condition khi phân tán.** Hai server cùng đọc `count = 99`, cùng tăng lên 100, cùng cho qua → 101 request. Đọc–sửa–ghi phải **nguyên tử**: dùng `INCR` của Redis (nguyên tử sẵn) cho fixed window, hoặc **Lua script** (Redis chạy cả script không xen kẽ) cho token bucket. Khoá phân tán thì chậm, không nên.
+
+    ```lua
+    -- KEYS[1] = khoá bucket; ARGV = capacity, rate (token/s), now (s), cost
+    local b = redis.call('HMGET', KEYS[1], 'tokens', 'ts')
+    local cap, rate, now, cost = tonumber(ARGV[1]), tonumber(ARGV[2]), tonumber(ARGV[3]), tonumber(ARGV[4])
+    local tokens = tonumber(b[1]) or cap
+    local ts = tonumber(b[2]) or now
+    tokens = math.min(cap, tokens + (now - ts) * rate)
+    local ok = tokens >= cost
+    if ok then tokens = tokens - cost end
+    redis.call('HSET', KEYS[1], 'tokens', tokens, 'ts', now)
+    redis.call('EXPIRE', KEYS[1], math.ceil(cap / rate) * 2)
+    return ok and 1 or 0
+    ```
+
+    Lấy `now` từ đồng hồ của Redis (`TIME`) thay vì của từng server để tránh đồng hồ lệch (`sd-distributed-faults`).
+
+    **Nhiều data center.** Một Redis trung tâm thêm độ trễ xuyên vùng. Thường mỗi vùng một bộ đếm, đồng bộ bất đồng bộ, chấp nhận vượt giới hạn một chút (nhất quán cuối cùng).
+
+    **Lỗi.** Redis chết thì sao? *Fail open* (cho qua hết: giữ availability, mất bảo vệ) hay *fail closed* (chặn hết: an toàn, sập dịch vụ). Thường fail open cho rate limit chống lạm dụng thông thường, fail closed cho API đắt hoặc nhạy cảm.
+
+    **Tự kiểm (Hiểu)**
+    1. Token bucket và sliding window log đánh đổi bộ nhớ lấy độ chính xác ra sao?
+    2. Rate limiter chạy trên nhiều máy gặp race condition nào và vì sao cần thao tác nguyên tử?
+    3. Khi Redis chết, bạn chọn fail open hay fail closed cho API đăng nhập? Cho API tìm kiếm?
+  patterns:
+    - id: RL1
+      name: Đếm chung cho nhiều server
+      signs: 'Giới hạn, hạn mức, bộ đếm dùng chung, nhiều instance.'
+      approach: 'Kho RAM dùng chung (Redis) + thao tác nguyên tử (INCR, Lua) + TTL; quyết định fail open/closed.'
+  problems:
+    - {name: 'Thiết kế: design doc rate limiter (tự viết trước khi đọc Xu tập 1), chấm theo rubric 6 tiêu chí', src: 'Tự cài', url: 'https://github.com/donnemartin/system-design-primer', stars: 3, pattern: RL1, core: true}
+    - {name: 'Tự cài: token bucket và sliding window counter trên Redis bằng Lua script, test hai client đồng thời không vượt giới hạn', src: 'Tự cài', url: 'https://redis.io/docs/latest/develop/interact/programmability/eval-intro/', stars: 3, pattern: RL1, core: true}
+    - {name: 'Tự cài: bộ đếm hit trong 300 giây gần nhất bằng Redis (INCR theo giây + TTL)', src: 'Tự cài', url: 'https://redis.io/docs/latest/commands/incr/', stars: 1, pattern: RL1, core: false}
+  implement:
+    - 'Redis trong Docker; Lua script như trên gọi từ Python (`redis-py` `register_script`); 2 tiến trình, mỗi tiến trình 8 luồng bắn request trong 10 giây; tổng số request được cho qua không vượt `capacity + rate × 10`. So với bản không nguyên tử (GET rồi SET) để thấy vượt giới hạn.'
+  checkpoints:
+    - {id: CP1, text: 'Design doc rate limiter tự viết trước khi đọc lời giải, tự chấm 6 tiêu chí (checklist S1.5).', evidence: 'Design doc + bảng điểm'}
+    - {id: CP2, text: 'Rate limiter Redis + Lua qua thí nghiệm đồng thời; bản không nguyên tử cho thấy vượt giới hạn.', evidence: 'Repo + số đo'}
+    - {id: CP3, text: 'Trả lời bằng văn bản 3 câu Tự kiểm.', evidence: 'Ghi chú'}
+  tips:
+    - 'Viết design doc trong 45 phút trước, rồi mới mở chương của Xu; ghi lại 3 điều lời giải có mà mình bỏ sót.'
+  insights:
+    - 'Rate limiter cũng là một công cụ chống lỗi dây chuyền (`sd-sre-reliability`): load shedding là rate limit theo tình trạng của chính server.'
+  refs:
+    - {title: 'Redis docs — Scripting with Lua', url: 'https://redis.io/docs/latest/develop/interact/programmability/eval-intro/'}
+    - {title: 'Alex Xu, System Design Interview tập 1 — Design A Rate Limiter (sách trả phí)', url: ''}
+
+- id: sd-kv-store
+  title: 'Thiết kế key-value store phân tán'
+  title_en: Design a distributed key-value store
+  stars: 3
+  hours: 7
+  prereq: [sd-framework, sd-consistent-hashing, sd-consistency-models]
+  goals:
+    - 'Viết design doc KV store phân tán trước khi đọc lời giải, tự chấm theo rubric (checklist S1.5).'
+    - 'Đối chiếu từng quyết định với bảng kỹ thuật của Dynamo: consistent hashing, vector clock, sloppy quorum + hinted handoff, Merkle tree, gossip.'
+    - 'Giải thích vector clock phát hiện ghi đồng thời và Merkle tree giảm dữ liệu phải so.'
+  knowledge: |
+    **Phạm vi điển hình** (Xu): `put(key, value)`, `get(key)`; giá trị nhỏ (< 10 KB); dữ liệu lớn; availability cao; mở rộng tự động; nhất quán điều chỉnh được; độ trễ thấp. Đây là một hệ **PA/EL** kiểu Dynamo.
+
+    **Bảng kỹ thuật** (Bảng 1 của bài báo Dynamo):
+
+    | Vấn đề | Kỹ thuật | Lợi ích |
+    |---|---|---|
+    | Phân vùng | Consistent hashing (`sd-consistent-hashing`) | Mở rộng tăng dần |
+    | Availability cho ghi | Vector clock, hoà giải khi đọc | Kích thước version không phụ thuộc tốc độ cập nhật |
+    | Lỗi tạm thời | Sloppy quorum và hinted handoff | Availability và độ bền khi một vài replica không có mặt |
+    | Lỗi vĩnh viễn | Anti-entropy bằng Merkle tree | Đồng bộ replica lệch ở nền |
+    | Thành viên và phát hiện lỗi | Gossip | Không cần nơi lưu thông tin thành viên tập trung |
+
+    **Replication.** Khoá được giữ trên $n$ node vật lý đầu tiên theo chiều kim đồng hồ (preference list). Đọc/ghi với quorum $w$, $r$ (`sd-replication`): $w = 1$ ghi nhanh, $r = 1$ đọc nhanh, $w + r > n$ thì *thường* đọc được bản mới.
+
+    **Vector clock.** Mỗi version mang một vector `[(node, counter)]`. Node $S_x$ xử lý ghi thì tăng counter của nó. So sánh hai version: nếu mọi counter của X ≤ của Y thì X là tổ tiên của Y (bỏ X được); nếu không bên nào ≤ bên nào thì hai ghi **đồng thời**, giữ cả hai (sibling) và để client hoà giải (giỏ hàng: hợp hai giỏ). Timestamp không làm được điều này: nó luôn chọn một bên và mất bên kia im lặng (`sd-distributed-faults`). Nhược điểm: vector dài ra; Dynamo cắt bớt các cặp cũ khi vượt ngưỡng.
+
+    **Sloppy quorum và hinted handoff.** Khi một node trong $n$ node chính không liên lạc được, ghi vào node kế tiếp trên ring kèm "gợi ý" (hint) node đích; khi node đích sống lại, node tạm trả dữ liệu về. Giữ availability ghi, đổi lại quorum không còn bảo đảm giao nhau.
+
+    **Merkle tree.** Mỗi node giữ cây băm cho mỗi khoảng khoá: lá là băm của từng nhóm khoá, nút trong là băm của các con. Hai replica so **gốc** trước; gốc bằng nhau thì xong; khác thì đi xuống nhánh khác. Lượng dữ liệu phải trao đổi tỉ lệ với **phần khác nhau** (và độ cao cây), không tỉ lệ với tổng dữ liệu.
+
+    **Gossip.** Mỗi node giữ danh sách thành viên kèm heartbeat counter; định kỳ tăng heartbeat của mình và gửi danh sách cho vài node ngẫu nhiên; node có heartbeat không tăng quá lâu thì bị coi là chết. Thông tin lan khắp cụm trong $O(\log N)$ vòng.
+
+    **Đường ghi tại một node** (giống Cassandra): ghi commit log → memtable → flush SSTable (`sd-storage-engines`). **Đường đọc**: memtable, Bloom filter, SSTable.
+
+    **Tự kiểm (Hiểu)**
+    1. Vector clock phát hiện được điều gì mà timestamp không phát hiện? Cho hai vector đồng thời và giải thích.
+    2. Anti-entropy bằng Merkle tree giảm lượng dữ liệu phải so khi đồng bộ replica thế nào?
+    3. Hệ thống bạn thiết kế là PA/EL hay PC/EC? Viết một tình huống người dùng thấy dữ liệu cũ và giải thích vì sao chấp nhận được.
+  patterns:
+    - id: KV1
+      name: KV store sẵn sàng cao
+      signs: 'Truy cập theo khoá, availability ghi quan trọng hơn nhất quán tức thời.'
+      approach: 'Consistent hashing + n replica + quorum điều chỉnh được + vector clock/LWW + hinted handoff + Merkle tree + gossip; ghi rõ đánh đổi nhất quán.'
+  problems:
+    - {name: 'Thiết kế: design doc KV store phân tán (tự viết trước khi đọc Xu tập 1), đối chiếu với bảng kỹ thuật của Dynamo', src: 'Tự cài', url: 'https://www.allthingsdistributed.com/files/amazon-dynamo-sosp2007.pdf', stars: 3, pattern: KV1, core: true}
+    - {name: 'Tự cài: vector clock (tăng, gộp, so sánh) và Merkle tree so hai replica, kèm test', src: 'Tự cài', url: 'https://www.allthingsdistributed.com/files/amazon-dynamo-sosp2007.pdf', stars: 3, pattern: KV1, core: true}
+    - {name: 'Snapshot Array', src: LeetCode, url: 'https://leetcode.com/problems/snapshot-array/', stars: 2, pattern: KV1, core: false}
+  implement:
+    - '`VectorClock` với `increment(node)`, `merge(other)`, `compare(other) -> before|after|equal|concurrent`; test các trường hợp trong Hình 3 của bài báo Dynamo.'
+    - '`MerkleTree` cho 1 triệu khoá chia 1.024 lá; sửa 10 khoá ở replica B và đếm số nút phải so để tìm ra chúng.'
+  checkpoints:
+    - {id: CP1, text: 'Design doc KV store tự viết trước khi đọc lời giải, tự chấm 6 tiêu chí (checklist S1.5).', evidence: 'Design doc + bảng điểm'}
+    - {id: CP2, text: 'Vector clock và Merkle tree qua test.', evidence: 'Repo + output test'}
+    - {id: CP3, text: 'Trả lời bằng văn bản 3 câu Tự kiểm.', evidence: 'Ghi chú'}
+  tips:
+    - 'Đọc mục 4 của bài báo Dynamo sau khi đã viết design doc; bài báo dễ đọc và là nguồn gốc của chương này trong Xu.'
+  insights:
+    - 'Bài này gom gần hết tầng B–D: LSM ở mỗi node, consistent hashing, replication leaderless, quorum, đồng hồ, và đánh đổi nhất quán.'
+  refs:
+    - {title: 'DeCandia et al., Dynamo: Amazon''s Highly Available Key-value Store (SOSP 2007)', url: 'https://www.allthingsdistributed.com/files/amazon-dynamo-sosp2007.pdf'}
+    - {title: 'Alex Xu, System Design Interview tập 1 — Design A Key-value Store (sách trả phí)', url: ''}
+
+- id: sd-unique-id
+  title: 'Thiết kế bộ sinh ID duy nhất trong hệ phân tán'
+  title_en: Design a unique ID generator in distributed systems
+  stars: 2
+  hours: 4
+  prereq: [sd-framework, sd-distributed-faults]
+  goals:
+    - 'Viết design doc bộ sinh ID trước khi đọc lời giải, tự chấm theo rubric (checklist S1.5).'
+    - 'So sánh auto-increment nhiều máy, UUID, ticket server, Snowflake.'
+    - 'Cài ID kiểu Snowflake 64 bit và xử lý đồng hồ chạy lùi.'
+  knowledge: |
+    **Yêu cầu điển hình** (Xu): ID duy nhất, chỉ là số, vừa 64 bit, **sắp theo thời gian** (ID sau lớn hơn ID trước, ít nhất xấp xỉ), sinh được hơn 10.000 ID/giây.
+
+    **Bốn cách.**
+
+    | Cách | Ý tưởng | Ưu | Nhược |
+    |---|---|---|---|
+    | Auto-increment nhiều máy | Máy $i$ trong $k$ máy sinh $i, i+k, i+2k, …$ | Đơn giản, số nhỏ | Khó thêm/bớt máy; không sắp theo thời gian giữa các máy |
+    | UUID (v4) | 122 bit ngẫu nhiên | Không cần phối hợp | 128 bit, không phải số 64 bit, không sắp theo thời gian, index B-tree bị ghi rải rác |
+    | Ticket server | Một DB trung tâm với auto-increment | Số tăng, dễ | Điểm chết đơn; nhiều ticket server lại quay về vấn đề đồng bộ |
+    | **Snowflake** | Ghép timestamp + máy + số thứ tự | 64 bit, sắp theo thời gian, không phối hợp khi sinh | Phụ thuộc đồng hồ |
+
+    **Bố cục Snowflake** (64 bit):
+
+    | Bit | Trường | Ý nghĩa |
+    |---|---|---|
+    | 1 | Dấu | Luôn 0 |
+    | 41 | Timestamp (ms) | Tính từ một mốc tự chọn (epoch); $2^{41}$ ms ≈ 69 năm |
+    | 5 | Datacenter ID | 32 data center |
+    | 5 | Machine ID | 32 máy mỗi DC |
+    | 12 | Sequence | 4.096 ID mỗi ms mỗi máy; về 0 mỗi ms |
+
+    Mỗi máy sinh tối đa ~4 triệu ID/giây. Hết sequence trong một ms thì chờ sang ms sau.
+
+    **Đồng hồ chạy lùi** (NTP chỉnh lùi): timestamp mới nhỏ hơn lần cuối → có thể sinh ID **trùng** ID đã cấp. Cách xử lý: nhớ timestamp lần cuối; nếu đồng hồ lùi ít (vài ms) thì chờ cho tới khi vượt qua; nếu lùi nhiều thì từ chối sinh và báo lỗi (hoặc tăng một "clock sequence" để phân biệt). Không dùng đồng hồ đơn điệu thuần vì phải gần thời gian thực để ID sắp theo thời gian giữa các máy.
+
+    **Machine ID** phải duy nhất: gán khi triển khai, hoặc xin từ ZooKeeper/etcd lúc khởi động (`sd-consensus`). Hai máy cùng machine ID là lỗi trùng ID thầm lặng.
+
+    **Áp vào URL shortener**: 40 ghi/s thì một Snowflake là thừa; ID rồi mã hoá base62 cho ra mã ngắn. Nhưng ID tuần tự thì URL **đoán được**; nếu yêu cầu "không đoán được", trộn ID qua một hoán vị khả nghịch (ví dụ mã khối nhỏ) trước khi base62.
+
+    **Tự kiểm (Hiểu)**
+    1. UUID, ticket server, Snowflake đánh đổi gì về độ dài, khả năng sắp theo thời gian, điểm chết đơn?
+    2. Đồng hồ chạy lùi sau đồng bộ NTP phá Snowflake ra sao, và xử lý thế nào?
+    3. Vì sao UUID v4 làm khoá chính B-tree ghi chậm hơn ID tăng dần?
+  patterns:
+    - id: UID1
+      name: ID không phối hợp
+      signs: 'Cần ID duy nhất ở nhiều máy, nhanh, có thứ tự.'
+      approach: 'Ghép timestamp + định danh máy + bộ đếm cục bộ; xử lý đồng hồ lùi; cấp định danh máy qua dịch vụ điều phối.'
+  problems:
+    - {name: 'Thiết kế: design doc bộ sinh ID duy nhất (tự viết trước khi đọc Xu tập 1), chấm theo rubric', src: 'Tự cài', url: 'https://github.com/donnemartin/system-design-primer', stars: 2, pattern: UID1, core: true}
+    - {name: 'Tự cài: Snowflake 64 bit, test 1 triệu ID không trùng và tăng dần, xử lý đồng hồ chạy lùi', src: 'Tự cài', url: 'https://docs.python.org/3/library/time.html#time.time_ns', stars: 2, pattern: UID1, core: true}
+    - {name: 'Encode and Decode TinyURL', src: LeetCode, url: 'https://leetcode.com/problems/encode-and-decode-tinyurl/', stars: 1, pattern: UID1, core: false}
+  implement:
+    - 'Lớp `Snowflake(dc, machine, epoch_ms)` có khoá luồng; test: 8 luồng sinh tổng 1 triệu ID không trùng; ID tăng trong mỗi luồng; giả lập đồng hồ lùi 5 ms (thay hàm lấy thời gian) → bộ sinh chờ, lùi 5 s → ném lỗi; hàm tách ID ngược lại ra (timestamp, dc, machine, seq).'
+  checkpoints:
+    - {id: CP1, text: 'Design doc bộ sinh ID tự viết trước khi đọc lời giải, tự chấm 6 tiêu chí (checklist S1.5).', evidence: 'Design doc + bảng điểm'}
+    - {id: CP2, text: 'Snowflake qua test trùng, tăng dần, đồng hồ lùi.', evidence: 'Repo + output test'}
+    - {id: CP3, text: 'Trả lời bằng văn bản 3 câu Tự kiểm.', evidence: 'Ghi chú'}
+  tips:
+    - 'Thiết kế cho phép thay hàm lấy thời gian (dependency injection) thì mới test được đồng hồ lùi.'
+  insights:
+    - 'Snowflake là một ví dụ của "tránh phối hợp": mỗi máy tự quyết trong vùng của nó (machine ID), nên không cần đồng thuận cho mỗi ID.'
+  refs:
+    - {title: 'Python docs — time.time_ns', url: 'https://docs.python.org/3/library/time.html#time.time_ns'}
+    - {title: 'Alex Xu, System Design Interview tập 1 — Design A Unique ID Generator In Distributed Systems (sách trả phí)', url: ''}
+
+- id: sd-url-shortener
+  title: 'Thiết kế URL shortener (đề thiết kế S1)'
+  title_en: Design a URL shortener
+  stars: 3
+  hours: 8
+  prereq: [sd-unique-id, sd-caching, sd-sharding]
+  goals:
+    - 'Viết design doc đầy đủ cho đề thiết kế S1 trước khi đọc lời giải, tự chấm 6 tiêu chí (checklist S1.5).'
+    - 'Ước lượng khớp mốc của đề: ~40 ghi/s, 4.000 đọc/s, 6 tỷ bản ghi, ~3 TB.'
+    - 'So sánh base62 trên ID và hash rồi cắt ngắn; chọn 301 hay 302; thiết kế đường thống kê click tách khỏi đường chuyển hướng.'
+  knowledge: |
+    **Đề S1** (ω = 3): 100 triệu URL mới mỗi tháng, đọc:ghi 100:1, lưu 5 năm, có thống kê lượt click. Phần Yêu cầu và Ước lượng đã làm ở `sd-nfr-tradeoffs` và `sd-estimation`; dưới đây là các quyết định còn lại. **Viết design doc của mình trước khi đọc tiếp.**
+
+    **API.**
+    - `POST /api/v1/urls` body `{long_url}` → `201 {short_url}`; URL không hợp lệ → 400; vượt rate limit → 429.
+    - `GET /{code}` → `302 Location: <long_url>`; không có → 404.
+    - `GET /api/v1/urls/{code}/stats?from=&to=` → số click theo ngày.
+
+    **Sinh mã ngắn: hai cách.**
+
+    | | ID + base62 | Hash (MD5/SHA) rồi cắt 7 ký tự |
+    |---|---|---|
+    | Xung đột | Không (ID duy nhất) | Có; phải kiểm tra và thử lại (thêm muối) |
+    | Độ dài | Tăng theo số URL | Cố định |
+    | Đoán được | Có nếu ID tuần tự (trộn ID để tránh) | Không |
+    | Cùng URL dài → cùng mã | Không tự nhiên (cần tra trước) | Có (nếu không thêm muối) |
+    | Phụ thuộc | Bộ sinh ID (`sd-unique-id`) | Một lần đọc DB để kiểm tra xung đột (Bloom filter giúp) |
+
+    Với 40 ghi/s, cả hai đều chạy; ID + base62 đơn giản hơn và không phải xử lý xung đột.
+
+    **Mô hình dữ liệu.** Bảng `urls(code PK, long_url, created_at)`, khoảng 500 B/dòng, 6 tỷ dòng. Truy cập chỉ theo `code` → KV store hoặc wide-column, phân vùng hash theo `code` (`sd-sharding`); PostgreSQL có shard cũng được. Thống kê click **không** ghi vào bảng `urls` (4.000 ghi/s cập nhật một bộ đếm làm khoá nóng): đi đường riêng.
+
+    **301 hay 302.** 301 (Moved Permanently): trình duyệt **cache** chuyển hướng, lần sau không gọi server → giảm tải nhưng **mất số click**. 302 (Found, tạm thời): mọi click đi qua server → đếm được. Đề yêu cầu thống kê click → **302** (hoặc 301 + đếm qua cách khác, nhưng mất độ chính xác).
+
+    **Kiến trúc.**
+    - *Đường ghi*: client → load balancer → API → sinh ID → base62 → ghi `urls` → trả mã.
+    - *Đường đọc*: client → load balancer → redirect service → cache (Redis, ~35 GB nóng) → miss thì đọc DB và đặt cache → trả 302.
+    - *Đường click*: redirect service đẩy sự kiện `{code, ts, referrer, country}` vào hàng đợi (Kafka), **không chờ**; consumer gộp theo `(code, ngày)` và ghi vào bảng thống kê (`(code, date)` làm khoá, hoặc kho cột). Thống kê trễ vài phút là chấp nhận được (giả định đã nêu).
+
+    **Mở rộng (tiêu chí 5).** Nút cổ chai đầu tiên là đường đọc DB khi cache miss, và đường ghi click (4.000 sự kiện/s). Phương án cho click: (a) mỗi click `UPDATE count = count + 1` trên DB, (b) đẩy vào hàng đợi rồi gộp theo lô. (a) đơn giản nhưng khoá nóng trên URL phổ biến; (b) chịu tải tốt, trễ vài phút → chọn (b) vì giả định cho phép trễ.
+
+    **Lỗi và đánh đổi (tiêu chí 6).**
+
+    | Thành phần chết | Hậu quả | Xử lý |
+    |---|---|---|
+    | Cache | Toàn bộ 4.000 đọc/s dồn xuống DB | DB có replica đọc chịu được; cache cụm nhiều node; chống stampede |
+    | Một shard DB | URL của shard đó lỗi khi cache miss | Replica + failover tự động |
+    | Hàng đợi click | Mất hoặc trễ thống kê | Redirect vẫn chạy (không chờ hàng đợi); buffer cục bộ; chấp nhận mất một phần thống kê |
+    | Bộ sinh ID | Không tạo được URL mới | Nhiều instance Snowflake; đường đọc không bị ảnh hưởng |
+
+    Đánh đổi nhất quán: URL vừa tạo phải đọc được ngay (read-your-writes cho người tạo: đọc từ primary hoặc ghi xuyên cache); thống kê là nhất quán cuối cùng.
+
+    **Tự kiểm (Hiểu)**
+    1. Base62 trên ID tự tăng và hash rồi cắt ngắn khác nhau ở xung đột và khả năng đoán URL thế nào?
+    2. Redirect 301 hay 302 khi cần đếm click? Vì sao?
+    3. Vì sao không cập nhật bộ đếm click trực tiếp trên bảng `urls`?
+  patterns:
+    - id: US1
+      name: Tách đường nóng khỏi đường phân tích
+      signs: 'Đường đọc cần độ trễ thấp, kèm nhu cầu thống kê trên chính các lần đọc đó.'
+      approach: 'Đường đọc chỉ đọc cache/DB và đẩy sự kiện bất đồng bộ; đường thống kê gộp theo lô từ hàng đợi; ghi rõ độ trễ thống kê chấp nhận được.'
+  problems:
+    - {name: 'Thiết kế: design doc đề S1 (URL shortener 100 triệu URL/tháng, đọc:ghi 100:1, 5 năm, thống kê click), tự chấm 6 tiêu chí', src: 'Tự cài', url: 'https://github.com/donnemartin/system-design-primer/blob/master/solutions/system_design/pastebin/README.md', stars: 3, pattern: US1, core: true}
+    - {name: 'Encode and Decode TinyURL', src: LeetCode, url: 'https://leetcode.com/problems/encode-and-decode-tinyurl/', stars: 1, pattern: US1, core: true}
+    - {name: 'Tự cài: URL shortener chạy được (FastAPI + Redis + PostgreSQL + hàng đợi click), đo p99 chuyển hướng dưới 4.000 req/s mô phỏng', src: 'Tự cài', url: 'https://github.com/donnemartin/system-design-primer/blob/master/solutions/system_design/pastebin/README.md', stars: 3, pattern: US1, core: false}
+  implement:
+    - 'Bản nhỏ chạy bằng Docker Compose: `POST /api/v1/urls`, `GET /{code}` (302, cache-aside), click đẩy vào Redis Stream, worker gộp theo phút vào bảng thống kê; locust 4.000 req/s đọc với phân phối Zipf, đo p99 và tỉ lệ cache hit.'
+  checkpoints:
+    - {id: CP1, text: 'Design doc đề S1 đầy đủ 6 mục, mục Ước lượng khớp mốc của đề, tự chấm trung bình ≥ 2 (checklist S1.5).', evidence: 'Design doc + bảng điểm'}
+    - {id: CP2, text: 'Pass Encode and Decode TinyURL.', evidence: 'Link submission'}
+    - {id: CP3, text: 'Trả lời bằng văn bản 3 câu Tự kiểm.', evidence: 'Ghi chú'}
+  tips:
+    - 'Đây là đề thiết kế chính thức của S1: viết trong điều kiện thi (45–60 phút, không tài liệu), rồi mới đọc phần trên và lời giải của Xu.'
+  insights:
+    - 'Bài nhỏ nhưng có đủ 6 tiêu chí: chỗ ăn điểm 3 là dùng số (35 GB cache, 6 ký tự đủ, 3 TB chưa cần shard vì dung lượng) và tách đường click.'
+  refs:
+    - {title: 'system-design-primer — Design Pastebin.com (or Bit.ly)', url: 'https://github.com/donnemartin/system-design-primer/blob/master/solutions/system_design/pastebin/README.md'}
+    - {title: 'MDN — 302 Found', url: 'https://developer.mozilla.org/en-US/docs/Web/HTTP/Status/302'}
+    - {title: 'Alex Xu, System Design Interview tập 1 — Design A URL Shortener (sách trả phí)', url: ''}
+
+- id: sd-news-feed
+  title: 'Thiết kế news feed'
+  title_en: Design a news feed system
+  stars: 3
+  hours: 6
+  prereq: [sd-url-shortener]
+  goals:
+    - 'Viết design doc news feed trước khi đọc lời giải, đạt trung bình ≥ 2 theo rubric (checklist S1.6).'
+    - 'So sánh fan-out on write, fan-out on read, và phương án lai cho người nổi tiếng.'
+    - 'Thiết kế feed cache và các tầng cache của hệ mạng xã hội.'
+  knowledge: |
+    **Hai luồng**: *đăng bài* (lưu bài, đưa bài vào feed của người theo dõi) và *xem feed* (lấy bài của những người mình theo dõi, mới nhất trước).
+
+    **Fan-out.**
+
+    | | Fan-out on write (push) | Fan-out on read (pull) |
+    |---|---|---|
+    | Khi đăng | Ghi ID bài vào feed cache của **mọi** người theo dõi | Chỉ lưu bài |
+    | Khi xem | Đọc feed cache sẵn: rất nhanh | Gộp bài của mọi người mình theo dõi lúc đọc: chậm |
+    | Vấn đề | Người nổi tiếng 100 triệu người theo dõi → 100 triệu lần ghi mỗi bài (*hotkey problem*); tốn công cho người không bao giờ đăng nhập | Đọc đắt, độ trễ cao |
+
+    **Lai**: đa số người dùng dùng push; tài khoản có rất nhiều người theo dõi dùng pull, bài của họ được gộp vào lúc đọc. Đây là cách xử lý khoá nóng (`sd-sharding`) theo ngữ cảnh. Người dùng không hoạt động lâu ngày thì không push.
+
+    **Feed cache lưu gì.** Chỉ lưu **danh sách ID bài** (và ID tác giả) cho mỗi người, giới hạn vài trăm mục gần nhất: nhỏ, và nội dung bài sửa/xoá không phải cập nhật ở hàng triệu feed. Khi xem: lấy ID từ feed cache, rồi lấy nội dung bài và thông tin người dùng từ cache riêng (multi-get), gộp lại.
+
+    **Các tầng cache** (Xu): feed cache (ID), content cache (bài, bài nóng riêng), social graph cache (quan hệ theo dõi), action cache (like, reply), counter cache (số like, số người theo dõi).
+
+    **Đường đăng bài.** API → lưu bài (DB + content cache) → đẩy việc fan-out vào **hàng đợi** → fan-out worker lấy danh sách người theo dõi (graph DB/cache), lọc (người đã chặn, cài đặt), ghi ID bài vào feed cache từng người. Đăng bài trả về ngay; feed của người theo dõi cập nhật sau vài giây (nhất quán cuối cùng).
+
+    **Twitter timeline** trong system-design-primer là cùng bài: viết vào feed của người theo dõi trong Redis list, đọc từ đó; tìm kiếm là một đường riêng.
+
+    **Tự kiểm (Hiểu)**
+    1. Fan-out on write và fan-out on read đánh đổi gì, và vì sao hệ thật dùng lai (người nổi tiếng kéo khi đọc)?
+    2. Feed cache lưu gì: ID hay nội dung bài? Vì sao?
+    3. Một người dùng hủy theo dõi: feed cache của họ cần làm gì, và có cần làm ngay không?
+  patterns:
+    - id: NF1
+      name: Tính trước hay tính khi đọc
+      signs: 'Kết quả đọc là gộp từ nhiều nguồn; phân phối nguồn rất lệch.'
+      approach: 'Tính trước (push) cho đa số, tính khi đọc (pull) cho nguồn khổng lồ; cache chỉ giữ ID, nội dung lấy riêng.'
+  problems:
+    - {name: 'Thiết kế: design doc news feed (tự viết trước khi đọc Xu tập 1), đạt trung bình ≥ 2 theo rubric', src: 'Tự cài', url: 'https://github.com/donnemartin/system-design-primer/blob/master/solutions/system_design/twitter/README.md', stars: 3, pattern: NF1, core: true}
+    - {name: 'Design Twitter', src: LeetCode, url: 'https://leetcode.com/problems/design-twitter/', stars: 2, pattern: NF1, core: true}
+    - {name: 'Design the Twitter timeline and search', src: 'system-design-primer', url: 'https://github.com/donnemartin/system-design-primer/blob/master/solutions/system_design/twitter/README.md', stars: 3, pattern: NF1, core: false}
+  implement:
+    - 'Mô phỏng: 100.000 người dùng, số người theo dõi theo phân phối Zipf; đo tổng số lần ghi feed khi mỗi người đăng 1 bài với push, pull, và lai với ngưỡng 10.000 người theo dõi; đo số lần đọc khi xem feed.'
+  checkpoints:
+    - {id: CP1, text: 'Design doc news feed tự viết trước khi đọc lời giải, tự chấm trung bình ≥ 2 (checklist S1.6).', evidence: 'Design doc + bảng điểm'}
+    - {id: CP2, text: 'Pass Design Twitter.', evidence: 'Link submission'}
+    - {id: CP3, text: 'Trả lời bằng văn bản 3 câu Tự kiểm.', evidence: 'Ghi chú'}
+  tips:
+    - 'Ở phần Ước lượng, tính số lần ghi feed mỗi giây với push: con số đó thường là thứ quyết định phải dùng lai.'
+  insights:
+    - 'Đây là ví dụ timeline Twitter mà DDIA dùng để định nghĩa "tham số tải" ở `sd-nfr-tradeoffs`: phân phối số người theo dõi quyết định kiến trúc.'
+  refs:
+    - {title: 'system-design-primer — Design the Twitter timeline and search', url: 'https://github.com/donnemartin/system-design-primer/blob/master/solutions/system_design/twitter/README.md'}
+    - {title: 'Alex Xu, System Design Interview tập 1 — Design A News Feed System (sách trả phí)', url: ''}
+
+- id: sd-chat
+  title: 'Thiết kế hệ thống chat'
+  title_en: Design a chat system
+  stars: 3
+  hours: 6
+  prereq: [sd-url-shortener, sd-unique-id]
+  goals:
+    - 'Viết design doc hệ thống chat trước khi đọc lời giải, đạt trung bình ≥ 2 theo rubric (checklist S1.6).'
+    - 'So sánh polling, long polling, WebSocket; xử lý kết nối giữ trạng thái khi mở rộng.'
+    - 'Thiết kế lưu tin nhắn, thứ tự tin nhắn, đồng bộ nhiều thiết bị, trạng thái online.'
+  knowledge: |
+    **Phạm vi điển hình** (Xu): chat 1–1 và nhóm nhỏ (≤ 100 người), trạng thái online, nhiều thiết bị, thông báo đẩy; 50 triệu người dùng hoạt động mỗi ngày.
+
+    **Giao thức.** Client gửi tin bằng HTTP được, nhưng **nhận** tin cần server chủ động đẩy:
+    - *Polling*: hỏi định kỳ; tốn tài nguyên, phần lớn câu trả lời rỗng.
+    - *Long polling*: giữ request mở tới khi có tin hoặc hết thời gian; server gửi tin có thể không giữ kết nối của người nhận; khó biết client đã ngắt.
+    - **WebSocket**: kết nối hai chiều lâu dài, bắt đầu bằng HTTP rồi nâng cấp; dùng cho cả gửi và nhận.
+
+    **Kết nối giữ trạng thái.** Chat server giữ hàng triệu kết nối WebSocket; người A nối với server 1, người B với server 2. Hệ quả: cần **service discovery** (ZooKeeper/etcd: chọn chat server cho client theo tải và vị trí) và một cách để server 1 chuyển tin tới server 2 (hàng đợi tin theo người nhận hoặc pub/sub). Server chết thì mọi kết nối của nó phải nối lại tới server khác. Các phần stateless (đăng nhập, hồ sơ, danh sách nhóm) đi qua HTTP như thường.
+
+    **Luồng tin 1–1.** A gửi qua WebSocket tới chat server 1 → server lấy **message ID** → lưu vào kho tin nhắn → đẩy vào hàng đợi của B → nếu B online, chat server của B đẩy qua WebSocket; nếu không, dịch vụ push notification.
+
+    **Lưu tin nhắn.** Khối lượng lớn, đọc chủ yếu tin gần đây, truy cập theo cuộc trò chuyện, tỉ lệ đọc:ghi xấp xỉ 1:1 → **KV/wide-column** (Xu nêu HBase, Cassandra), khoá kép `(channel_id, message_id)`: hash theo cuộc trò chuyện, sắp theo ID trong cuộc trò chuyện.
+
+    **Thứ tự tin.** Timestamp không đủ (hai tin cùng ms, đồng hồ lệch). Cần `message_id` **tăng dần trong một cuộc trò chuyện**: Snowflake toàn cục (`sd-unique-id`), hoặc bộ đếm cục bộ theo cuộc trò chuyện (đủ vì chỉ cần thứ tự trong cuộc trò chuyện, không cần toàn cục).
+
+    **Nhiều thiết bị.** Mỗi thiết bị nhớ `cur_max_message_id` đã nhận; khi nối lại, lấy các tin có ID lớn hơn. Tin nhắn có ID tăng dần làm việc đồng bộ đơn giản.
+
+    **Trạng thái online.** Client gửi heartbeat mỗi vài giây tới presence server; không nhận heartbeat trong khoảng (ví dụ 30 s) thì đánh dấu offline (tránh nhấp nháy khi mạng chập chờn). Thông báo thay đổi trạng thái cho bạn bè qua pub/sub; nhóm lớn thì chỉ lấy khi mở nhóm (fan-out quá đắt).
+
+    **Tự kiểm (Hiểu)**
+    1. Vì sao chat dùng WebSocket thay cho polling, và kết nối giữ trạng thái làm khó việc mở rộng ra sao?
+    2. Thứ tự tin nhắn trong một cuộc trò chuyện được bảo đảm bằng cách nào? Vì sao không dùng timestamp?
+    3. Một thiết bị offline 3 ngày rồi mở lại: nó lấy tin bị lỡ thế nào?
+  patterns:
+    - id: CH2
+      name: Đẩy thời gian thực qua kết nối giữ trạng thái
+      signs: 'Server phải chủ động gửi cho client, độ trễ thấp.'
+      approach: 'WebSocket tới tầng kết nối stateful + service discovery + hàng đợi/pub-sub theo người nhận; phần còn lại stateless; ID tăng dần theo cuộc trò chuyện để sắp và đồng bộ.'
+  problems:
+    - {name: 'Thiết kế: design doc hệ thống chat (tự viết trước khi đọc Xu tập 1), đạt trung bình ≥ 2 theo rubric', src: 'Tự cài', url: 'https://developer.mozilla.org/en-US/docs/Web/API/WebSockets_API', stars: 3, pattern: CH2, core: true}
+    - {name: 'Tự cài: chat FastAPI WebSocket chạy 2 instance, chuyển tin giữa instance qua Redis pub/sub, đồng bộ tin bị lỡ theo message_id', src: 'Tự cài', url: 'https://fastapi.tiangolo.com/advanced/websockets/', stars: 3, pattern: CH2, core: false}
+  implement:
+    - 'Hai instance FastAPI WebSocket sau Nginx; tin gửi tới instance của người nhận qua Redis pub/sub theo kênh người dùng; lưu tin vào PostgreSQL với `(channel_id, seq)`; client nối lại gửi `last_seq` để lấy tin bị lỡ.'
+  checkpoints:
+    - {id: CP1, text: 'Design doc chat tự viết trước khi đọc lời giải, tự chấm trung bình ≥ 2 (checklist S1.6).', evidence: 'Design doc + bảng điểm'}
+    - {id: CP2, text: 'Trả lời bằng văn bản 3 câu Tự kiểm.', evidence: 'Ghi chú'}
+  tips:
+    - 'Vẽ riêng hai nhóm thành phần: stateful (chat server, presence) và stateless (API, auth); tiêu chí 4 mức 3 cần lý do tồn tại của từng nhóm.'
+  insights:
+    - 'Ở chat, khoá phân vùng theo cuộc trò chuyện vừa phân tải vừa cho thứ tự cục bộ: đúng ý "consistent prefix" ở `sd-replication` (ghi có quan hệ nhân quả vào cùng partition).'
+  refs:
+    - {title: 'MDN — The WebSocket API', url: 'https://developer.mozilla.org/en-US/docs/Web/API/WebSockets_API'}
+    - {title: 'FastAPI — WebSockets', url: 'https://fastapi.tiangolo.com/advanced/websockets/'}
+    - {title: 'Alex Xu, System Design Interview tập 1 — Design A Chat System (sách trả phí)', url: ''}
+
+- id: sd-notification
+  title: 'Thiết kế hệ thống thông báo'
+  title_en: Design a notification system
+  stars: 2
+  hours: 5
+  prereq: [sd-url-shortener, sd-delivery-idempotency]
+  goals:
+    - 'Viết design doc hệ thống thông báo trước khi đọc lời giải, đạt trung bình ≥ 2 theo rubric (checklist S1.6).'
+    - 'Tách hàng đợi theo kênh (push iOS, push Android, SMS, email) và giải thích lỗi lan truyền được chặn.'
+    - 'Thiết kế retry không gửi trùng, cài đặt của người dùng, giới hạn tần suất, theo dõi.'
+  knowledge: |
+    **Phạm vi điển hình** (Xu): push (iOS qua APNs, Android qua FCM), SMS, email; gần thời gian thực (trễ vài giây được); hàng chục triệu thông báo mỗi ngày; người dùng có thể tắt từng loại.
+
+    **Bên thứ ba.** Hệ thống không tự gửi tới điện thoại: nó gọi **dịch vụ của bên thứ ba** (APNs, FCM, nhà cung cấp SMS, email). Họ có thể chậm, lỗi, hoặc giới hạn tốc độ; thiết kế phải chịu được điều đó và dễ thay nhà cung cấp.
+
+    **Kiến trúc.**
+    1. Các dịch vụ nghiệp vụ gọi **notification service** (API) với `{user_id, type, template, data, idempotency_key}`.
+    2. Notification service kiểm tra: xác thực bên gọi, cài đặt của người dùng (đã tắt loại này?), giới hạn tần suất theo người dùng; lấy thông tin liên lạc (device token, số điện thoại, email) từ DB/cache; render template.
+    3. Đẩy vào **hàng đợi riêng cho mỗi kênh**.
+    4. **Worker** của từng kênh gọi bên thứ ba; ghi kết quả vào **notification log**.
+
+    **Vì sao hàng đợi riêng cho mỗi kênh.** Nếu nhà cung cấp SMS chậm hoặc chết, chỉ hàng đợi SMS dài ra; push và email vẫn chạy. Một hàng đợi chung thì worker kẹt ở SMS chặn mọi kênh khác (lỗi lan truyền). Mỗi kênh mở rộng worker theo tải riêng.
+
+    **Không mất, không trùng.**
+    - *Không mất*: thông báo được lưu (log/DB) trước khi vào hàng đợi; worker chỉ xác nhận message sau khi gửi thành công; lỗi tạm thời thì **retry** với exponential backoff + jitter; lỗi vĩnh viễn (token hết hạn) thì đánh dấu và không thử lại.
+    - *Không trùng*: hàng đợi là at-least-once, retry có thể gửi lại thông báo đã gửi thành công nhưng chưa kịp xác nhận. Kiểm tra `event_id` đã gửi chưa trong notification log trước khi gửi (`sd-delivery-idempotency`); truyền idempotency key sang bên thứ ba nếu họ hỗ trợ. Không loại bỏ hoàn toàn được (gửi xong, sập trước khi ghi log), nên ghi rõ đây là at-least-once với trùng hiếm.
+
+    **Các phần khác.** Template (cùng định dạng, khác dữ liệu), giới hạn tần suất (không gửi quá n thông báo/giờ cho một người), theo dõi tỉ lệ mở/click (cho analytics), monitoring độ dài hàng đợi (dấu hiệu worker thiếu hoặc bên thứ ba chậm), bảo mật API (chỉ dịch vụ được phép mới gửi).
+
+    **Tự kiểm (Hiểu)**
+    1. Hàng đợi riêng cho từng kênh (push, SMS, email) chặn được lỗi lan truyền nào?
+    2. Retry gửi thông báo cần cơ chế gì để người dùng không nhận hai lần? Vì sao vẫn không bảo đảm tuyệt đối?
+    3. Độ dài hàng đợi SMS tăng đều trong 1 giờ: những nguyên nhân nào, và cảnh báo nên đặt ở đâu?
+  patterns:
+    - id: NT1
+      name: Gọi bên thứ ba không tin cậy
+      signs: 'Hệ thống phụ thuộc dịch vụ ngoài có thể chậm hoặc lỗi.'
+      approach: 'Hàng đợi tách theo nhà cung cấp/kênh + worker có retry backoff + log trạng thái + idempotency theo event_id + monitoring độ dài hàng đợi.'
+  problems:
+    - {name: 'Thiết kế: design doc hệ thống thông báo (tự viết trước khi đọc Xu tập 1), đạt trung bình ≥ 2 theo rubric', src: 'Tự cài', url: 'https://firebase.google.com/docs/cloud-messaging', stars: 2, pattern: NT1, core: true}
+    - {name: 'Tự cài: worker gửi email giả với hàng đợi Redis Stream, retry backoff + jitter, chống gửi trùng theo event_id; giết worker giữa chừng và đếm số email trùng', src: 'Tự cài', url: 'https://redis.io/docs/latest/develop/data-types/streams/', stars: 2, pattern: NT1, core: false}
+  implement:
+    - 'Redis Stream với consumer group; worker "gửi" bằng cách ghi file, ngẫu nhiên lỗi 20%; retry với `XCLAIM`/`XAUTOCLAIM` sau timeout; bảng `sent(event_id)` kiểm tra trước khi gửi; giết worker ngẫu nhiên và đếm số trùng có và không có kiểm tra.'
+  checkpoints:
+    - {id: CP1, text: 'Design doc thông báo tự viết trước khi đọc lời giải, tự chấm trung bình ≥ 2 (checklist S1.6).', evidence: 'Design doc + bảng điểm'}
+    - {id: CP2, text: 'Trả lời bằng văn bản 3 câu Tự kiểm.', evidence: 'Ghi chú'}
+  tips:
+    - 'Ba design doc của checklist S1.6 (news feed, chat, notification) nên dùng cùng mẫu ở `sd-framework`; so bảng điểm ba bài để thấy tiêu chí nào luôn thấp.'
+  insights:
+    - 'Bài này là ứng dụng trực tiếp của `sd-delivery-idempotency` và của hàng đợi trong `sd-scaling-basics`: phần khó không phải gửi, mà là gửi đúng một lần khi mọi thứ có thể lỗi.'
+  refs:
+    - {title: 'Firebase Cloud Messaging — tài liệu', url: 'https://firebase.google.com/docs/cloud-messaging'}
+    - {title: 'Redis docs — Streams', url: 'https://redis.io/docs/latest/develop/data-types/streams/'}
+    - {title: 'Alex Xu, System Design Interview tập 1 — Design A Notification System (sách trả phí)', url: ''}
+
+- id: sd-retest
+  title: 'Kiểm tra lại S1 với đề thiết kế mới'
+  title_en: S1 retest with a new design problem
+  stars: 3
+  hours: 4
+  prereq: [sd-news-feed, sd-chat, sd-notification, sd-kv-store, sd-rate-limiter]
+  goals:
+    - 'Làm một đề thiết kế mới trong điều kiện thi, trả lời 5 câu hỏi lại, đạt trung bình ≥ 2 (checklist S1.7).'
+    - 'Làm lại 5 câu khái niệm của đề S1 và đạt L3 cho câu 2 và câu 5.'
+    - 'Có danh sách kiểm tra cá nhân cho tiêu chí thường thấp nhất.'
+  knowledge: |
+    **Cách làm.**
+    1. Bấm "Ra đề" ở chủ đề này (Claude sinh một đề thiết kế mới khác các bài đã làm), hoặc chọn một chương chưa đọc của Xu tập 1: *Design A Web Crawler*, *Design A Search Autocomplete System*, *Design YouTube*, *Design Google Drive*.
+    2. Viết design doc 2–3 trang + sơ đồ trong 60 phút, không mở tài liệu, theo mẫu ở `sd-framework`.
+    3. Dán design doc vào "Chấm bài"; trả lời 5 câu hỏi lại; phần trả lời tính vào tiêu chí 6.
+    4. Làm lại 5 câu khái niệm của đề S1 (độ trễ, CAP/PACELC, cache, sharding, idempotency).
+
+    **Ngưỡng.** Đề thiết kế trung bình ≥ 2 (làm tròn xuống, không tiêu chí nào 0). Checklist S1.4 yêu cầu câu 2 và câu 5 ở mức L3.
+
+    **Những câu hỏi lại thường gặp** (chuẩn bị trước cho tiêu chí 6):
+    - Thành phần X chết thì người dùng thấy gì, trong bao lâu?
+    - Tải tăng 10 lần thì cái gì vỡ trước?
+    - Một khoá/người dùng rất nóng thì sao?
+    - Người dùng có thể thấy dữ liệu cũ ở đâu, cũ bao lâu, và vì sao chấp nhận được?
+    - Nếu bỏ thành phần Y (cache, hàng đợi) thì mất gì?
+
+    **Danh sách kiểm tra cá nhân.** Xếp các bảng điểm tự chấm của 8 design doc đã viết (Pastebin, rate limiter, KV store, unique ID, URL shortener, news feed, chat, notification); tiêu chí có trung bình thấp nhất là chỗ cần một danh sách kiểm tra. Ví dụ cho tiêu chí 2: "đã tính QPS cao điểm chưa", "đã tính dung lượng cho cả thời gian lưu chưa", "đã viết ít nhất 2 quyết định suy ra từ số chưa".
+
+    **Tự kiểm (Hiểu)**
+    1. Nhìn lại các design doc đã viết: tiêu chí nào thường thấp nhất và vì sao?
+    2. Viết danh sách kiểm tra cá nhân (5–8 mục) cho tiêu chí đó.
+  patterns:
+    - id: RT1
+      name: Đề thiết kế trong điều kiện thi
+      signs: 'Đề mới, có quy mô và tỉ lệ đọc:ghi, 60 phút.'
+      approach: 'Mẫu 6 mục; 10 phút yêu cầu + ước lượng; 20 phút API, dữ liệu, kiến trúc; 20 phút mở rộng; 10 phút lỗi và đánh đổi.'
+  problems:
+    - {name: 'Thiết kế: một đề mới (web crawler, autocomplete, hoặc đề do Ra đề sinh), 60 phút, trả lời 5 câu hỏi lại, đạt trung bình ≥ 2', src: 'Tự cài', url: 'https://github.com/donnemartin/system-design-primer/blob/master/solutions/system_design/web_crawler/README.md', stars: 3, pattern: RT1, core: true}
+    - {name: 'Design a web crawler', src: 'system-design-primer', url: 'https://github.com/donnemartin/system-design-primer/blob/master/solutions/system_design/web_crawler/README.md', stars: 3, pattern: RT1, core: false}
+    - {name: "Design Amazon's sales rank by category feature", src: 'system-design-primer', url: 'https://github.com/donnemartin/system-design-primer/blob/master/solutions/system_design/sales_rank/README.md', stars: 3, pattern: RT1, core: false}
+    - {name: 'Design Mint.com', src: 'system-design-primer', url: 'https://github.com/donnemartin/system-design-primer/blob/master/solutions/system_design/mint/README.md', stars: 3, pattern: RT1, core: false}
+  implement:
+    - 'Bảng tổng hợp điểm tự chấm 6 tiêu chí của mọi design doc đã viết ở tầng E; tính trung bình theo tiêu chí.'
+  checkpoints:
+    - {id: CP1, text: 'Đề thiết kế mới đạt trung bình ≥ 2 theo chấm của Claude, gồm 5 câu hỏi lại (checklist S1.7).', evidence: 'Design doc + bản chấm'}
+    - {id: CP2, text: 'Làm lại 5 câu khái niệm đề S1; câu 2 và câu 5 đạt L3.', evidence: 'Bản chấm'}
+    - {id: CP3, text: 'Danh sách kiểm tra cá nhân cho tiêu chí thấp nhất.', evidence: 'Ghi chú'}
+  tips:
+    - 'Đừng chọn đề đã đọc lời giải; mục đích là đo khả năng tự thiết kế, không phải khả năng nhớ.'
+  insights:
+    - 'S2 và S3 dùng cùng rubric với ngưỡng cao hơn (2,5); thói quen viết đủ 6 mục từ S1 là thứ chuyển sang được.'
+  refs:
+    - {title: 'system-design-primer — các bài thiết kế có lời giải', url: 'https://github.com/donnemartin/system-design-primer#system-design-interview-questions-with-solutions'}

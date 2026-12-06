@@ -5,6 +5,8 @@ id: 't1'
 code: 'T1'
 title: 'Đại số tuyến tính'
 title_en: 'Linear algebra'
+tutor: 'gia sư toán'
+quiz_format: '2 bài tính hoặc vận dụng, 1 câu chứng minh, và 2 câu hiểu sâu (vai trò của giả thiết, phản ví dụ khi bỏ giả thiết, nối với chủ đề khác).'
 summary: |
   Roadmap **mức đích L3**, học theo phụ thuộc, không gắn lịch. Nội dung chi tiết (lý thuyết, bài tập, checkpoint) chưa soạn: mỗi chủ đề dưới đây mới có nguồn, độ khó, tiên quyết, dòng **Làm** (đầu ra kiểm chứng được) và dòng **Hiểu** (câu hỏi tự kiểm).
 

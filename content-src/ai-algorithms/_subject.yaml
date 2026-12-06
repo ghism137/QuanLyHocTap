@@ -5,6 +5,8 @@ id: a3
 code: A3
 title: Thuật toán cho AI
 title_en: Algorithms for AI
+tutor: 'gia sư thuật toán cho AI'
+quiz_format: '1 câu chứng minh hoặc suy dẫn, 1 bài cài đặt bằng Python có cách kiểm với lời giải vét cạn, và 1 thí nghiệm đo (nêu đại lượng cần đo, cách đo và kết quả định tính mong đợi).'
 summary: |
   Các thuật toán tìm kiếm, ra quyết định và suy luận nằm bên dưới hệ thống AI: **A\***, **minimax/alpha–beta**, **bandit và MCTS**, **HMM và Viterbi**, **giải mã mô hình ngôn ngữ** (beam search, sampling), **k-means**, **tìm láng giềng gần** (kd-tree, LSH, HNSW).
 

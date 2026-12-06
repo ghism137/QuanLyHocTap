@@ -1,0 +1,244 @@
+# Roadmap S2 · Data system design (dạng đề cương). Viết ngày 2026-12-06 cùng docs/sysdesign-roadmaps.md; từ nay sửa trực tiếp file này.
+# Mỗi bậc `locked: true` + `topics` là dict: id, title, stars, src, prereq (khác môn: 'S1·sd-encoding'), practice (Làm), understand (Hiểu).
+# Khi soạn nội dung chi tiết cho một bậc: bỏ `locked`/`note`/`topics`, thêm `file: <tên>.yaml` và giữ nguyên `id` chủ đề.
+id: 's2'
+code: 'S2'
+title: 'Data system design'
+title_en: 'Data system design'
+tutor: 'data engineer chính và gia sư thiết kế hệ thống dữ liệu'
+quiz_format: '2 câu khái niệm (một câu có SQL hoặc code chạy được trên dữ liệu mẫu cho kèm, ví dụ SCD, MERGE, window), 1 câu xử lý tình huống pipeline (dữ liệu đến trễ, backfill, chạy lại sau lỗi) và 1 đề thiết kế pipeline mới có số liệu sự kiện/ngày và yêu cầu độ trễ đầu ra, chấm theo rubric 6 tiêu chí (yêu cầu, ước lượng, API và mô hình dữ liệu, kiến trúc, mở rộng, lỗi và đánh đổi), kèm 3 câu hỏi lại.'
+languages: [py]
+stars_note: 'Thang ★ của nhóm System Design: ★ nhận ra và dùng được thuật ngữ, ★★ áp dụng vào một đề thiết kế có số liệu, ★★★ giải thích cơ chế và đánh đổi, ★★★★ tự cài lại cơ chế hoặc đọc được bài báo gốc.'
+summary: |
+  Roadmap **mức đích L3**, học theo phụ thuộc, không gắn lịch. Nội dung chi tiết chưa soạn: mỗi chủ đề mới có nguồn, độ khó, tiên quyết, dòng **Làm** và dòng **Hiểu**.
+
+  S2 thuộc **Track B của GĐ4, chọn nếu theo hướng Data Engineer** (hướng AI Engineer học S3). Đề S2 gồm 5 câu khái niệm và 1 đề thiết kế (ω = 3): pipeline sự kiện cho sàn thương mại điện tử 1 tỷ sự kiện/ngày, có dashboard thời gian thực, báo cáo kho dữ liệu hằng ngày và feature cho mô hình gợi ý. Kiểm tra lại cần trung bình ≥ 2,5.
+
+  Trục là Reis & Housley, *Fundamentals of Data Engineering* (2022). Mục lục sách chưa kiểm được trực tiếp; số chương ghi ở đây **theo checklist** (ch.1–4 vòng đời và kiến trúc, ch.5–7 nguồn, lưu trữ, ingestion, ch.8–9 mô hình hoá và biến đổi). Kimball Group cho mô hình chiều; DDIA bản 2 cho batch và stream; DE Zoomcamp (miễn phí) cho phần thực hành. Phần công cụ đối chiếu tài liệu chính thức: Parquet, Iceberg, Kafka 4.4, Spark 4.3, dbt, Airflow 3.
+
+  **Nguồn chính**
+
+  - Reis & Housley, *Fundamentals of Data Engineering* (O'Reilly 2022, trả phí): trục
+  - Kimball Group, Dimensional Modeling Techniques (miễn phí): star schema, SCD
+  - Kleppmann & Riccomini, *DDIA* 2e (trả phí): batch processing, stream processing
+  - DataTalksClub, *Data Engineering Zoomcamp* (miễn phí, đợt 2027 bắt đầu 18/1/2027): container và IaC, điều phối workflow, warehouse, analytics engineering, batch, streaming
+  - Akidau et al., *The Dataflow Model* (VLDB 2015, miễn phí): event time, window, watermark
+
+  Phụ thuộc khác môn: SQL và window function từ P4, lưu trữ dạng cột từ P4, encoding và idempotency từ S1.
+tiers:
+- key: 's2-foundations'
+  name: 'Nền: vòng đời và kiến trúc dữ liệu'
+  rank: 'Tầng A'
+  rating: 'FDE ch.1–4 (theo checklist)'
+  color: 'gray'
+  locked: true
+  note: 'đề cương — chưa soạn nội dung'
+  topics:
+  - id: 'de-lifecycle'
+    title: 'Vòng đời data engineering và các mạch ngầm (bảo mật, quản trị dữ liệu, DataOps)'
+    stars: 2
+    src: 'FDE ch.1–2 (theo checklist S2.1)'
+    prereq: ['S1·sd-nfr-tradeoffs']
+    practice: 'Sơ đồ vòng đời dữ liệu (sinh, lưu trữ, ingestion, biến đổi, phục vụ) cho một hệ thống bạn từng làm, ghi rõ ai sở hữu từng bước (checklist S2.1).'
+    understand: 'Data engineer khác data scientist và software engineer ở trách nhiệm nào? Các "mạch ngầm" chạy xuyên mọi giai đoạn là những gì và vì sao chúng không phải một bước riêng?'
+  - id: 'de-architecture'
+    title: 'Kiến trúc dữ liệu: warehouse, data lake, lakehouse; chọn công nghệ'
+    stars: 2
+    src: 'FDE ch.3–4 (theo checklist S2.1); tài liệu Apache Iceberg (Introduction)'
+    prereq: ['de-lifecycle', 'P4·db-storage-models']
+    practice: 'Bảng so sánh warehouse, lake, lakehouse theo chi phí lưu trữ, ACID, định dạng mở, người dùng chính; chọn kiến trúc cho đề S2 và ghi lý do.'
+    understand: 'Lakehouse lấy gì của warehouse và gì của lake? Quyết định "build hay buy", "serverless hay tự vận hành" dựa trên những chi phí nào ngoài tiền máy?'
+- key: 's2-storage'
+  name: 'Nguồn, lưu trữ và ingestion'
+  rank: 'Tầng B'
+  rating: 'FDE ch.5–7 (theo checklist), Parquet, Iceberg, Kafka'
+  color: 'green'
+  locked: true
+  note: 'đề cương — chưa soạn nội dung'
+  topics:
+  - id: 'de-source-systems'
+    title: 'Hệ nguồn: OLTP, API, log sự kiện; change data capture'
+    stars: 2
+    src: 'FDE ch.5 (theo checklist S2.2); DDIA 2e (change data capture, event sourcing)'
+    prereq: ['de-architecture', 'P4·db-logging-recovery']
+    practice: 'Bật logical replication của PostgreSQL và đọc luồng thay đổi của một bảng; so sánh với cách truy vấn định kỳ theo cột `updated_at` (bỏ sót xoá, bỏ sót cập nhật trong cùng khoảng).'
+    understand: 'Vì sao CDC dựa trên log tốt hơn truy vấn định kỳ? Schema của bảng nguồn đổi thì pipeline phía sau vỡ ở đâu, và hợp đồng dữ liệu (data contract) giúp gì?'
+  - id: 'de-file-formats'
+    title: 'Định dạng cột: Parquet so với CSV, row group, encoding, predicate pushdown'
+    stars: 3
+    src: 'FDE ch.6 (theo checklist S2.2); tài liệu Apache Parquet (File Format, Concepts)'
+    prereq: ['de-architecture', 'S1·sd-encoding']
+    practice: 'Câu 2 đề S2 phần định dạng: ghi 10 triệu dòng ra CSV và Parquet, so kích thước và thời gian một truy vấn lọc + tổng trên 2 cột bằng DuckDB; xem metadata row group (min/max) và chỉ ra row group nào bị bỏ qua (mức L3, predicate pushdown).'
+    understand: 'Vì sao lưu theo cột nén tốt hơn và đọc ít byte hơn cho truy vấn phân tích? Dictionary encoding và run-length encoding hợp với loại cột nào?'
+  - id: 'de-partitioning'
+    title: 'Phân vùng theo ngày, small files và compaction'
+    stars: 3
+    src: 'FDE ch.6 (theo checklist S2.2); tài liệu Apache Iceberg (Partitioning, Maintenance)'
+    prereq: ['de-file-formats']
+    practice: 'Câu 2 đề S2 phần phân vùng: ghi dữ liệu sự kiện phân vùng theo `event_date`, đo truy vấn một ngày trước và sau khi phân vùng; tạo 10.000 file nhỏ rồi compaction, đo lại.'
+    understand: 'Small files làm chậm ở đâu (mở file, metadata, task scheduling)? Phân vùng quá mịn (theo user_id) gây ra vấn đề gì, và hidden partitioning của Iceberg tránh lỗi nào của người viết truy vấn?'
+  - id: 'de-table-formats'
+    title: 'Table format mở: Iceberg và Delta Lake, snapshot, ACID trên object storage'
+    stars: 3
+    src: 'Tài liệu Apache Iceberg 1.12 (Spec, Reliability); tài liệu Delta Lake'
+    prereq: ['de-partitioning', 'P4·db-mvcc-isolation']
+    practice: 'Tạo bảng Iceberg cục bộ (PyIceberg hoặc Spark), ghi ba lần, time travel về snapshot đầu, thử hai writer ghi đồng thời và xem xung đột được phát hiện thế nào.'
+    understand: 'Table format thêm gì lên trên "một thư mục file Parquet" để có ACID? Snapshot isolation ở đây liên hệ thế nào với MVCC đã học ở P4?'
+  - id: 'de-ingestion'
+    title: 'Ingestion batch và streaming; Kafka: log, partition, consumer group'
+    stars: 3
+    src: 'FDE ch.7 (theo checklist S2.2); tài liệu Kafka 4.4 (Introduction, Design); DE Zoomcamp module 7'
+    prereq: ['de-source-systems', 'S1·sd-sharding']
+    practice: 'Chạy Kafka (hoặc Redpanda) trong Docker, tạo topic 6 partition, producer gửi sự kiện có khoá `user_id`, hai consumer cùng group; kiểm tra thứ tự theo khoá được giữ và chuyện gì xảy ra khi một consumer chết.'
+    understand: 'Kafka giữ thứ tự ở mức nào và vì sao chọn khoá partition quyết định thứ tự đó? Offset commit trước hay sau khi xử lý cho ra at-most-once hay at-least-once?'
+- key: 's2-modeling'
+  name: 'Mô hình hoá, biến đổi và chất lượng'
+  rank: 'Tầng C'
+  rating: 'FDE ch.8–9 (theo checklist), Kimball, dbt'
+  color: 'cyan'
+  locked: true
+  note: 'đề cương — chưa soạn nội dung'
+  topics:
+  - id: 'de-dimensional-modeling'
+    title: 'Mô hình chiều: fact, dimension, grain, star schema'
+    stars: 2
+    src: 'FDE ch.8 (theo checklist S2.3); Kimball Group, Dimensional Modeling Techniques (four-step design process, fact table, star schema)'
+    prereq: ['de-architecture', 'P4·db-schema-design']
+    practice: 'Star schema cho báo cáo hằng ngày của đề S2: chọn grain của bảng fact đơn hàng, các dimension (sản phẩm, khách, ngày), ghi rõ 4 bước thiết kế của Kimball (checklist S2.3).'
+    understand: 'Vì sao phải chốt grain trước khi chọn cột? Star schema cố tình phi chuẩn hoá: được gì cho truy vấn phân tích và mất gì so với 3NF ở P4?'
+  - id: 'de-scd'
+    title: 'Slowly Changing Dimension type 1 và type 2'
+    stars: 3
+    src: 'Kimball Group (Type 1: Overwrite; Type 2: Add New Row); tài liệu dbt (Snapshots)'
+    prereq: ['de-dimensional-modeling', 'P4·db-modern-sql']
+    practice: 'Câu 4 đề S2 ở mức L3: viết SQL cập nhật bảng SCD type 2 (đóng bản ghi cũ bằng `valid_to`, `is_current`, chèn bản mới) và chạy đúng trên dữ liệu mẫu có đổi địa chỉ hai lần và một khách mới (checklist S2.3).'
+    understand: 'Fact table nối với dimension SCD2 bằng khoá nào để báo cáo quá khứ đúng theo giá trị lúc đó? Chạy lại SQL SCD2 hai lần trên cùng dữ liệu có tạo bản ghi thừa không?'
+  - id: 'de-transformation'
+    title: 'Biến đổi kiểu ELT với dbt: model, test, incremental'
+    stars: 2
+    src: 'FDE ch.9 (theo checklist S2.3); tài liệu dbt (Incremental models); DE Zoomcamp module 4'
+    prereq: ['de-dimensional-modeling']
+    practice: 'Dự án dbt trên DuckDB: tầng staging → intermediate → mart, có `unique`/`not_null` test và một model incremental; giải thích khoá `unique_key` quyết định append hay merge.'
+    understand: 'ETL và ELT khác nhau ở đâu và vì sao kho dữ liệu cột rẻ làm ELT thắng? Model incremental sai khi dữ liệu đến trễ ra sao, và lookback window vá thế nào?'
+  - id: 'de-data-quality'
+    title: 'Chất lượng dữ liệu ở từng tầng: kiểm tra chặn và kiểm tra cảnh báo'
+    stars: 3
+    src: 'FDE (mạch ngầm DataOps, theo checklist); tài liệu dbt (Data tests, severity); tài liệu Great Expectations hoặc Soda'
+    prereq: ['de-transformation']
+    practice: 'Câu 5 đề S2 ở mức L3: bảng kiểm tra cho từng tầng (ingestion: schema, số dòng; staging: null, trùng khoá; mart: tổng khớp nguồn, freshness), đánh dấu kiểm tra nào chặn pipeline và kiểm tra nào chỉ cảnh báo; cài bằng `severity: error/warn` của dbt.'
+    understand: 'Vì sao không thể cho mọi kiểm tra đều chặn? Kiểm tra "số dòng hôm nay lệch quá 30% so với trung bình 7 ngày" bắt được loại lỗi mà test schema bỏ sót nào?'
+- key: 's2-processing'
+  name: 'Xử lý batch và stream'
+  rank: 'Tầng D'
+  rating: 'DDIA (batch, stream), Dataflow Model, Spark'
+  color: 'blue'
+  locked: true
+  note: 'đề cương — chưa soạn nội dung'
+  topics:
+  - id: 'de-batch-processing'
+    title: 'Batch processing: từ MapReduce đến Spark; shuffle, join phân tán'
+    stars: 3
+    src: 'DDIA 2e (batch processing); tài liệu Spark 4.3 (SQL, DataFrames); DE Zoomcamp module 6'
+    prereq: ['de-file-formats', 'P4·db-joins']
+    practice: 'Một job PySpark đọc Parquet theo ngày, join sự kiện với bảng sản phẩm, tổng hợp theo danh mục; đọc kế hoạch trong Spark UI, chỉ ra stage nào có shuffle và thử broadcast join (checklist S2.4).'
+    understand: 'Vì sao shuffle là bước đắt nhất, và broadcast join tránh nó khi nào? Data skew trên một khoá join biểu hiện trong Spark UI ra sao và salting xử lý thế nào?'
+  - id: 'de-stream-processing'
+    title: 'Stream processing: event time, processing time, window, watermark'
+    stars: 3
+    src: 'DDIA 2e (stream processing); Akidau et al., The Dataflow Model (VLDB 2015); tài liệu Spark 4.3 Structured Streaming (watermarking)'
+    prereq: ['de-ingestion', 'de-batch-processing']
+    practice: 'Câu 1 đề S2 phần L3: job Structured Streaming đếm sự kiện theo cửa sổ 1 phút theo event time, watermark 5 phút; gửi sự kiện trễ 2 phút và 10 phút, ghi lại cái nào được tính và cái nào bị bỏ (checklist S2.4).'
+    understand: 'Event time và processing time lệch nhau vì những lý do nào? Watermark đánh đổi độ trễ ra kết quả lấy độ đầy đủ ra sao, và output mode append khác update ở chỗ nào?'
+  - id: 'de-lambda-kappa'
+    title: 'Kiến trúc Lambda và Kappa; exactly-once đầu-cuối'
+    stars: 3
+    src: 'DDIA 2e (stream processing); tài liệu Kafka 4.4 Design (Message Delivery Semantics, transactions)'
+    prereq: ['de-stream-processing', 'S1·sd-delivery-idempotency']
+    practice: 'Câu 1 đề S2 ở mức L2: so sánh batch và stream, Lambda và Kappa, vẽ cả hai cho đề S2 và chọn một, có lý do; mô tả cách sink idempotent hoặc transactional cho ra exactly-once (checklist S2.4).'
+    understand: 'Lambda phải viết logic hai lần: hậu quả vận hành là gì? Kappa xử lý lại lịch sử bằng cách phát lại log: cần điều kiện gì về thời gian giữ log và về code?'
+- key: 's2-pipeline'
+  name: 'Pipeline thực hành và đề thiết kế'
+  rank: 'Tầng E'
+  rating: 'Airflow, mini pipeline, đề S2'
+  color: 'violet'
+  locked: true
+  note: 'đề cương — chưa soạn nội dung'
+  topics:
+  - id: 'de-orchestration'
+    title: 'Điều phối bằng Airflow: DAG, task idempotent, backfill'
+    stars: 2
+    src: 'Tài liệu Airflow 3 (Core Concepts, DAG runs, backfill); DE Zoomcamp module 2'
+    prereq: ['de-transformation']
+    practice: 'DAG hằng ngày: ingest → biến đổi → kiểm tra chất lượng → công bố, mỗi task nhận `logical_date` và chỉ xử lý phân vùng của ngày đó; chạy backfill 7 ngày.'
+    understand: 'Vì sao task phải đọc ngày từ `logical_date` chứ không từ "hôm nay"? Retry một task chỉ an toàn khi task có tính chất gì?'
+  - id: 'de-idempotent-backfill'
+    title: 'Pipeline idempotent và backfill không trùng: ghi đè phân vùng, MERGE'
+    stars: 3
+    src: 'FDE (theo checklist S2.5); tài liệu Iceberg (Writes: INSERT OVERWRITE, MERGE INTO); tài liệu dbt (incremental strategy)'
+    prereq: ['de-orchestration', 'de-table-formats']
+    practice: 'Câu 3 đề S2 ở mức L3: backfill lại 30 ngày hai lần liên tiếp, đếm số dòng không đổi; làm một lần bằng ghi đè theo phân vùng và một lần bằng MERGE theo khoá sự kiện, so sánh khi nào dùng cái nào (checklist S2.5).'
+    understand: 'Append thuần tuý không bao giờ idempotent: vì sao? MERGE theo khoá cần điều kiện gì về dữ liệu nguồn (khoá duy nhất, không trùng trong cùng lô)?'
+  - id: 'de-mini-pipeline'
+    title: 'Mini pipeline: Kafka/Redpanda → Spark hoặc DuckDB → Parquet → dashboard'
+    stars: 3
+    src: 'Checklist S2.5; DE Zoomcamp (dự án cuối khoá)'
+    prereq: ['de-idempotent-backfill', 'de-stream-processing', 'de-data-quality']
+    practice: 'Repo chạy bằng Docker Compose: generator sự kiện → Redpanda → job xử lý → Parquet phân vùng theo ngày → dashboard (Streamlit hoặc Metabase), điều phối bằng Airflow; có kiểm tra chất lượng và README có sơ đồ (checklist S2.5).'
+    understand: 'Chỗ nào trong pipeline của bạn là nút cổ chai khi tải tăng 10 lần? Nếu job xử lý chết 2 giờ thì dashboard và báo cáo hằng ngày bị ảnh hưởng thế nào, và phục hồi ra sao?'
+  - id: 'de-design-retest'
+    title: 'Đề thiết kế S2 và kiểm tra lại'
+    stars: 3
+    src: 'Đề S2 (bộ đề kiểm tra năng lực); nút "Ra đề" của chủ đề'
+    prereq: ['de-mini-pipeline', 'de-lambda-kappa', 'de-scd']
+    practice: 'Design doc cho đề S2 (1 tỷ sự kiện/ngày, dashboard < 1 phút, báo cáo hằng ngày, feature gợi ý), mục ước lượng khớp mốc ~11.600 sự kiện/s, cao điểm 3–5 lần, ~1 TB/ngày; rồi một đề mới, trả lời 5 câu hỏi lại, đạt trung bình ≥ 2,5 (checklist S2.6).'
+    understand: 'Ba đầu ra (thời gian thực, hằng ngày, feature) có yêu cầu độ trễ và độ đúng khác nhau: thiết kế của bạn có cho chúng nhất quán với nhau không, và chấp nhận lệch ở đâu?'
+- key: 's2-depth'
+  name: 'Chiều sâu'
+  rank: 'Chiều sâu'
+  rating: '6 chủ đề'
+  color: 'orange'
+  locked: true
+  note: 'đề cương — chưa soạn nội dung'
+  topics:
+  - id: 'de-spark-internals'
+    title: 'Spark bên trong: Catalyst, Tungsten, Adaptive Query Execution'
+    stars: 4
+    src: 'Tài liệu Spark 4.3 (Performance Tuning, AQE); Armbrust et al., Spark SQL (SIGMOD 2015)'
+    prereq: ['de-batch-processing', 'P4·db-query-optimization']
+    practice: 'Đọc `explain(mode="extended")` của một truy vấn qua các pha logical → optimized → physical; bật và tắt AQE trên dữ liệu lệch, đo số partition sau shuffle và thời gian.'
+    understand: 'Catalyst giống và khác bộ tối ưu của PostgreSQL ở P4 thế nào? AQE sửa được những quyết định sai nào chỉ biết được lúc chạy?'
+  - id: 'de-kafka-internals'
+    title: 'Kafka bên trong: lưu log, replication ISR, transaction'
+    stars: 4
+    src: 'Tài liệu Kafka 4.4 Design (Persistence, Replication, Transactions); Kreps et al., Kafka (NetDB 2011)'
+    prereq: ['de-ingestion', 'S1·sd-replication']
+    practice: 'Đọc cấu trúc file segment và index của một partition trên đĩa; chạy producer idempotent + transaction, giết broker leader giữa chừng và kiểm tra không mất, không trùng.'
+    understand: 'Vì sao Kafka nhanh dù ghi đĩa (ghi tuần tự, page cache, zero-copy)? `acks=all` cùng `min.insync.replicas` bảo đảm điều gì và đánh đổi gì?'
+  - id: 'de-dataflow-model'
+    title: 'Mô hình Dataflow: trigger, accumulation, xử lý dữ liệu trễ'
+    stars: 4
+    src: 'Akidau et al., The Dataflow Model (VLDB 2015); tài liệu Apache Beam (Programming Guide: windowing, triggers)'
+    prereq: ['de-stream-processing']
+    practice: 'Viết lại job đếm theo cửa sổ bằng Apache Beam (Python, DirectRunner) với trigger sớm, đúng hạn, trễ và hai chế độ accumulating/discarding; so sánh output.'
+    understand: 'Bốn câu hỏi What, Where, When, How của bài báo tách bạch những quyết định nào? Vì sao watermark heuristic vẫn có thể sai và phải có allowed lateness?'
+  - id: 'de-table-format-internals'
+    title: 'Iceberg bên trong: cây metadata, manifest, optimistic concurrency'
+    stars: 4
+    src: 'Apache Iceberg Table Spec (v2, v3)'
+    prereq: ['de-table-formats']
+    practice: 'Mở các file metadata.json, manifest list, manifest của một bảng sau vài lần ghi và giải thích từng tầng; viết script đếm file dữ liệu được đọc khi lọc theo phân vùng.'
+    understand: 'Commit của Iceberg là một thao tác compare-and-swap con trỏ metadata: liên hệ với linearizability ở S1? Vì sao planning truy vấn không cần liệt kê thư mục?'
+  - id: 'de-columnar-engines'
+    title: 'Engine phân tích dạng cột: thực thi vector hoá, Dremel, DuckDB'
+    stars: 4
+    src: 'Melnik et al., Dremel (VLDB 2010); Raasveldt & Mühleisen, DuckDB (SIGMOD 2019 demo); CMU 15-445 (storage models)'
+    prereq: ['de-file-formats', 'P4·db-query-execution']
+    practice: 'Cài tay record shredding (repetition/definition level) cho một schema lồng 2 cấp; so sánh DuckDB với pandas trên một truy vấn group-by 100 triệu dòng và đọc `EXPLAIN ANALYZE`.'
+    understand: 'Thực thi vector hoá (xử lý theo lô cột) nhanh hơn mô hình Volcano từng dòng ở đâu? Repetition và definition level mã hoá được những gì của dữ liệu lồng?'
+  - id: 'de-cdc-outbox'
+    title: 'CDC dựa trên log và outbox pattern'
+    stars: 4
+    src: 'Tài liệu Debezium (PostgreSQL connector, Outbox Event Router); DDIA 2e (CDC, event sourcing)'
+    prereq: ['de-source-systems', 'de-kafka-internals']
+    practice: 'Debezium đọc WAL của PostgreSQL đẩy vào Kafka; cài outbox pattern cho app chi tiêu ở P2 để sự kiện và dữ liệu ghi cùng một transaction.'
+    understand: 'Dual write (ghi DB rồi ghi Kafka) hỏng theo những cách nào và outbox chặn chúng ra sao? Snapshot ban đầu và luồng thay đổi được ghép thế nào để không hụt, không trùng?'

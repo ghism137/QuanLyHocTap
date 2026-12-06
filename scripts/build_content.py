@@ -53,7 +53,19 @@ def load_subject(folder: Path) -> dict:
     return meta
 
 
+LANGS = {"cpp", "py", "go"}  # khớp LT.LANGS trong js/util.js
+
+
+def check_langs(tag: str, obj: dict) -> None:
+    for l in obj.get("languages") or []:
+        if l not in LANGS:
+            err(f"{tag} ngôn ngữ '{l}' không hỗ trợ (chỉ {sorted(LANGS)})")
+
+
 def validate_subject(sub: dict) -> None:
+    check_langs(f"[{sub['id']}]", sub)
+    for t in sub["topics"] + outline_topics(sub):
+        check_langs(f"[{sub['id']}/{t.get('id')}]", t)
     ids = [t["id"] for t in sub["topics"]]
     dup = {i for i in ids if ids.count(i) > 1}
     if dup:

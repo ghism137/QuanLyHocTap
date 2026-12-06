@@ -122,6 +122,7 @@
         row('Trạng thái', btns),
         t.src ? row('Nguồn', t.src) : null,
         row('Tiên quyết', pre.length ? pre : h('span.dim', 'không')),
+        t.languages?.length ? row('Ngôn ngữ', t.languages.map((l) => LT.LANGS[l] || l).join(', ')) : null,
         t.practice ? row('Làm', LT.mdEl(t.practice)) : null,
         t.understand ? row('Hiểu', LT.mdEl(t.understand)) : null));
   }

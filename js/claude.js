@@ -24,15 +24,24 @@ DẠNG BÀI:\n${pats}
 BÀI TẬP:\n${probs}`;
   }
 
-  const SYSTEM = `Bạn là gia sư thuật toán/toán cho một sinh viên Data Science & AI người Việt đang luyện lại code tay sau hơn 1 năm (dùng cả C++ và Python).
+  // Vai trò gia sư và mẫu đề lấy theo môn (`tutor`, `quiz_format` trong _subject.yaml); môn không khai báo dùng mẫu của Thuật toán.
+  const DEFAULT_TUTOR = 'gia sư thuật toán/toán';
+  const DEFAULT_QUIZ = '2 bài lập trình mới (không trùng danh sách bài tập, mô tả đầy đủ input/output/ràng buộc và 1 ví dụ) và 1 câu chứng minh.';
+  function subjectOf(t) {
+    const sid = LT.progress?.subjectOfTopic(t.id);
+    return (sid && LT.data.content[sid]) || {};
+  }
+
+  const langNames = (t) => LT.langsOf(subjectOf(t), t).map((l) => LT.LANGS[l]).join(' và ');
+  const system = (t) => `Bạn là ${subjectOf(t).tutor || DEFAULT_TUTOR} cho một sinh viên Data Science & AI người Việt đang luyện lại code tay sau hơn 1 năm (chủ đề này cài đặt bằng ${langNames(t)}).
 Trả lời bằng tiếng Việt, được xen thuật ngữ tiếng Anh. Dùng Markdown; công thức viết LaTeX trong $...$ hoặc $$...$$.
 Trực tiếp, không khen sáo rỗng. Không dùng HTML.`;
 
   const PROMPTS = {
-    explain: (t, extra) => `${SYSTEM}\n\n${topicContext(t)}\n\nYÊU CẦU: Giải thích lại phần sau một cách chặt chẽ, có định nghĩa hình thức, công thức và một ví dụ nhỏ chạy tay:\n"""${extra || 'Toàn bộ ý chính của chủ đề'}"""`,
-    hint: (t, extra, level) => `${SYSTEM}\n\n${topicContext(t)}\n\nYÊU CẦU: Cho GỢI Ý CẤP ${level} cho bài: "${extra}". Quy ước: cấp 1 = chỉ hướng nhìn (dạng bài, tiêu chí cần nghĩ tới), cấp 2 = nhận xét then chốt, cấp 3 = phác thảo thuật toán và độ phức tạp. TUYỆT ĐỐI không đưa code và không vượt quá cấp được yêu cầu.`,
-    quiz: (t) => `${SYSTEM}\n\n${topicContext(t)}\n\n${RUBRIC}\n\nYÊU CẦU: Ra một bài kiểm tra mới cho chủ đề này gồm: 2 bài lập trình mới (không trùng danh sách bài tập, mô tả đầy đủ input/output/ràng buộc và 1 ví dụ) và 1 câu chứng minh. Với mỗi câu, ghi tiêu chí "thế nào là L2" và "thế nào là L3". KHÔNG đưa lời giải.`,
-    grade: (t, extra) => `${SYSTEM}\n\n${topicContext(t)}\n\n${RUBRIC}\n\nYÊU CẦU: Chấm lời giải dưới đây theo thang L0–L3. Trả về: mức đạt (L0–L3) cho từng phần, lỗi cụ thể, phần còn thiếu để lên mức tiếp theo, và 1 câu hỏi mở rộng. Không viết lại toàn bộ lời giải.\n\nLỜI GIẢI CỦA TÔI:\n"""${extra}"""`,
+    explain: (t, extra) => `${system(t)}\n\n${topicContext(t)}\n\nYÊU CẦU: Giải thích lại phần sau một cách chặt chẽ, có định nghĩa hình thức, công thức và một ví dụ nhỏ chạy tay:\n"""${extra || 'Toàn bộ ý chính của chủ đề'}"""`,
+    hint: (t, extra, level) => `${system(t)}\n\n${topicContext(t)}\n\nYÊU CẦU: Cho GỢI Ý CẤP ${level} cho bài: "${extra}". Quy ước: cấp 1 = chỉ hướng nhìn (dạng bài, tiêu chí cần nghĩ tới), cấp 2 = nhận xét then chốt, cấp 3 = phác thảo thuật toán và độ phức tạp. TUYỆT ĐỐI không đưa code và không vượt quá cấp được yêu cầu.`,
+    quiz: (t) => `${system(t)}\n\n${topicContext(t)}\n\n${RUBRIC}\n\nYÊU CẦU: Ra một bài kiểm tra mới cho chủ đề này gồm: ${subjectOf(t).quiz_format || DEFAULT_QUIZ} Với mỗi câu, ghi tiêu chí "thế nào là L2" và "thế nào là L3". KHÔNG đưa lời giải.`,
+    grade: (t, extra) => `${system(t)}\n\n${topicContext(t)}\n\n${RUBRIC}\n\nYÊU CẦU: Chấm lời giải dưới đây theo thang L0–L3. Trả về: mức đạt (L0–L3) cho từng phần, lỗi cụ thể, phần còn thiếu để lên mức tiếp theo, và 1 câu hỏi mở rộng. Không viết lại toàn bộ lời giải.\n\nLỜI GIẢI CỦA TÔI:\n"""${extra}"""`,
   };
 
   async function ask(kind, topic, extra, level, onText, signal) {
@@ -43,5 +52,5 @@ Trực tiếp, không khen sáo rỗng. Không dùng HTML.`;
     return res.text;
   }
 
-  LT.claude = { getSample, ask };
+  LT.claude = { getSample, ask, prompt: (kind, topic, extra, level) => PROMPTS[kind](topic, extra, level) };
 })();

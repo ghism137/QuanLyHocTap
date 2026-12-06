@@ -1,0 +1,172 @@
+# Roadmap P2 · Kỹ nghệ phần mềm (dạng đề cương). Viết ngày 2026-12-06 cùng docs/prog-roadmaps.md; từ nay sửa trực tiếp file này.
+# Mỗi bậc `locked: true` + `topics` là dict: id, title, stars, src, prereq (khác môn: 'P4·db-schema-design'), practice (Làm), understand (Hiểu).
+# Khi soạn nội dung chi tiết cho một bậc: bỏ `locked`/`note`/`topics`, thêm `file: <tên>.yaml` và giữ nguyên `id` chủ đề.
+id: 'p2'
+code: 'P2'
+title: 'Kỹ nghệ phần mềm'
+title_en: 'Software engineering'
+tutor: 'người review code và gia sư kỹ nghệ phần mềm'
+quiz_format: '1 đoạn code hoặc thiết kế 30–60 dòng có vấn đề (tách lớp, kiểm thử, cấu hình, xử lý lỗi) để chỉ ra và sửa; 1 nhiệm vụ thêm vào mini project quản lý chi tiêu, chấm theo checklist 10 mục của đề P2; và 1 câu vấn đáp về thiết kế (ví dụ dependency injection giúp test dễ hơn thế nào).'
+languages: [py]
+stars_note: 'Thang ★ của nhóm Lập trình: ★ dùng được, ★★ tự viết và giải thích được, ★★★ giải thích được cơ chế bên dưới, ★★★★ cài lại hoặc đọc mã nguồn cơ chế đó.'
+summary: |
+  Roadmap **mức đích L3**, học theo phụ thuộc, không gắn lịch. Nội dung chi tiết chưa soạn: mỗi chủ đề mới có nguồn, độ khó, tiên quyết, dòng **Làm** và dòng **Hiểu**.
+
+  Đề P2 là **một mini project** chấm theo checklist 10 mục (REST API quản lý chi tiêu cá nhân, PostgreSQL, Docker Compose, CI). Vì vậy các chủ đề ở đây đều đóng góp vào cùng một repo: mỗi dòng Làm là một phần của repo đó, và chủ đề cuối `se-capstone` là lần chấm theo checklist. Không dùng AI sinh code cho repo này (luật của đề).
+
+  Trục là Percival & Gregory, *Architecture Patterns with Python* (Cosmic Python, miễn phí) phần I (ch.1–7) cho kiến trúc; phần II (ch.8–13: sự kiện, message bus, CQRS, dependency injection) ở tầng Chiều sâu. Sách dùng Flask, SQLAlchemy, pytest; đề P2 cho chọn FastAPI, nên phần API đối chiếu thêm tài liệu FastAPI. Ousterhout, *A Philosophy of Software Design* cho tư duy thiết kế module. *Software Engineering at Google* (miễn phí) cho kiểm thử, code review và làm việc ở quy mô lớn; *Pro Git* cho Git.
+
+  **Nguồn chính**
+
+  - Percival & Gregory, *Architecture Patterns with Python* (cosmicpython.com): Trục, phần I; phần II ở Chiều sâu
+  - Ousterhout, *A Philosophy of Software Design* 2e (2021, trả phí): Thiết kế module sâu
+  - Winters, Manshreck, Wright, *Software Engineering at Google* (abseil.io, miễn phí): ch.9 code review, ch.11–14 kiểm thử
+  - Chacon & Straub, *Pro Git* 2e (git-scm.com, miễn phí); MIT Missing Semester 2026
+  - Tài liệu FastAPI, Alembic, Docker Compose, GitHub Actions; The Twelve-Factor App
+
+  Phụ thuộc khác môn: schema 3NF lấy từ P4 (`P4·db-schema-design`), Docker lấy từ P3 (`P3·os-containers`), Python từ P1.
+tiers:
+- key: 'p2-foundations'
+  name: 'Nền: Git và kiểm thử'
+  rank: 'Tầng A'
+  rating: 'Pro Git, SWE@Google ch.11–14'
+  color: 'gray'
+  locked: true
+  note: 'đề cương — chưa soạn nội dung'
+  topics:
+  - id: 'se-git'
+    title: 'Git: mô hình commit, nhánh, rebase và pull request'
+    stars: 2
+    src: 'Pro Git ch.2, 3, 5; Missing Semester 2026 (Version Control and Git)'
+    prereq: []
+    practice: 'Repo của mini project có lịch sử sạch: commit nhỏ, message rõ, mỗi tính năng một nhánh và một pull request (mục 4 checklist P2); một lần `git rebase -i` dọn lịch sử và một lần giải xung đột merge.'
+    understand: 'Commit là snapshot hay diff? Vì sao rebase một nhánh đã push là nguy hiểm, và `merge` khác `rebase` ở đồ thị commit thế nào?'
+  - id: 'se-testing'
+    title: 'Kiểm thử: unit, integration, test double, coverage'
+    stars: 2
+    src: 'SWE@Google ch.11–14; tài liệu pytest'
+    prereq: ['P1·py-testing-profiling']
+    practice: 'Bộ test chia unit/integration (integration chạy với PostgreSQL thật trong container), coverage ≥ 70% (mục 3 checklist P2).'
+    understand: 'Vì sao SWE@Google ưu tiên fake hơn mock, và test kiểm "trạng thái" hơn test kiểm "tương tác"? Coverage 100% vẫn bỏ sót loại lỗi nào?'
+- key: 'p2-architecture'
+  name: 'Kiến trúc: Cosmic Python phần I'
+  rank: 'Tầng B'
+  rating: 'Cosmic Python ch.1–7'
+  color: 'green'
+  locked: true
+  note: 'đề cương — chưa soạn nội dung'
+  topics:
+  - id: 'se-domain-repository'
+    title: 'Domain model và repository pattern'
+    stars: 3
+    src: 'Cosmic Python ch.1–2'
+    prereq: ['se-testing', 'P4·db-schema-design']
+    practice: 'Domain model và repository (SQLAlchemy + bản fake trong bộ nhớ) cho app chi tiêu, schema lấy từ P4 (checklist P2.1); domain model không import gì từ tầng hạ tầng.'
+    understand: 'Dependency inversion ở đây đảo chiều phụ thuộc nào? Vì sao repository giúp test nhanh, và cái giá của nó là gì (thêm một lớp ánh xạ)?'
+  - id: 'se-service-layer-tdd'
+    title: 'Coupling và abstraction, service layer, TDD hai số'
+    stars: 3
+    src: 'Cosmic Python ch.3–5'
+    prereq: ['se-domain-repository']
+    practice: 'Service layer có unit test viết theo TDD, dùng fake repository; coverage ≥ 70% (checklist P2.2).'
+    understand: '"TDD số cao" và "số thấp" là gì: khi nào test ở tầng service, khi nào xuống tầng domain? Vì sao test chạm vào chi tiết cài đặt làm refactor khó?'
+  - id: 'se-uow-aggregates'
+    title: 'Unit of Work và aggregate'
+    stars: 3
+    src: 'Cosmic Python ch.6–7'
+    prereq: ['se-service-layer-tdd']
+    practice: 'Unit of Work bao một transaction khi tạo giao dịch và cập nhật ngân sách; test cho thấy lỗi giữa chừng không để lại dữ liệu nửa vời (checklist P2.3).'
+    understand: 'Ranh giới aggregate quyết định điều gì về tính nhất quán và về khoá? Liên hệ với mức isolation ở P4: hai request đồng thời cập nhật cùng ngân sách thì sao?'
+- key: 'p2-delivery'
+  name: 'Đưa vào vận hành'
+  rank: 'Tầng C'
+  rating: 'FastAPI, Alembic, Docker, CI'
+  color: 'cyan'
+  locked: true
+  note: 'đề cương — chưa soạn nội dung'
+  topics:
+  - id: 'se-api-design'
+    title: 'REST API: validate, mã lỗi HTTP, thiết kế endpoint'
+    stars: 2
+    src: 'Tài liệu FastAPI (Tutorial, Handling Errors); Cosmic Python ch.4'
+    prereq: ['se-uow-aggregates']
+    practice: 'Endpoint CRUD giao dịch, lọc theo tháng, thống kê theo danh mục; lỗi trả đúng 400/404/422, có test cho từng mã (mục 2 checklist P2; checklist P2.4).'
+    understand: 'Khác nhau giữa 400 và 422, giữa PUT và PATCH, và vì sao PUT phải idempotent? Validate ở biên API khác validate trong domain thế nào?'
+  - id: 'se-config-migrations-logging'
+    title: 'Cấu hình qua môi trường, migration, logging có cấu trúc'
+    stars: 2
+    src: 'The Twelve-Factor App (III Config, XI Logs); tài liệu Alembic; Python docs logging'
+    prereq: ['se-api-design']
+    practice: 'Cấu hình chỉ qua biến môi trường, không secret trong repo; migration Alembic tạo được schema từ đầu; log JSON có request id (mục 6–8 checklist P2).'
+    understand: 'Vì sao migration phải chạy được cả lên lẫn xuống, và đổi tên một cột trên bảng đang chạy cần mấy bước? Log có cấu trúc giúp gì so với log dạng câu?'
+  - id: 'se-docker-ci'
+    title: 'Docker Compose, CI, README có sơ đồ kiến trúc'
+    stars: 2
+    src: 'Tài liệu Docker Compose; tài liệu GitHub Actions; Missing Semester 2026 (Packaging and Shipping Code)'
+    prereq: ['se-config-migrations-logging', 'P3·os-containers']
+    practice: 'Clone về máy sạch, `docker compose up` chạy được; CI chạy lint và test trên mỗi pull request; README có cách chạy và sơ đồ kiến trúc (mục 5, 9, 10 checklist P2; checklist P2.5).'
+    understand: 'Vì sao container app phải chờ database "sẵn sàng" chứ không chỉ "đã khởi động" (healthcheck)? CI bắt được loại lỗi nào mà chạy test trên máy mình không bắt?'
+  - id: 'se-software-design'
+    title: 'Thiết kế module: module sâu, che giấu thông tin, độ phức tạp'
+    stars: 3
+    src: 'Ousterhout, A Philosophy of Software Design 2e'
+    prereq: ['se-uow-aggregates']
+    practice: 'Một pull request refactor 2 module của mini project, mô tả vì sao module mới "sâu" hơn (giao diện nhỏ hơn so với chức năng che giấu) (checklist P2.6).'
+    understand: 'Ousterhout nói gì về "classitis" và vì sao nó trái với lời khuyên "hàm ngắn"? Chỉ ra một chỗ rò rỉ thông tin (information leakage) giữa hai module trong code của bạn.'
+  - id: 'se-capstone'
+    title: 'Mini project: chấm theo checklist 10 mục'
+    stars: 3
+    src: 'Đề P2 (bộ đề kiểm tra năng lực)'
+    prereq: ['se-docker-ci', 'se-software-design', 'se-git']
+    practice: 'Claude review repo theo checklist 10 mục, đạt ≥ 7/10 (L2), ≥ 9/10 là L3; trả lời câu vấn đáp: chỉ ra một chỗ dùng dependency injection và vì sao nó làm test dễ hơn (checklist P2.7).'
+    understand: 'Nếu phải đổi PostgreSQL sang SQLite (hoặc CSV, phụ lục C của Cosmic Python), những file nào phải sửa? Câu trả lời đo độ tách lớp thật của repo.'
+- key: 'p2-depth'
+  name: 'Chiều sâu'
+  rank: 'Chiều sâu'
+  rating: '6 chủ đề'
+  color: 'orange'
+  locked: true
+  note: 'đề cương — chưa soạn nội dung'
+  topics:
+  - id: 'se-event-driven'
+    title: 'Sự kiện, message bus và command'
+    stars: 4
+    src: 'Cosmic Python ch.8–11'
+    prereq: ['se-capstone']
+    practice: 'Thêm vào mini project: vượt ngân sách thì phát sự kiện, handler gửi cảnh báo qua message bus; một sự kiện ngoài (Redis pub/sub) tích hợp với dịch vụ thứ hai.'
+    understand: 'Command khác event ở đâu về xử lý lỗi (command thất bại thì báo, event thất bại thì sao)? Kiến trúc hướng sự kiện đổi tính nhất quán tức thời lấy gì?'
+  - id: 'se-cqrs-di'
+    title: 'CQRS và dependency injection có bootstrap'
+    stars: 4
+    src: 'Cosmic Python ch.12–13'
+    prereq: ['se-event-driven']
+    practice: 'Tách đường đọc thống kê thành view model đọc thẳng SQL; gom việc khởi tạo phụ thuộc vào một `bootstrap`; test thay mọi phụ thuộc bằng fake.'
+    understand: 'Vì sao đường đọc không cần đi qua domain model? DI thủ công với bootstrap khác DI framework ở đâu, và khi nào framework đáng giá?'
+  - id: 'se-property-testing'
+    title: 'Kiểm thử dựa trên tính chất (property-based testing)'
+    stars: 4
+    src: 'Tài liệu Hypothesis'
+    prereq: ['se-testing']
+    practice: 'Viết test Hypothesis cho logic thống kê và một stateful test (`RuleBasedStateMachine`) cho repository; ghi lại ít nhất một lỗi thật mà Hypothesis tìm ra.'
+    understand: 'Shrinking là gì và vì sao nó làm phản ví dụ dễ đọc? Viết được tính chất nào cho một hàm mà mình không biết đáp án đúng (oracle, round-trip, bất biến)?'
+  - id: 'se-git-internals'
+    title: 'Git bên trong: object, ref, packfile'
+    stars: 4
+    src: 'Pro Git ch.10'
+    prereq: ['se-git']
+    practice: 'Tạo một commit chỉ bằng lệnh plumbing (`hash-object`, `update-index`, `write-tree`, `commit-tree`, `update-ref`); viết script Python đọc và giải nén một object trong `.git/objects`.'
+    understand: 'Vì sao đổi một byte trong commit cũ làm đổi hash của mọi commit sau nó? Branch thật ra là gì trên đĩa?'
+  - id: 'se-engineering-at-scale'
+    title: 'Code review, deprecation và thay đổi quy mô lớn'
+    stars: 3
+    src: 'SWE@Google ch.9, 15, 22'
+    prereq: ['se-capstone']
+    practice: 'Review một pull request thật của dự án mã nguồn mở (hoặc của bạn bè) theo hướng dẫn ch.9; viết kế hoạch deprecation cho một endpoint của mini project.'
+    understand: 'Định luật Hyrum nói gì, và nó làm deprecation khó ở đâu? Code review ở Google nhằm mục tiêu chính nào ngoài bắt lỗi?'
+  - id: 'se-observability'
+    title: 'Quan sát hệ thống: log, metric, trace'
+    stars: 3
+    src: 'Tài liệu OpenTelemetry (Concepts, Python); SWE@Google ch.23–24'
+    prereq: ['se-docker-ci']
+    practice: 'Gắn OpenTelemetry vào mini project; một trace đi qua API → service → database hiện trên Jaeger chạy trong Docker Compose.'
+    understand: 'Ba tín hiệu log, metric, trace trả lời ba câu hỏi khác nhau nào khi có sự cố? Lấy mẫu trace (sampling) đánh đổi cái gì?'

@@ -1,0 +1,236 @@
+# Roadmap S3 · ML/AI system design (dạng đề cương). Viết ngày 2026-12-06 cùng docs/sysdesign-roadmaps.md; từ nay sửa trực tiếp file này.
+# Mỗi bậc `locked: true` + `topics` là dict: id, title, stars, src, prereq (khác môn: 'A3·ann-search'), practice (Làm), understand (Hiểu).
+# Khi soạn nội dung chi tiết cho một bậc: bỏ `locked`/`note`/`topics`, thêm `file: <tên>.yaml` và giữ nguyên `id` chủ đề.
+id: 's3'
+code: 'S3'
+title: 'ML/AI system design'
+title_en: 'ML/AI system design'
+tutor: 'ML engineer chính và gia sư thiết kế hệ thống ML/LLM'
+quiz_format: '2 câu khái niệm (một câu ước lượng bằng số, ví dụ bộ nhớ KV cache hoặc chi phí suy luận, nêu rõ giả định), 1 câu tình huống vận hành mô hình (drift, skew, mô hình mới tệ hơn sau khi triển khai) và 1 đề thiết kế hệ thống ML hoặc LLM mới có số người dùng, QPS và yêu cầu độ trễ, chấm theo rubric 6 tiêu chí (yêu cầu, ước lượng, API và mô hình dữ liệu, kiến trúc, mở rộng, lỗi và đánh đổi), kèm 3 câu hỏi lại.'
+languages: [py]
+stars_note: 'Thang ★ của nhóm System Design: ★ nhận ra và dùng được thuật ngữ, ★★ áp dụng vào một đề thiết kế có số liệu, ★★★ giải thích cơ chế và đánh đổi, ★★★★ tự cài lại cơ chế hoặc đọc được bài báo gốc.'
+summary: |
+  Roadmap **mức đích L3**, học theo phụ thuộc, không gắn lịch. Nội dung chi tiết chưa soạn: mỗi chủ đề mới có nguồn, độ khó, tiên quyết, dòng **Làm** và dòng **Hiểu**.
+
+  S3 thuộc **Track B của GĐ4, chọn nếu theo hướng AI Engineer** (hướng Data Engineer học S2). Đề S3 gồm 5 câu khái niệm và 1 đề thiết kế (ω = 3): hệ thống hỏi đáp luật lao động Việt Nam dựa trên RAG, 1 triệu người dùng, 50.000 câu hỏi/ngày, cao điểm 20 QPS, p95 dưới 5 giây, phải trích dẫn điều luật và tự cập nhật khi luật sửa đổi. Kiểm tra lại cần trung bình ≥ 2,5.
+
+  Trục là Chip Huyen, *Designing Machine Learning Systems* (2022), 11 chương theo đúng thứ tự checklist S3.1–S3.5 (mục lục đã kiểm qua file tóm tắt của tác giả). Phần LLM (serving, RAG, đánh giá) dùng *AI Engineering* (2025) của cùng tác giả: ch.3–4 đánh giá, ch.6 RAG và agent, ch.9 tối ưu suy luận, ch.10 kiến trúc. MLOps Zoomcamp (miễn phí) cho thực hành; các bài báo PagedAttention, Orca, MT-Bench ở tầng Chiều sâu.
+
+  **Nguồn chính**
+
+  - Chip Huyen, *Designing Machine Learning Systems* (O'Reilly 2022, trả phí): trục
+  - Chip Huyen, *AI Engineering* (O'Reilly 2025, trả phí): LLM serving, RAG, đánh giá
+  - DataTalksClub, *MLOps Zoomcamp* (miễn phí): experiment tracking, orchestration, deployment, monitoring
+  - Tài liệu Feast (point-in-time join), Evidently (drift), RAGAS (đánh giá RAG), vLLM
+
+  Phụ thuộc khác môn: kiểm định thống kê từ T4, ANN search và giải mã LLM từ A3, nền system design từ S1.
+tiers:
+- key: 's3-foundations'
+  name: 'Nền: hệ thống ML trong production'
+  rank: 'Tầng A'
+  rating: 'DMLS ch.1–3'
+  color: 'gray'
+  locked: true
+  note: 'đề cương — chưa soạn nội dung'
+  topics:
+  - id: 'mls-overview'
+    title: 'Hệ thống ML trong production khác ML nghiên cứu ở đâu'
+    stars: 2
+    src: 'DMLS ch.1 Overview of Machine Learning Systems'
+    prereq: ['S1·sd-nfr-tradeoffs']
+    practice: 'Với 3 bài toán (gợi ý sản phẩm, phát hiện gian lận, hỏi đáp luật), ghi có nên dùng ML không theo các tiêu chí của ch.1 và ai là bên liên quan với mục tiêu xung đột.'
+    understand: 'Vì sao trong production dữ liệu quan trọng hơn mô hình, và độ trễ suy luận quan trọng hơn thông lượng huấn luyện? Khi nào không nên dùng ML?'
+  - id: 'mls-design-framing'
+    title: 'Thiết kế hệ thống ML: mục tiêu kinh doanh, yêu cầu, đóng khung bài toán'
+    stars: 2
+    src: 'DMLS ch.2 Introduction to Machine Learning Systems Design'
+    prereq: ['mls-overview', 'S1·sd-estimation']
+    practice: 'Viết phần yêu cầu và ước lượng cho đề S3 (RAG luật lao động): 50.000 câu/ngày ra QPS trung bình, so với cao điểm 20 QPS, ngân sách token mỗi câu, chi phí theo ngày (checklist S3.1).'
+    understand: 'Cùng một mục tiêu kinh doanh có thể đóng khung thành classification hay regression hay ranking: chọn cách nào thay đổi gì? Vì sao nên tách nhiều mục tiêu thành nhiều mô hình?'
+  - id: 'mls-data-engineering'
+    title: 'Nền data engineering cho ML: nguồn, định dạng, luồng dữ liệu batch và stream'
+    stars: 2
+    src: 'DMLS ch.3 Data Engineering Fundamentals'
+    prereq: ['mls-overview', 'S1·sd-encoding']
+    practice: 'So sánh ba chế độ truyền dữ liệu (qua database, qua request/response, qua message broker) cho pipeline tính feature của bài phát hiện gian lận; chọn một và ghi lý do.'
+    understand: 'Vì sao feature tính từ luồng (streaming feature) khó làm đúng hơn feature batch? Định dạng cột hay dòng hợp với huấn luyện, hợp với suy luận online?'
+- key: 's3-data'
+  name: 'Dữ liệu huấn luyện và feature'
+  rank: 'Tầng B'
+  rating: 'DMLS ch.4–5, Feast'
+  color: 'green'
+  locked: true
+  note: 'đề cương — chưa soạn nội dung'
+  topics:
+  - id: 'mls-training-data'
+    title: 'Dữ liệu huấn luyện: lấy mẫu, gán nhãn, mất cân bằng lớp, augmentation'
+    stars: 2
+    src: 'DMLS ch.4 Training Data'
+    prereq: ['mls-design-framing']
+    practice: 'Trên một bộ dữ liệu mất cân bằng (gian lận), so sánh class weight, oversampling, đổi ngưỡng; báo cáo PR-AUC; thử weak supervision bằng vài hàm gán nhãn.'
+    understand: 'Vì sao chia train/test ngẫu nhiên sai với dữ liệu có thời gian? Nhãn tự nhiên (natural label) và độ trễ phản hồi ảnh hưởng thế nào tới vòng lặp cải tiến?'
+  - id: 'mls-feature-engineering'
+    title: 'Feature engineering: rò rỉ dữ liệu, chuẩn hoá, độ quan trọng feature'
+    stars: 3
+    src: 'DMLS ch.5 Feature Engineering'
+    prereq: ['mls-training-data']
+    practice: 'Tìm và sửa 3 kiểu rò rỉ dữ liệu cố ý cài vào một notebook (chuẩn hoá trên toàn bộ dữ liệu, feature dùng thông tin tương lai, trùng mẫu giữa train và test) (checklist S3.2).'
+    understand: 'Vì sao rò rỉ dữ liệu cho kết quả offline đẹp mà production tệ? Hashing trick xử lý feature hạng mục có tập giá trị mở thế nào và đánh đổi gì?'
+  - id: 'mls-feature-store'
+    title: 'Training–serving skew, feature store và point-in-time correctness'
+    stars: 3
+    src: 'DMLS ch.5 và ch.10 (feature store); tài liệu Feast (Point-in-time joins)'
+    prereq: ['mls-feature-engineering']
+    practice: 'Câu 1 đề S3 ở mức L3: dựng Feast cục bộ, tạo dữ liệu huấn luyện bằng point-in-time join; viết thêm bản join ngây thơ (lấy giá trị feature mới nhất) và đo độ lệch metric giữa hai bản (checklist S3.2).'
+    understand: 'Skew sinh ra từ hai đường code tính feature khác nhau hay từ thời điểm lấy feature: phân biệt hai nguồn đó. Feature store giải quyết cả hai bằng cơ chế nào?'
+- key: 's3-deployment'
+  name: 'Phát triển, đánh giá và triển khai mô hình'
+  rank: 'Tầng C'
+  rating: 'DMLS ch.6–7'
+  color: 'cyan'
+  locked: true
+  note: 'đề cương — chưa soạn nội dung'
+  topics:
+  - id: 'mls-offline-eval'
+    title: 'Phát triển và đánh giá offline: baseline, đánh giá theo lát, hiệu chỉnh xác suất'
+    stars: 2
+    src: 'DMLS ch.6 Model Development and Offline Evaluation'
+    prereq: ['mls-feature-engineering']
+    practice: 'Báo cáo đánh giá có 3 baseline (ngẫu nhiên, heuristic, mô hình đơn giản), metric theo từng lát dữ liệu, test bất biến (perturbation, invariance), biểu đồ calibration.'
+    understand: 'Vì sao metric tổng tốt hơn vẫn có thể giấu một lát tệ hơn (nghịch lý Simpson)? Experiment tracking cần ghi những gì để tái lập được một lần huấn luyện?'
+  - id: 'mls-inference-modes'
+    title: 'Batch inference, online inference và phương án lai'
+    stars: 3
+    src: 'DMLS ch.7 Model Deployment and Prediction Service'
+    prereq: ['mls-offline-eval', 'S1·sd-caching']
+    practice: 'Câu 3 đề S3 ở mức L3: bảng so sánh chi phí và độ trễ batch vs online cho gợi ý sản phẩm, ước lượng bằng số, và thiết kế lai (tính trước cho người dùng hoạt động, online cho người mới) (checklist S3.3).'
+    understand: 'Batch inference lãng phí ở đâu và lỗi thời ở đâu? Phương án lai cần thêm thành phần nào để hai đường cho kết quả nhất quán?'
+  - id: 'mls-model-serving'
+    title: 'Triển khai mô hình: FastAPI + Docker, nén mô hình, suy luận ở edge'
+    stars: 2
+    src: 'DMLS ch.7; MLOps Zoomcamp module Deployment'
+    prereq: ['mls-inference-modes', 'P2·se-docker-ci']
+    practice: 'Triển khai một mô hình bằng FastAPI + Docker có health check, validate input, log request; đo p50/p95 dưới tải bằng locust trước và sau khi quantize (checklist S3.3).'
+    understand: 'Bốn kỹ thuật nén mô hình (low-rank, distillation, pruning, quantization) đổi gì lấy gì? Vì sao cùng một mô hình trên CPU và GPU cần chiến lược batching khác nhau?'
+- key: 's3-monitoring'
+  name: 'Drift, monitoring và học liên tục'
+  rank: 'Tầng D'
+  rating: 'DMLS ch.8–9, Evidently'
+  color: 'blue'
+  locked: true
+  note: 'đề cương — chưa soạn nội dung'
+  topics:
+  - id: 'mls-drift'
+    title: 'Data drift và concept drift: phát hiện khi chưa có nhãn, PSI và KS'
+    stars: 3
+    src: 'DMLS ch.8 Data Distribution Shifts and Monitoring; tài liệu Evidently (Data drift)'
+    prereq: ['mls-offline-eval', 'T4·hypothesis-testing']
+    practice: 'Câu 2 đề S3 ở mức L3: tự cài PSI và KS test, tính trên hai tháng dữ liệu cho từng feature, chọn ngưỡng (PSI 0,1 và 0,25) và so với báo cáo Evidently (checklist S3.4).'
+    understand: 'Covariate shift, label shift, concept drift khác nhau ở phân phối nào thay đổi? Vì sao KS test trên hàng triệu dòng gần như luôn báo "có drift", và cần làm gì với điều đó?'
+  - id: 'mls-monitoring'
+    title: 'Monitoring hệ thống ML: metric vận hành, metric mô hình, cảnh báo'
+    stars: 2
+    src: 'DMLS ch.8; MLOps Zoomcamp module Monitoring'
+    prereq: ['mls-drift', 'mls-model-serving']
+    practice: 'Dashboard (Evidently + Grafana) cho mô hình đã triển khai: độ trễ, tỉ lệ lỗi, phân phối dự đoán, drift feature; viết quy tắc cảnh báo và kịch bản xử lý khi cảnh báo nổ.'
+    understand: 'Khi chưa có nhãn, phân phối dự đoán thay đổi nói lên được gì? Vì sao quá nhiều cảnh báo cũng nguy hiểm như không có cảnh báo?'
+  - id: 'mls-continual-learning'
+    title: 'Học liên tục và test trong production: shadow, A/B, canary, bandit'
+    stars: 3
+    src: 'DMLS ch.9 Continual Learning and Test in Production'
+    prereq: ['mls-monitoring', 'T4·causal-ab']
+    practice: 'Kế hoạch đưa mô hình mới ra production: shadow deployment → canary 5% → A/B test có cỡ mẫu tính trước; chọn tần suất huấn luyện lại dựa trên thí nghiệm "giá trị của dữ liệu mới".'
+    understand: 'Stateful training (fine-tune tiếp) và stateless retraining (huấn luyện lại từ đầu) đánh đổi gì? Bandit khác A/B test ở đâu và khi nào đáng dùng?'
+- key: 's3-llm-systems'
+  name: 'Hạ tầng MLOps và hệ thống LLM'
+  rank: 'Tầng E'
+  rating: 'DMLS ch.10–11, AI Engineering'
+  color: 'violet'
+  locked: true
+  note: 'đề cương — chưa soạn nội dung'
+  topics:
+  - id: 'mls-mlops-infra'
+    title: 'Hạ tầng MLOps và yếu tố con người'
+    stars: 2
+    src: 'DMLS ch.10 Infrastructure and Tooling for MLOps, ch.11 The Human Side of Machine Learning; MLOps Zoomcamp (Experiment Tracking, Orchestration)'
+    prereq: ['mls-continual-learning', 'mls-feature-store']
+    practice: 'Sơ đồ hạ tầng cho đồ án RAG luật lao động: lưu trữ, compute, môi trường phát triển, orchestration, registry, monitoring, ai vận hành phần nào (checklist S3.5).'
+    understand: 'Bốn tầng hạ tầng của ch.10 là gì, và tầng nào nên mua thay vì tự làm ở quy mô một nhóm nhỏ? Ch.11 nêu những rủi ro trách nhiệm nào cho một hệ hỏi đáp pháp luật?'
+  - id: 'mls-llm-serving'
+    title: 'Phục vụ LLM: KV cache, continuous batching, quantization'
+    stars: 3
+    src: 'AI Engineering ch.9 Inference Optimization; tài liệu vLLM'
+    prereq: ['mls-model-serving', 'A3·llm-decoding']
+    practice: 'Câu 4 đề S3 ở mức L3: ước lượng bộ nhớ KV cache = 2 × số lớp × số KV head × head dim × độ dài ngữ cảnh × byte/phần tử × batch cho một mô hình mở cụ thể; chạy vLLM, đo thông lượng và TTFT khi tăng số request đồng thời.'
+    understand: 'Prefill và decode bị giới hạn bởi tài nguyên khác nhau (compute hay băng thông bộ nhớ) thế nào? Continuous batching tăng thông lượng nhờ đâu, và GQA giảm KV cache bao nhiêu lần?'
+  - id: 'mls-rag-architecture'
+    title: 'Kiến trúc RAG: chunking, retrieval lai, rerank, trích dẫn, cập nhật chỉ mục'
+    stars: 3
+    src: 'AI Engineering ch.6 RAG and Agents, ch.10 AI Engineering Architecture and User Feedback'
+    prereq: ['mls-llm-serving', 'A3·ann-search']
+    practice: 'RAG nhỏ trên Bộ luật Lao động 2019: chunk theo điều khoản, BM25 + embedding + rerank, câu trả lời bắt buộc dẫn số điều; cơ chế cập nhật khi một điều bị sửa đổi (thay chunk, giữ lịch sử hiệu lực).'
+    understand: 'Vì sao chunk theo cấu trúc văn bản (điều, khoản) tốt hơn chunk theo số token với văn bản luật? Retrieval lai (từ khoá + vector) bù cho nhau ở loại câu hỏi nào?'
+  - id: 'mls-rag-evaluation'
+    title: 'Đánh giá RAG: tách retrieval và generation, LLM-as-judge'
+    stars: 3
+    src: 'AI Engineering ch.3 Evaluation Methodology, ch.4 Evaluate AI Systems; tài liệu RAGAS (Available metrics)'
+    prereq: ['mls-rag-architecture']
+    practice: 'Câu 5 đề S3 ở mức L3: bộ test 50 câu hỏi có nhãn (điều luật đúng, đáp án), đo recall@k cho retrieval và faithfulness cho generation; kiểm độ tin cậy của LLM-as-judge bằng cách so với 30 câu chấm tay (độ đồng thuận).'
+    understand: 'Vì sao phải đánh giá retrieval riêng trước khi đánh giá câu trả lời? LLM-as-judge có những thiên lệch nào (vị trí, độ dài, tự thiên vị) và kiểm soát ra sao?'
+  - id: 'mls-design-retest'
+    title: 'Đề thiết kế S3 và kiểm tra lại'
+    stars: 3
+    src: 'Đề S3 (bộ đề kiểm tra năng lực); nút "Ra đề" của chủ đề'
+    prereq: ['mls-rag-evaluation', 'mls-mlops-infra', 'mls-inference-modes']
+    practice: 'Design doc cho đề S3 (RAG luật lao động, 20 QPS cao điểm, p95 < 5 s), tiêu chí 6 có cách xử lý câu trả lời bịa điều luật không tồn tại (kiểm số điều với chỉ mục trước khi trả); rồi một đề mới, trả lời 5 câu hỏi lại, đạt trung bình ≥ 2,5 (checklist S3.6).'
+    understand: 'Ngân sách 5 giây p95 chia cho retrieval, rerank, prefill, decode thế nào? Khi luật sửa đổi, câu hỏi về một sự việc xảy ra trước ngày hiệu lực phải dùng bản nào?'
+- key: 's3-depth'
+  name: 'Chiều sâu'
+  rank: 'Chiều sâu'
+  rating: '6 chủ đề'
+  color: 'orange'
+  locked: true
+  note: 'đề cương — chưa soạn nội dung'
+  topics:
+  - id: 'mls-llm-inference-internals'
+    title: 'Suy luận LLM bên trong: PagedAttention, lập lịch mức iteration'
+    stars: 4
+    src: 'Kwon et al., PagedAttention / vLLM (SOSP 2023); Yu et al., Orca (OSDI 2022)'
+    prereq: ['mls-llm-serving']
+    practice: 'Mô phỏng bằng Python bộ cấp phát KV cache theo block và theo vùng liền kề; đo tỉ lệ bộ nhớ lãng phí với phân phối độ dài output thực tế.'
+    understand: 'Phân mảnh trong và ngoài của KV cache đến từ đâu, và PagedAttention mượn ý tưởng gì của bộ nhớ ảo ở P3? Lập lịch mức iteration của Orca khác batching theo request ở đâu?'
+  - id: 'mls-quantization'
+    title: 'Quantization và tối ưu suy luận ở mức số học'
+    stars: 4
+    src: 'AI Engineering ch.9 Inference Optimization'
+    prereq: ['mls-llm-serving']
+    practice: 'Quantize một mô hình nhỏ sang int8 và 4 bit, đo bộ nhớ, tốc độ và độ chính xác trên một bộ đánh giá cố định; ghi lại lớp nào nhạy nhất.'
+    understand: 'Vì sao quantize trọng số dễ hơn quantize activation (outlier)? Speculative decoding tăng tốc mà không đổi phân phối output nhờ cơ chế nào?'
+  - id: 'mls-llm-judge'
+    title: 'Độ tin cậy của LLM-as-judge'
+    stars: 4
+    src: 'Zheng et al., Judging LLM-as-a-Judge with MT-Bench and Chatbot Arena (NeurIPS 2023)'
+    prereq: ['mls-rag-evaluation']
+    practice: 'Tái lập thí nghiệm thiên lệch vị trí trên bộ test RAG của mình: đổi thứ tự hai câu trả lời, đo tỉ lệ đổi phán quyết; thử cách giảm (chấm hai chiều, rubric chi tiết).'
+    understand: 'Bài báo đo mức đồng thuận giữa judge mạnh và người ra sao, và so với đồng thuận giữa người với người? Vì sao judge chấm điểm tuyệt đối kém ổn định hơn so sánh cặp?'
+  - id: 'mls-agents'
+    title: 'Agent: lập kế hoạch, dùng công cụ, chế độ lỗi'
+    stars: 4
+    src: 'AI Engineering ch.6 RAG and Agents (phần Agents)'
+    prereq: ['mls-rag-architecture']
+    practice: 'Agent tra cứu luật có hai công cụ (tìm điều luật, tính trợ cấp thôi việc); log từng bước và phân loại lỗi trên 30 câu: chọn sai công cụ, tham số sai, lặp vô hạn.'
+    understand: 'Lỗi của agent cộng dồn theo số bước thế nào? Khi nào một pipeline RAG cố định tốt hơn agent tự lập kế hoạch?'
+  - id: 'mls-finetuning-data'
+    title: 'Finetuning và dataset engineering'
+    stars: 4
+    src: 'AI Engineering ch.7 Finetuning, ch.8 Dataset Engineering'
+    prereq: ['mls-rag-evaluation', 'mls-training-data']
+    practice: 'Tạo bộ dữ liệu hỏi đáp luật bằng sinh tổng hợp + lọc chất lượng; LoRA finetune một mô hình nhỏ, so với RAG thuần trên cùng bộ test.'
+    understand: 'Khi nào finetune, khi nào RAG, khi nào cả hai? LoRA giảm số tham số cần huấn luyện nhờ giả định gì về cập nhật trọng số?'
+  - id: 'mls-online-experiments'
+    title: 'Thí nghiệm online cho hệ ML: chỉ số guardrail, interleaving, thiên lệch phản hồi'
+    stars: 4
+    src: 'DMLS ch.9 (test in production); AI Engineering ch.10 (user feedback)'
+    prereq: ['mls-continual-learning']
+    practice: 'Thiết kế thí nghiệm so hai bộ rerank cho RAG: metric chính, guardrail (độ trễ, tỉ lệ từ chối trả lời), cỡ mẫu, thời gian chạy; mô phỏng interleaving và so số mẫu cần với A/B.'
+    understand: 'Vòng phản hồi (mô hình ảnh hưởng tới dữ liệu huấn luyện kế tiếp) làm sai lệch đánh giá thế nào? Vì sao interleaving cần ít mẫu hơn A/B cho bài xếp hạng?'

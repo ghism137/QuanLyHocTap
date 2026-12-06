@@ -1,0 +1,108 @@
+# P1 · Python chuyên sâu. Tầng A–E có nội dung chi tiết (file tier-*.yaml, soạn 2026-12-06); tầng Chiều sâu còn dạng đề cương.
+# Đề cương ban đầu của tầng A–E (dòng Làm/Hiểu) lưu ở docs/prog-roadmaps.md mục 5; câu Hiểu nay nằm ở mục "Tự kiểm" cuối `knowledge` mỗi chủ đề.
+# Bậc đề cương: `locked: true` + `topics` dict (id, title, stars, src, prereq, practice, understand). Không đổi `id` chủ đề.
+id: 'p1'
+code: 'P1'
+title: 'Python chuyên sâu'
+title_en: 'Deep Python'
+tutor: 'gia sư Python chuyên sâu'
+quiz_format: '3 câu dự đoán output (mỗi câu một đoạn code 5–15 dòng chạm tới cơ chế của chủ đề; yêu cầu viết output và giải thích vì sao TRƯỚC khi chạy — đoán đúng mà không giải thích được thì tối đa L1), 1 bài cài đặt nhỏ có tiêu chí kiểm bằng test, và 1 câu giải thích cơ chế bên dưới.'
+languages: [py]
+stars_note: 'Thang ★ của nhóm Lập trình: ★ dùng được, ★★ tự viết và giải thích được, ★★★ giải thích được cơ chế bên dưới, ★★★★ cài lại hoặc đọc mã nguồn cơ chế đó.'
+summary: |
+  **Mức đích L3.** 18 chủ đề ở tầng A–E có đầy đủ lý thuyết, bài tập, cài đặt tay và checkpoint; 7 chủ đề tầng Chiều sâu (bên trong CPython) còn dạng đề cương. Học theo phụ thuộc, không gắn lịch.
+
+  Trục là Ramalho, *Fluent Python* (bản 2, 24 chương, 5 phần), đọc gần trọn: ch.1–21 ở tầng chính, ch.22–24 ở Chiều sâu. Tài liệu chính thức của Python (Language Reference, asyncio, Packaging User Guide) để đối chiếu định nghĩa; Rougier, *From Python to Numpy* cho vector hoá.
+
+  Mỗi chủ đề kết thúc bằng mục **Tự kiểm (Hiểu)**: câu hỏi về cơ chế, trả lời bằng văn bản trước khi chạy thử. Luật của đề P1: câu "dự đoán output" phải **viết câu trả lời trước khi chạy**; đoán đúng mà không giải thích được thì tối đa L1. Bảy câu của đề P1 và đầu ra P1.1–P1.7 của checklist đều có checkpoint tương ứng (ghi "câu k đề P1", "checklist P1.k").
+
+  Bài tập có chấm tự động lấy từ Exercism (track Python) và LeetCode (thiết kế cấu trúc dữ liệu, concurrency); bài "Tự cài" tự tick khi đạt tiêu chí ghi trong tên bài. Tất cả bài cài đặt nên nằm trong **một package** (chủ đề `py-packaging`) có bộ test chung (`py-testing-profiling`).
+
+tiers:
+- key: 'p1-objects'
+  name: 'Mô hình dữ liệu và object'
+  rank: 'Tầng A'
+  rating: 'FP ch.1–6'
+  color: 'gray'
+  file: 'tier-objects.yaml'
+- key: 'p1-functions'
+  name: 'Hàm là object'
+  rank: 'Tầng B'
+  rating: 'FP ch.7–10'
+  color: 'green'
+  file: 'tier-functions.yaml'
+- key: 'p1-oop'
+  name: 'Thành ngữ hướng đối tượng'
+  rank: 'Tầng C'
+  rating: 'FP ch.11–16'
+  color: 'cyan'
+  file: 'tier-oop.yaml'
+- key: 'p1-control'
+  name: 'Luồng điều khiển và đồng thời'
+  rank: 'Tầng D'
+  rating: 'FP ch.17–21'
+  color: 'blue'
+  file: 'tier-control.yaml'
+- key: 'p1-tooling'
+  name: 'Hiệu năng, đóng gói và công cụ'
+  rank: 'Tầng E'
+  rating: 'NumPy, Packaging Guide, pytest'
+  color: 'violet'
+  file: 'tier-tooling.yaml'
+- key: 'p1-depth'
+  name: 'Chiều sâu: bên trong CPython'
+  rank: 'Chiều sâu'
+  rating: '7 chủ đề'
+  color: 'orange'
+  locked: true
+  note: 'đề cương — chưa soạn nội dung'
+  topics:
+  - id: 'py-descriptors'
+    title: 'Thuộc tính động, property và descriptor'
+    stars: 4
+    src: 'FP ch.22, ch.23; Python docs Descriptor Guide'
+    prereq: ['py-protocols-abc']
+    practice: 'Tự cài lại `property`, `staticmethod`, `classmethod` bằng descriptor thuần Python và chạy bộ test so với bản gốc.'
+    understand: 'Thứ tự tra thuộc tính của `obj.x` là gì (data descriptor > `__dict__` instance > non-data descriptor > `__getattr__`)? Vì sao hàm thường lại thành bound method khi truy cập qua instance?'
+  - id: 'py-metaprogramming'
+    title: 'Metaprogramming lớp: class decorator, __init_subclass__, metaclass'
+    stars: 4
+    src: 'FP ch.24'
+    prereq: ['py-descriptors']
+    practice: 'Viết một ORM tí hon: khai báo field bằng descriptor, kiểm tra kiểu bằng `__init_subclass__`, sinh `__repr__`; rồi viết lại bằng metaclass và so sánh độ phức tạp.'
+    understand: 'Code nào chạy lúc import và theo thứ tự nào (thân class, `__set_name__`, `__init_subclass__`, class decorator, metaclass `__new__`)? Khi nào thật sự cần metaclass?'
+  - id: 'py-cpython-vm'
+    title: 'CPython: compiler, bytecode và vòng lặp thông dịch'
+    stars: 4
+    src: 'Python behind the scenes #1–#5 (tenthousandmeters.com); CPython InternalDocs: compiler.md, interpreter.md'
+    prereq: ['py-functions-scope', 'py-iterators-generators']
+    practice: 'Dùng `dis` giải thích bytecode của ba ví dụ ở tầng A–B (`t[1] += [3]`, closure, generator); build CPython từ mã nguồn và thêm một dòng in trong một opcode.'
+    understand: 'Vì sao biến cục bộ nhanh hơn biến toàn cục (`LOAD_FAST` vs `LOAD_GLOBAL`)? Specializing adaptive interpreter (3.11+) tăng tốc bằng cách nào?'
+  - id: 'py-object-memory'
+    title: 'Object system, bộ nhớ và garbage collector của CPython'
+    stars: 4
+    src: 'Python behind the scenes #6–#10; CPython InternalDocs: garbage_collector.md'
+    prereq: ['py-references', 'py-cpython-vm']
+    practice: 'Đo kích thước object bằng `sys.getsizeof` và `tracemalloc` cho int, str, dict, class có/không `__slots__`; vẽ lại thuật toán phát hiện vòng của GC trên một ví dụ 3 object.'
+    understand: 'Vì sao `int` nhỏ được cache còn `int` lớn thì không, và vì sao không được dùng `is` để so sánh số? GC thế hệ dựa trên giả thuyết nào?'
+  - id: 'py-gil-free-threading'
+    title: 'GIL và free-threading'
+    stars: 4
+    src: 'Python behind the scenes #13; Python docs Python support for free threading; PEP 703'
+    prereq: ['py-concurrency-models', 'py-object-memory']
+    practice: 'Chạy cùng benchmark CPU-bound nhiều thread trên bản build thường và bản free-threaded (`python3.15t`); bảng tốc độ và giải thích.'
+    understand: 'Gỡ GIL đòi đổi những gì ở đếm tham chiếu (biased reference counting) và ở dict/list? Vì sao code đúng nhờ GIL có thể sai khi chạy free-threaded?'
+  - id: 'py-async-internals'
+    title: 'Bên trong async/await'
+    stars: 4
+    src: 'Python behind the scenes #12; FP extra: Classic Coroutines; CPython InternalDocs: asyncio.md, generators.md'
+    prereq: ['py-asyncio', 'py-cpython-vm']
+    practice: 'Tự viết một event loop tí hon (≤ 150 dòng) dựa trên generator và `selectors`, chạy được một echo server nhiều kết nối.'
+    understand: 'Coroutine native khác generator ở đâu, và `await` quy về cơ chế nào của generator? Future/Task nối callback của event loop với coroutine thế nào?'
+  - id: 'py-native-extensions'
+    title: 'Mở rộng bằng C: C API, Cython, ctypes'
+    stars: 4
+    src: 'Python docs Extending and Embedding the Python Interpreter; Python docs ctypes'
+    prereq: ['py-object-memory', 'py-numpy-vectorization']
+    practice: 'Viết cùng một hàm nóng bằng Python thuần, NumPy và một extension C (hoặc Cython); đo tốc độ và kiểm tra rò tham chiếu bằng `sys.getrefcount`.'
+    understand: 'Vì sao extension C phải tự `Py_INCREF`/`Py_DECREF` và lỗi nào xảy ra nếu quên? Khi nào nhả GIL trong code C là an toàn?'

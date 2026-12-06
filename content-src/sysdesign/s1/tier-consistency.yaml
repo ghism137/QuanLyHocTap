@@ -1,0 +1,361 @@
+# S1 · Tầng D — Transaction, lỗi và nhất quán (DDIA 2e: transaction, những vấn đề của hệ phân tán, nhất quán và đồng thuận)
+- id: sd-transactions
+  title: 'Transaction trong hệ phân tán: isolation, 2PC và giới hạn của nó'
+  title_en: Transactions, isolation and two-phase commit
+  stars: 3
+  hours: 6
+  prereq: [sd-replication]
+  goals:
+    - 'Liệt kê dirty read, dirty write, lost update, write skew, phantom và mức isolation chặn mỗi loại (checklist S1.4).'
+    - 'Giải thích write skew bằng ví dụ trực bác sĩ và vì sao snapshot isolation không chặn được.'
+    - 'Vẽ luồng two-phase commit, chỉ ra điểm coordinator chết và vì sao 2PC là blocking.'
+  knowledge: |
+    **ACID nhắc lại** (P4 `db-cc-theory`). *Atomicity*: lỗi giữa chừng thì không có gì xảy ra (đúng hơn là "abortability"). *Consistency*: bất biến của ứng dụng; đây là trách nhiệm của ứng dụng, DB chỉ giúp qua ràng buộc. *Isolation*: transaction đồng thời không thấy nhau ở trạng thái dở dang. *Durability*: đã commit thì không mất.
+
+    **Các dị thường và mức isolation chặn chúng.**
+
+    | Dị thường | Mô tả ngắn | Read committed | Snapshot isolation | Serializable |
+    |---|---|---|---|---|
+    | Dirty read | Đọc dữ liệu chưa commit | chặn | chặn | chặn |
+    | Dirty write | Ghi đè dữ liệu chưa commit | chặn | chặn | chặn |
+    | Read skew | Hai lần đọc trong một transaction thấy hai thời điểm khác nhau | **không** | chặn | chặn |
+    | Lost update | Hai read-modify-write đồng thời, một ghi mất | **không** | tuỳ DB (PostgreSQL repeatable read phát hiện và huỷ) | chặn |
+    | Write skew | Hai transaction đọc cùng điều kiện, ghi vào hai bản ghi **khác nhau**, cùng nhau phá bất biến | **không** | **không** | chặn |
+    | Phantom | Ghi của transaction này làm đổi kết quả truy vấn tìm kiếm của transaction kia | **không** | chỉ chặn phantom khi đọc | chặn |
+
+    **Write skew: ví dụ trực bác sĩ (DDIA).** Bất biến: luôn có ít nhất một bác sĩ trực. Alice và Bob cùng trực, cùng muốn nghỉ. Mỗi người chạy:
+
+    ```sql
+    BEGIN;
+    SELECT count(*) FROM doctors WHERE on_call AND shift_id = 1;   -- thấy 2
+    UPDATE doctors SET on_call = false WHERE name = 'alice' AND shift_id = 1;
+    COMMIT;
+    ```
+
+    Dưới snapshot isolation, cả hai thấy 2, cả hai được phép nghỉ, và không còn ai trực. Hai transaction ghi vào **hai dòng khác nhau**, nên không có xung đột ghi nào để phát hiện. Cách chặn: serializable (PostgreSQL SSI phát hiện vòng phụ thuộc đọc–ghi), hoặc khoá tường minh `SELECT … FOR UPDATE` các dòng làm điều kiện, hoặc biến xung đột thành dòng cụ thể (materializing conflicts).
+
+    **Transaction phân tán: two-phase commit.** Khi một transaction chạm nhiều node (nhiều shard, hoặc DB + hàng đợi), cần mọi node cùng commit hoặc cùng huỷ.
+    1. Coordinator gửi **prepare** tới mọi participant. Participant ghi dữ liệu và một bản ghi "đã prepare" xuống đĩa, rồi trả **yes** (từ đây nó *hứa* sẽ commit được nếu được bảo) hoặc **no**.
+    2. Nếu mọi participant trả yes, coordinator ghi quyết định **commit** xuống đĩa (điểm không quay lại), rồi gửi commit; nếu có một no thì gửi abort. Coordinator thử lại mãi tới khi mọi participant nhận được.
+
+    **Vì sao 2PC "blocking".** Nếu coordinator chết sau khi participant đã trả yes mà chưa gửi quyết định, participant **không thể tự quyết**: tự commit thì có thể người khác đã abort; tự abort thì có thể coordinator đã ghi commit. Nó phải giữ khoá và chờ coordinator phục hồi, trong lúc đó các dòng bị khoá chặn mọi transaction khác. Đồng thuận (`sd-consensus`) là thứ cho phép quyết định mà không phụ thuộc một node.
+
+    **Thực tế.** Transaction phân tán qua nhiều hệ khác loại (XA) chậm và khó vận hành; hệ hiện đại thường tránh bằng cách thiết kế để mỗi transaction nằm trong một shard, hoặc dùng sự kiện + idempotency + bù trừ (saga, outbox), chấp nhận nhất quán cuối cùng giữa các dịch vụ.
+
+    **Tự kiểm (Hiểu)**
+    1. Write skew là gì và vì sao snapshot isolation không chặn được (ví dụ trực bác sĩ)? Nêu hai cách chặn.
+    2. 2PC an toàn nhưng vì sao bị gọi là "blocking"? Participant ở trạng thái "đã prepare" bị kẹt bao lâu?
+    3. Vì sao "C" trong ACID là trách nhiệm của ứng dụng hơn là của DB?
+  patterns:
+    - id: T1
+      name: Bất biến trên nhiều dòng
+      signs: 'Kiểm tra điều kiện rồi ghi vào dòng khác (đặt phòng, trực ca, số dư tổng).'
+      approach: 'Serializable, hoặc `SELECT … FOR UPDATE` các dòng điều kiện, hoặc tạo một dòng đại diện cho xung đột để có xung đột ghi.'
+  problems:
+    - {name: 'Tự cài: tái hiện write skew trực bác sĩ trên PostgreSQL ở REPEATABLE READ, rồi chặn bằng SERIALIZABLE và bằng SELECT FOR UPDATE', src: 'Tự cài', url: 'https://www.postgresql.org/docs/current/transaction-iso.html', stars: 3, pattern: T1, core: true}
+    - {name: 'Tự cài: mô phỏng 2PC với coordinator chết sau prepare, cho thấy participant bị kẹt giữ khoá', src: 'Tự cài', url: 'https://pdos.csail.mit.edu/6.824/schedule.html', stars: 3, pattern: T1, core: true}
+    - {name: 'Hermitage: chạy lại các test G2 (write skew) trên PostgreSQL', src: 'Tự cài', url: 'https://github.com/ept/hermitage', stars: 2, pattern: T1, core: false}
+  implement:
+    - 'Hai phiên `psql` (hoặc hai luồng psycopg) chạy kịch bản trực bác sĩ xen kẽ từng câu; ghi kết quả ở READ COMMITTED, REPEATABLE READ, SERIALIZABLE (lỗi `could not serialize access`).'
+    - 'Mô phỏng 2PC bằng Python: coordinator và 3 participant là tiến trình hoặc asyncio task, có log trên "đĩa" (file); giết coordinator ở từng bước và ghi lại trạng thái mỗi participant (checklist S1.4).'
+  checkpoints:
+    - {id: CP1, text: 'Bảng dị thường × mức isolation và tái hiện write skew trên PostgreSQL (checklist S1.4).', evidence: 'Script SQL + output'}
+    - {id: CP2, text: 'Mô phỏng 2PC cho thấy trạng thái kẹt khi coordinator chết.', evidence: 'Repo + log'}
+    - {id: CP3, text: 'Trả lời bằng văn bản 3 câu Tự kiểm.', evidence: 'Ghi chú'}
+  tips:
+    - 'Chủ đề này dựa trên P4 `db-mvcc-isolation`; nếu chưa học P4, đọc trang Transaction Isolation của PostgreSQL trước.'
+  insights:
+    - 'Write skew xuất hiện lại ở đặt phòng khách sạn, đặt tên người dùng duy nhất, chi tiêu vượt ngân sách (P2): mọi chỗ "kiểm tra rồi hành động" trên nhiều dòng.'
+  refs:
+    - {title: 'PostgreSQL docs — Transaction Isolation', url: 'https://www.postgresql.org/docs/current/transaction-iso.html'}
+    - {title: 'Kleppmann, Hermitage — testing transaction isolation levels', url: 'https://github.com/ept/hermitage'}
+    - {title: 'Kleppmann & Riccomini, DDIA 2e — phần transaction (sách trả phí)', url: ''}
+
+- id: sd-distributed-faults
+  title: 'Những vấn đề của hệ phân tán: mạng không tin cậy, đồng hồ, tiến trình bị dừng'
+  title_en: Unreliable networks, clocks and process pauses
+  stars: 3
+  hours: 6
+  prereq: [sd-replication]
+  goals:
+    - 'Giải thích vì sao không phân biệt được "node chết" với "mạng chậm" và cách chọn timeout.'
+    - 'Phân biệt đồng hồ thời gian thực và đồng hồ đơn điệu, và nguy cơ của last write wins theo timestamp.'
+    - 'Viết lại một lease dựa trên thời gian bị GC pause làm hỏng, và sửa bằng fencing token.'
+  knowledge: |
+    **Lỗi một phần (partial failure).** Trên một máy, chương trình hoặc chạy đúng hoặc sập. Trong hệ phân tán, một phần hỏng còn phần khác chạy, và hỏng **không xác định**: gửi một request mà không nhận phản hồi thì có thể request mất trên đường đi, node đang xử lý chậm, node đã chết, node đã xử lý xong nhưng phản hồi bị mất, hoặc phản hồi chỉ đang đến chậm. Bên gửi **không phân biệt được** các trường hợp này.
+
+    **Timeout.** Cách duy nhất để "phát hiện" lỗi là timeout, và timeout không có giá trị đúng:
+    - Ngắn quá: coi node chậm là chết, failover thừa, tải dồn sang node khác làm chúng chậm theo (lỗi dây chuyền).
+    - Dài quá: người dùng chờ lâu khi node thật sự chết.
+
+    Mạng có độ trễ không giới hạn vì hàng đợi ở mọi nơi (switch, card mạng, hàng đợi CPU của hệ điều hành, TCP retransmit). Cách thực tế: đo phân phối độ trễ và đặt timeout theo một percentile cao (p99.9) cộng biên, hoặc tự điều chỉnh (Phi accrual failure detector của Cassandra).
+
+    **Đồng hồ.**
+    - *Đồng hồ thời gian thực* (`time.time()`, `CLOCK_REALTIME`): đồng bộ theo NTP, có thể **nhảy lùi** khi bị chỉnh, có giây nhuận. Lệch giữa các máy thường vài ms, có thể tới hàng trăm ms.
+    - *Đồng hồ đơn điệu* (`time.monotonic()`): chỉ tăng, dùng để **đo khoảng thời gian** trên một máy; so giữa hai máy thì vô nghĩa.
+
+    **Last write wins theo timestamp có thể mất ghi im lặng.** Node A (đồng hồ chạy nhanh 50 ms) ghi `x = 1` lúc 10:00:00.100 theo đồng hồ A. Node B ghi `x = 2` sau đó thật sự 20 ms, nhưng đồng hồ B ghi 10:00:00.070. Mọi replica giữ `x = 1` vì timestamp lớn hơn; ghi `x = 2` xảy ra *sau* nhưng bị bỏ, không có lỗi nào được báo. Thứ tự đúng cần đồng hồ logic (Lamport, vector clock) hoặc đồng hồ có khoảng tin cậy (TrueTime của Spanner).
+
+    **Tiến trình bị dừng.** Một luồng có thể bị dừng bất kỳ lúc nào trong thời gian dài: GC "stop the world" (hàng trăm ms đến vài giây), máy ảo bị tạm dừng hoặc di chuyển, swap đĩa, `SIGSTOP`. Trong lúc đó nó không biết mình bị dừng.
+
+    **Lỗi kinh điển: lease theo thời gian.**
+
+    ```python
+    while True:
+        req = get_request()
+        if lease.expiry - time.time() < 10:   # còn < 10 s thì gia hạn
+            lease = lease.renew()
+        if lease.is_valid():
+            process(req)                     # GC dừng 15 s ngay trước dòng này?
+    ```
+
+    Nếu tiến trình bị dừng 15 giây ngay sau khi kiểm tra `is_valid()`, lease đã hết hạn và node khác đã nhận lease; khi tỉnh lại, nó vẫn `process` như thể còn lease → hai node cùng ghi (split brain).
+
+    **Fencing token.** Dịch vụ khoá cấp kèm lease một số **tăng dần** (token 33, rồi 34…). Mọi lần ghi vào kho lưu trữ mang theo token; kho **từ chối** token nhỏ hơn token lớn nhất đã thấy. Tiến trình cũ tỉnh dậy ghi với token 33 sau khi tiến trình mới đã ghi với 34 → bị từ chối. Điều kiện: kho lưu trữ phải kiểm tra token (ZooKeeper cho `zxid` hoặc version dùng làm token).
+
+    **Mô hình hệ thống.** Để lập luận về thuật toán, giả định về thời gian (đồng bộ, *bán đồng bộ*: thường đúng giới hạn nhưng đôi khi vượt, bất đồng bộ) và về lỗi node (crash-stop, crash-recovery, Byzantine). Hầu hết hệ thống thật giả định bán đồng bộ + crash-recovery, không Byzantine.
+
+    **Tự kiểm (Hiểu)**
+    1. Vì sao không thể phân biệt "node chết" với "mạng chậm"? Timeout quá ngắn gây ra hậu quả gì ngoài failover thừa?
+    2. Vì sao "last write wins" theo timestamp đồng hồ thực có thể mất ghi một cách im lặng? Dựng một ví dụ có số.
+    3. Fencing token cần kho lưu trữ làm gì thì mới có tác dụng?
+  patterns:
+    - id: DF1
+      name: Không tin thời gian và sự im lặng
+      signs: 'Thiết kế dùng lease, khoá phân tán, timestamp để sắp thứ tự, hoặc phát hiện node chết.'
+      approach: 'Dùng đồng hồ đơn điệu để đo khoảng; dùng số tăng dần (fencing token, version, term) thay timestamp để sắp thứ tự; đặt timeout theo phân phối độ trễ đo được.'
+  problems:
+    - {name: 'Tự cài: lease theo thời gian bị GC pause (sleep) làm hỏng, rồi sửa bằng fencing token mà kho lưu trữ kiểm tra', src: 'Tự cài', url: 'https://martin.kleppmann.com/2016/02/08/how-to-do-distributed-locking.html', stars: 3, pattern: DF1, core: true}
+    - {name: 'Tự cài: mô phỏng last write wins với đồng hồ lệch giữa hai node, đếm số ghi bị mất im lặng theo độ lệch', src: 'Tự cài', url: 'https://jepsen.io/consistency', stars: 2, pattern: DF1, core: true}
+    - {name: 'Stock Price Fluctuation', src: LeetCode, url: 'https://leetcode.com/problems/stock-price-fluctuation/', stars: 2, pattern: DF1, core: false}
+  implement:
+    - 'Một "kho" HTTP nhỏ (FastAPI) lưu giá trị và token lớn nhất đã thấy; hai worker tranh lease từ một dịch vụ khoá; worker 1 `sleep(15)` giữa kiểm tra lease và ghi; cho thấy không có token thì ghi chồng, có token thì bị từ chối.'
+    - 'Chọn timeout cho phát hiện node chết: đo 10.000 lần ping (hoặc độ trễ mô phỏng có đuôi dài), tính p99, p99.9, đề xuất timeout và tỉ lệ báo nhầm kỳ vọng.'
+  checkpoints:
+    - {id: CP1, text: 'Thí nghiệm lease + fencing token cho thấy lỗi và cách sửa.', evidence: 'Repo + log'}
+    - {id: CP2, text: 'Đề xuất timeout dựa trên phân phối độ trễ đo được.', evidence: 'Notebook'}
+    - {id: CP3, text: 'Trả lời bằng văn bản 3 câu Tự kiểm.', evidence: 'Ghi chú'}
+  tips:
+    - 'Đọc bài "How to do distributed locking" của Kleppmann: ngắn, có hình, và là ví dụ fencing token gốc.'
+  insights:
+    - 'Term của Raft, epoch của Kafka controller, zxid của ZooKeeper đều là fencing token dưới tên khác: một số tăng dần để người cũ không thể ghi đè người mới.'
+  refs:
+    - {title: 'Kleppmann, How to do distributed locking (2016)', url: 'https://martin.kleppmann.com/2016/02/08/how-to-do-distributed-locking.html'}
+    - {title: 'Python docs — time.monotonic', url: 'https://docs.python.org/3/library/time.html#time.monotonic'}
+    - {title: 'Kleppmann & Riccomini, DDIA 2e — phần những vấn đề của hệ phân tán (sách trả phí)', url: ''}
+
+- id: sd-consistency-models
+  title: 'Mô hình nhất quán: linearizability, CAP và PACELC'
+  title_en: Linearizability, CAP and PACELC
+  stars: 3
+  hours: 6
+  prereq: [sd-distributed-faults]
+  goals:
+    - 'Định nghĩa linearizability và phân biệt với serializability và nhất quán cuối cùng.'
+    - 'Phát biểu CAP và PACELC, cho ví dụ hệ cần nhất quán mạnh và hệ chấp nhận nhất quán cuối cùng (câu 2 đề S1).'
+    - 'Giải thích vì sao "chọn 2 trong 3" là cách hiểu sai (câu 2 đề S1, mức L3).'
+  knowledge: |
+    **Linearizability** (Herlihy & Wing 1990): hệ thống cư xử **như thể chỉ có một bản dữ liệu** và mọi thao tác có hiệu lực **tức thời** tại một điểm nằm giữa lúc gọi và lúc trả về. Hệ quả: một khi một lần đọc đã thấy giá trị mới, mọi lần đọc *bắt đầu sau đó* (theo thời gian thực) cũng phải thấy giá trị mới hoặc mới hơn. Đây là bảo đảm **gần đây nhất** (recency).
+
+    Phân biệt dễ nhầm:
+    - *Serializability* (của transaction): kết quả như thể các transaction chạy **theo một thứ tự tuần tự nào đó**, không nhất thiết khớp thời gian thực. Có thể serializable mà không linearizable (ví dụ snapshot cũ nhưng nhất quán).
+    - *Strict serializability* = serializable + linearizable.
+    - *Nhất quán cuối cùng*: nếu ngừng ghi, các replica *cuối cùng* sẽ giống nhau. Không nói gì về lúc đang ghi.
+
+    Jepsen vẽ các mô hình thành cây: linearizable ở trên sequential, causal, read-your-writes… Mô hình càng cao càng cần nhiều phối hợp, càng chậm và càng kém chịu partition.
+
+    **Cần linearizability ở đâu**: bầu leader và khoá (chỉ một leader), ràng buộc duy nhất (tên người dùng, số ghế), thanh toán và số dư khi không được chi vượt, và khi có hai kênh liên lạc (ghi ảnh vào storage, rồi gửi thông báo qua hàng đợi cho worker đọc ảnh: worker có thể đọc từ replica chưa có ảnh).
+
+    **CAP** (Brewer 2000; chứng minh hình thức Gilbert & Lynch 2002). Trong một hệ có **partition mạng** (P), không thể đồng thời có:
+    - **C**: linearizability;
+    - **A**: mọi request tới node không chết đều nhận được phản hồi (không lỗi).
+
+    Khi partition xảy ra, node ở phía thiểu số phải chọn: trả lỗi hoặc chờ (giữ C, mất A), hoặc trả dữ liệu có thể cũ (giữ A, mất C).
+
+    **Vì sao "chọn 2 trong 3" là cách hiểu sai** (mức L3):
+    1. **P không phải thứ được chọn.** Mạng hỏng là sự kiện xảy ra với bạn. Hệ "CA" chỉ có nghĩa là một hệ không chịu được partition, tức là trên một máy hoặc một mạng giả định không hỏng. Với hệ phân tán thật, câu hỏi chỉ còn: *khi có partition*, chọn C hay A.
+    2. **Khi không có partition, CAP không nói gì.** Lúc đó có thể có cả C lẫn A. Nhưng vẫn có một đánh đổi khác mà CAP bỏ qua: độ trễ.
+    3. **C và A trong CAP là định nghĩa rất hẹp.** C chỉ là linearizability, A là "mọi node sống đều trả lời". Nhiều hệ thật không là CAP-C cũng không là CAP-A (ví dụ single-leader replication bất đồng bộ: không linearizable, và phía thiểu số không nhận ghi). Gắn nhãn "CP" hay "AP" cho một DB thường sai lệch (Kleppmann, *Please stop calling databases CP or AP*).
+    4. **Chỉ một loại lỗi.** CAP chỉ xét partition, không xét node chết, độ trễ cao, đồng hồ lệch.
+
+    **PACELC** (Abadi 2012): **if P**artition, chọn **A** hoặc **C**; **E**lse (vận hành bình thường), chọn **L**atency hoặc **C**onsistency. Vế "else" mới là thứ ảnh hưởng hằng ngày: replication đồng bộ (C) cộng thêm độ trễ một vòng mạng (xuyên lục địa là 150 ms) vào mỗi lần ghi.
+    - Dynamo, Cassandra với quorum thấp: **PA/EL** (ưu tiên availability và độ trễ).
+    - Spanner, hệ thanh toán dùng đồng thuận: **PC/EC**.
+    - Nhiều hệ cấu hình được theo từng truy vấn (mức nhất quán của Cassandra, `w`/`r`).
+
+    **Ví dụ cho câu 2 đề S1.**
+    - *Cần nhất quán mạnh*: số dư tài khoản và chuyển tiền (không được chi hai lần), đặt ghế máy bay, cấp tên người dùng duy nhất, bầu leader.
+    - *Chấp nhận nhất quán cuối cùng*: số like, số lượt xem, timeline mạng xã hội, giỏ hàng (Dynamo gộp giỏ hàng khi xung đột), thống kê click của đề URL shortener.
+
+    **Tự kiểm (Hiểu)**
+    1. Vì sao partition không phải thứ "chọn" được, nên CAP thật ra chỉ nói về lúc có partition?
+    2. PACELC thêm vế "else latency vs consistency" để mô tả điều gì CAP bỏ qua? Cho một hệ PA/EL và một hệ PC/EC.
+    3. Linearizability khác serializability thế nào? Cho ví dụ một hệ serializable mà không linearizable.
+  patterns:
+    - id: CO1
+      name: Đặt mức nhất quán theo từng dữ liệu
+      signs: 'Design doc có nhiều loại dữ liệu với yêu cầu khác nhau (tiêu chí 6 mức 3).'
+      approach: 'Bảng dữ liệu → mức nhất quán cần → lý do → cái giá (độ trễ, availability khi partition); chỉ dùng nhất quán mạnh nơi bất biến đòi hỏi.'
+  problems:
+    - {name: 'Tự cài: câu 2 đề S1 viết thành bài 1 trang, có ví dụ hai loại hệ và lập luận vì sao "chọn 2 trong 3" sai', src: 'Tự cài', url: 'https://martin.kleppmann.com/2015/05/11/please-stop-calling-databases-cp-or-ap.html', stars: 3, pattern: CO1, core: true}
+    - {name: 'Tự cài: viết checker linearizability vét cạn cho lịch sử một thanh ghi (≤ 10 thao tác), thử trên lịch sử đúng và sai', src: 'Tự cài', url: 'https://jepsen.io/consistency/models/linearizable', stars: 3, pattern: CO1, core: true}
+  implement:
+    - 'Checker vét cạn: lịch sử là danh sách (client, op, value, t_gọi, t_trả); thử mọi thứ tự tuyến tính hoá tương thích thời gian thực, kiểm từng lần đọc trả giá trị ghi gần nhất. Tạo lịch sử từ mô phỏng quorum của `sd-replication` và kiểm tra.'
+  checkpoints:
+    - {id: CP1, text: 'Câu 2 đề S1 ở mức L3: CAP, PACELC, hai ví dụ, lập luận "chọn 2 trong 3" sai (checklist S1.4).', evidence: 'Bài viết 1 trang'}
+    - {id: CP2, text: 'Checker linearizability phát hiện được lịch sử sai từ mô phỏng quorum.', evidence: 'Repo + output'}
+    - {id: CP3, text: 'Trả lời bằng văn bản 3 câu Tự kiểm.', evidence: 'Ghi chú'}
+  tips:
+    - 'Đọc trang Jepsen về linearizable và sơ đồ cây mô hình nhất quán trước, rồi bài "Please stop calling databases CP or AP".'
+  insights:
+    - 'Ở tiêu chí 6 của rubric, "nêu rõ đánh đổi về tính nhất quán" nghĩa là viết được bảng ở pattern CO1 cho chính hệ thống của mình, không phải nhắc tên CAP.'
+  refs:
+    - {title: 'Jepsen — Consistency Models', url: 'https://jepsen.io/consistency'}
+    - {title: 'Jepsen — Linearizability', url: 'https://jepsen.io/consistency/models/linearizable'}
+    - {title: 'Kleppmann, Please stop calling databases CP or AP (2015)', url: 'https://martin.kleppmann.com/2015/05/11/please-stop-calling-databases-cp-or-ap.html'}
+    - {title: 'Herlihy & Wing, Linearizability: A Correctness Condition for Concurrent Objects (1990)', url: 'https://pdos.csail.mit.edu/6.824/papers/p463-herlihy.pdf'}
+
+- id: sd-consensus
+  title: 'Đồng thuận: total order broadcast, bầu leader, dịch vụ điều phối'
+  title_en: Consensus, total order broadcast and coordination services
+  stars: 3
+  hours: 7
+  prereq: [sd-consistency-models]
+  goals:
+    - 'Nêu bài toán đồng thuận và bốn tính chất (agreement, integrity, validity, termination).'
+    - 'Giải thích Raft ở mức cơ chế: term, bầu leader cần đa số, sao chép log, quy tắc commit.'
+    - 'Biết hệ thống thật dùng ZooKeeper/etcd cho việc gì thay vì tự cài đồng thuận.'
+  knowledge: |
+    **Bài toán.** Nhiều node đề xuất giá trị, cần cùng chọn **một**:
+    - *Uniform agreement*: không hai node quyết định khác nhau.
+    - *Integrity*: mỗi node quyết định tối đa một lần.
+    - *Validity*: giá trị được quyết định phải do một node đề xuất.
+    - *Termination*: mọi node không chết cuối cùng đều quyết định.
+
+    Kết quả FLP: trong mô hình bất đồng bộ thuần (không có timeout), không thuật toán tất định nào bảo đảm termination nếu có thể có một node chết. Thực tế dùng timeout (mô hình bán đồng bộ) để tiến triển, còn an toàn (agreement) không phụ thuộc thời gian.
+
+    **Những thứ tương đương đồng thuận.** Total order broadcast (mọi node nhận mọi message theo **cùng thứ tự**), thanh ghi linearizable có compare-and-set, khoá phân tán, bầu leader, ràng buộc duy nhất: giải được một cái thì giải được các cái kia. Đó là lý do một dịch vụ đồng thuận (ZooKeeper, etcd) dùng được cho tất cả.
+
+    **Raft** (Ongaro & Ousterhout 2014). Mỗi node là follower, candidate hoặc leader. Thời gian chia thành **term** đánh số tăng dần; mỗi term có tối đa một leader.
+    - *Bầu leader*: follower không nghe heartbeat trong election timeout (ngẫu nhiên, ví dụ 150–300 ms) thì tăng term, thành candidate, tự bỏ phiếu, xin phiếu các node khác. Node bỏ tối đa một phiếu mỗi term, và chỉ bỏ cho candidate có log **ít nhất mới bằng** log của mình. Được **đa số** phiếu thì thành leader. Timeout ngẫu nhiên giảm khả năng chia phiếu.
+    - *Vì sao cần đa số*: hai đa số bất kỳ của cùng một tập node luôn giao nhau, nên không thể có hai leader cùng term; và mọi đa số mới chứa ít nhất một node đã thấy mọi entry đã commit.
+    - *Sao chép log*: client gửi lệnh cho leader; leader thêm vào log, gửi `AppendEntries` cho follower kèm (index, term) của entry ngay trước để follower kiểm tra khớp (log matching). Entry được **commit** khi đa số node đã lưu nó (và nó thuộc term hiện tại của leader); khi đó áp dụng vào state machine và trả lời client.
+    - *Leader cũ*: leader thấy term lớn hơn thì tự lùi về follower. Entry chưa commit của nó có thể bị ghi đè.
+
+    Một cụm 5 node chịu được 2 node chết; 3 node chịu được 1. Số node chẵn không thêm khả năng chịu lỗi (4 node vẫn chỉ chịu được 1).
+
+    **Cái giá của đồng thuận.** Mỗi quyết định cần một vòng tới đa số (độ trễ), cần đa số còn sống và liên lạc được (phía thiểu số của partition ngừng phục vụ: PC trong PACELC), và nhạy với timeout khi mạng chập chờn (bầu lại liên tục).
+
+    **Dịch vụ điều phối (ZooKeeper, etcd).** Một kho KV nhỏ, linearizable cho ghi, dựng trên đồng thuận. Ứng dụng dùng nó cho:
+    - bầu leader và khoá phân tán (có fencing token: `zxid`/revision);
+    - lưu cấu hình và bảng phân vùng (shard → node), phát hiện thành viên;
+    - thông báo thay đổi (watch).
+
+    Không dùng nó để lưu dữ liệu ứng dụng khối lượng lớn: dữ liệu nhỏ, thay đổi chậm. Kafka đã thay ZooKeeper bằng KRaft (Raft tích hợp) cho metadata.
+
+    **Tự kiểm (Hiểu)**
+    1. Vì sao đồng thuận tương đương total order broadcast và tương đương một thanh ghi linearizable compare-and-set?
+    2. Vì sao bầu leader cần đa số, và vì sao thêm node thứ 4 vào cụm 3 node không tăng số node chết chịu được?
+    3. Hệ thống thật dùng ZooKeeper hay etcd để làm những việc gì thay vì tự cài đồng thuận?
+  patterns:
+    - id: CS1
+      name: Cần một người quyết định
+      signs: 'Chỉ một leader, chỉ một chủ khoá, một bảng cấu hình mà mọi node phải thấy giống nhau.'
+      approach: 'Dùng dịch vụ đồng thuận có sẵn (etcd, ZooKeeper) với lease + fencing token; không tự cài.'
+  problems:
+    - {name: 'Tự cài: chạy tay kịch bản Raft trên mô phỏng raft.github.io (leader chết, bầu lại, log bị cắt), ghi lại từng bước và giải thích', src: 'Tự cài', url: 'https://raft.github.io/', stars: 2, pattern: CS1, core: true}
+    - {name: 'Tự cài: bầu leader bằng etcd lease trong Docker Compose (3 tiến trình), giết leader và đo thời gian có leader mới', src: 'Tự cài', url: 'https://etcd.io/docs/', stars: 3, pattern: CS1, core: false}
+  implement:
+    - 'Đọc mục 5 của Raft extended paper; vẽ lại Hình 2 (tóm tắt RPC và trạng thái) bằng tay, giải thích từng trường. Bản cài đầy đủ ở Chiều sâu (`sd-raft-lab`).'
+  checkpoints:
+    - {id: CP1, text: 'Bản ghi kịch bản Raft trên raft.github.io kèm giải thích vì sao bầu leader cần đa số.', evidence: 'Ghi chú + ảnh chụp'}
+    - {id: CP2, text: 'Trả lời bằng văn bản 3 câu Tự kiểm.', evidence: 'Ghi chú'}
+  tips:
+    - 'Raft được thiết kế để dễ hiểu: đọc bài báo (bản extended) trước, mọi tóm tắt khác sau.'
+  insights:
+    - 'Đồng thuận là lời giải cho chỗ kẹt của 2PC: quyết định commit/abort được đa số giữ, nên coordinator chết không làm hệ thống đứng.'
+  refs:
+    - {title: 'Ongaro & Ousterhout, In Search of an Understandable Consensus Algorithm (extended)', url: 'https://raft.github.io/raft.pdf'}
+    - {title: 'Raft — trang chính và mô phỏng', url: 'https://raft.github.io/'}
+    - {title: 'Hunt et al., ZooKeeper: Wait-free coordination for Internet-scale systems (2010)', url: 'https://pdos.csail.mit.edu/6.824/papers/zookeeper.pdf'}
+
+- id: sd-delivery-idempotency
+  title: 'Ngữ nghĩa giao nhận và idempotency: at-least-once, at-most-once, exactly-once'
+  title_en: Delivery semantics and idempotency keys
+  stars: 3
+  hours: 6
+  prereq: [sd-transactions]
+  goals:
+    - 'Phân biệt at-most-once, at-least-once, exactly-once và vì sao exactly-once thật ra là at-least-once + xử lý idempotent (câu 5 đề S1).'
+    - 'Thiết kế idempotency key cho API thanh toán, kể cả hai request trùng đến cùng lúc (câu 5 đề S1, mức L3).'
+    - 'Cài thiết kế đó bằng FastAPI + PostgreSQL và kiểm bằng request song song.'
+  knowledge: |
+    **Ba ngữ nghĩa.** Client gửi request, không nhận phản hồi (mạng, timeout, server sập):
+    - **At-most-once**: không gửi lại. Không trùng, có thể mất.
+    - **At-least-once**: gửi lại tới khi nhận được xác nhận. Không mất, có thể **trùng**.
+    - **Exactly-once**: mỗi request có hiệu lực đúng một lần.
+
+    Trên mạng không tin cậy, bên gửi không phân biệt được "request mất" với "phản hồi mất" (`sd-distributed-faults`), nên không thể *giao* đúng một lần. Cái làm được là **hiệu lực** đúng một lần: at-least-once **cộng** bên nhận xử lý idempotent (áp dụng hai lần cho cùng kết quả như một lần). Kafka gọi đây là exactly-once semantics: producer idempotent (producer ID + số thứ tự để broker bỏ bản trùng) và transaction cho chuỗi đọc–xử lý–ghi.
+
+    **Idempotent tự nhiên và không.** `SET x = 5`, `DELETE id = 7`, `PUT` cả tài nguyên: idempotent. `x = x + 1`, "trừ 100.000 đ", `POST /payments`: không. Với loại sau, cần **idempotency key**.
+
+    **Thiết kế idempotency key cho API thanh toán** (câu 5 đề S1).
+
+    Client sinh khoá duy nhất (UUID v4) cho **mỗi ý định thanh toán**, gửi trong header `Idempotency-Key`; khi thử lại thì gửi **cùng khoá**.
+
+    ```sql
+    CREATE TABLE idempotency_keys (
+      key          text        NOT NULL,
+      merchant_id  bigint      NOT NULL,
+      request_hash text        NOT NULL,      -- băm body, phát hiện khoá dùng lại cho request khác
+      status       text        NOT NULL,      -- 'in_progress' | 'completed'
+      response     jsonb,
+      created_at   timestamptz NOT NULL DEFAULT now(),
+      PRIMARY KEY (merchant_id, key)
+    );
+    ```
+
+    Luồng xử lý:
+    1. `INSERT ... (status = 'in_progress') ON CONFLICT DO NOTHING RETURNING *`.
+    2. Nếu chèn được: mình là người xử lý. Trong **cùng một transaction DB**, ghi thanh toán và cập nhật dòng khoá thành `completed` với `response`; commit; trả phản hồi.
+    3. Nếu không chèn được (khoá đã có): đọc dòng đó.
+       - `request_hash` khác → **422**: khoá bị dùng lại cho request khác.
+       - `completed` → trả lại **đúng `response` đã lưu** (cùng mã HTTP).
+       - `in_progress` → **409** (hoặc chờ ngắn rồi đọc lại): request đầu đang xử lý.
+
+    **Hai request trùng đến cùng lúc** (mức L3): cả hai cùng chạy bước 1. Ràng buộc `PRIMARY KEY` bảo đảm **chỉ một** `INSERT` thành công, bất kể thời điểm; request kia rơi vào bước 3 và nhận 409 hoặc kết quả sau khi chờ. Không có "kiểm tra rồi chèn" ở tầng ứng dụng (đó là write skew), mà để DB phân xử bằng ràng buộc duy nhất.
+
+    **Các chi tiết còn lại.**
+    - *Request đầu chết giữa chừng*: dòng `in_progress` treo mãi. Thêm `locked_at`, cho phép request sau tiếp quản nếu quá hạn, và mọi bước gọi ra ngoài phải tự idempotent.
+    - *Gọi sang cổng thanh toán bên ngoài*: không nằm trong transaction DB được. Truyền tiếp idempotency key sang bên ngoài (nếu họ hỗ trợ), hoặc tách thành các bước có trạng thái lưu lại (recovery point) để chạy lại an toàn.
+    - *Thời gian giữ khoá*: đủ dài để bao mọi lần thử lại hợp lý (ví dụ Stripe cho phép xoá khoá sau ít nhất 24 giờ), rồi dọn.
+    - *Lưu khoá cùng transaction với thao tác chính*: nếu lưu riêng, có thể ghi thanh toán xong mà chưa kịp đánh dấu khoá (trùng khi thử lại), hoặc đánh dấu khoá mà thanh toán bị rollback (mất).
+
+    **Phía consumer của hàng đợi** cũng vậy: lưu ID message đã xử lý trong cùng transaction với kết quả, hoặc làm thao tác tự idempotent (upsert theo khoá).
+
+    **Tự kiểm (Hiểu)**
+    1. Vì sao exactly-once trên mạng không có thật, mà chỉ có "at-least-once + xử lý idempotent"?
+    2. Idempotency key lưu bao lâu, và vì sao phải lưu cùng transaction với thao tác chính?
+    3. Hai request cùng khoá đến cùng lúc: thành phần nào bảo đảm chỉ một được xử lý, và vì sao kiểm tra `SELECT` rồi `INSERT` ở tầng ứng dụng là không đủ?
+  patterns:
+    - id: ID1
+      name: Biến thao tác thành idempotent
+      signs: 'Có thử lại (client, hàng đợi, cron) và thao tác có tác dụng phụ (tiền, tồn kho, gửi tin).'
+      approach: 'Khoá idempotency do client sinh + ràng buộc duy nhất trong DB + lưu phản hồi cùng transaction; consumer lưu ID message đã xử lý.'
+  problems:
+    - {name: 'Tự cài: API thanh toán FastAPI + PostgreSQL có idempotency key, test 50 request trùng khoá bắn song song chỉ tạo 1 thanh toán', src: 'Tự cài', url: 'https://docs.stripe.com/api/idempotent_requests', stars: 3, pattern: ID1, core: true}
+    - {name: 'Thiết kế: câu 5 đề S1 viết thành design note (bảng, luồng, trường hợp hai request đồng thời, request đầu chết giữa chừng)', src: 'Tự cài', url: 'https://kafka.apache.org/44/design/design/', stars: 3, pattern: ID1, core: true}
+  implement:
+    - 'FastAPI `POST /payments` với header `Idempotency-Key`; bảng như trên; test dùng `asyncio.gather` gửi 50 request cùng khoá và cùng body → đúng 1 dòng trong `payments`, mọi phản hồi giống nhau hoặc 409; cùng khoá khác body → 422 (checklist S1.4).'
+  checkpoints:
+    - {id: CP1, text: 'Câu 5 đề S1 ở mức L3: thiết kế idempotency key xử lý được hai request trùng đến cùng lúc (checklist S1.4).', evidence: 'Design note'}
+    - {id: CP2, text: 'API thanh toán qua test 50 request song song.', evidence: 'Repo + output test'}
+    - {id: CP3, text: 'Trả lời bằng văn bản 3 câu Tự kiểm.', evidence: 'Ghi chú'}
+  tips:
+    - 'Đọc mục Message Delivery Semantics trong tài liệu thiết kế Kafka: cách họ định nghĩa ba ngữ nghĩa theo vị trí lưu offset là cùng ý với bài này.'
+  insights:
+    - 'Đây là lời giải chung cho mọi chỗ "thử lại" trong S1: notification không gửi hai lần, consumer hàng đợi không cộng hai lần, backfill ở S2 không tạo bản ghi trùng.'
+  refs:
+    - {title: 'Stripe API — Idempotent requests', url: 'https://docs.stripe.com/api/idempotent_requests'}
+    - {title: 'Apache Kafka 4.4 — Design (Message Delivery Semantics)', url: 'https://kafka.apache.org/44/design/design/'}
+    - {title: 'PostgreSQL docs — INSERT … ON CONFLICT', url: 'https://www.postgresql.org/docs/current/sql-insert.html'}

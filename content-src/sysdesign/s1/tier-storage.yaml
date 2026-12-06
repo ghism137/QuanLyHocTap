@@ -1,0 +1,202 @@
+# S1 · Tầng B — Lưu trữ và mô hình dữ liệu (DDIA 2e: mô hình dữ liệu, lưu trữ và truy xuất, encoding)
+- id: sd-data-models
+  title: 'Mô hình dữ liệu: quan hệ, document, đồ thị; chọn loại DB'
+  title_en: Data models and choosing a database
+  stars: 2
+  hours: 4
+  prereq: []
+  goals:
+    - 'Mô hình hoá cùng một dữ liệu theo ba mô hình (quan hệ, document, đồ thị) và chỉ ra truy vấn nào hợp với mô hình nào.'
+    - 'Giải thích schema-on-read và schema-on-write, locality, quan hệ nhiều-nhiều.'
+    - 'Viết lý do chọn loại DB đạt 3 điểm tiêu chí 3 của rubric.'
+  knowledge: |
+    **Ba mô hình.**
+    - *Quan hệ*: bảng, khoá ngoại, join; schema áp khi ghi (**schema-on-write**). Mạnh ở quan hệ nhiều-nhiều và truy vấn tuỳ ý (đã học ở P4).
+    - *Document* (MongoDB, document JSON trong PostgreSQL): một bản ghi là một cây lồng nhau; schema ngầm, diễn giải khi đọc (**schema-on-read**). Mạnh khi dữ liệu có dạng cây và thường đọc cả cây một lần: **locality**, một lần đọc đĩa lấy hết hồ sơ.
+    - *Đồ thị* (property graph như Neo4j, hoặc triple store): đỉnh và cạnh có nhãn. Mạnh khi quan hệ là trung tâm và truy vấn đi qua số bước không biết trước ("bạn của bạn của bạn", "đường đi ngắn nhất").
+
+    **Ví dụ hồ sơ LinkedIn (DDIA).** Một người có nhiều vị trí công việc, trường học, thông tin liên hệ: quan hệ một-nhiều, hợp với document. Nhưng "công ty" và "trường" là thực thể riêng được nhiều người tham chiếu (nhiều-một), và "người giới thiệu" nối người với người (nhiều-nhiều): ở đó document yếu, vì phải nhúng bản sao (khó cập nhật) hoặc lưu ID rồi join trong code ứng dụng.
+
+    **Chuẩn hoá và phi chuẩn hoá.** Lưu ID trỏ tới một bản duy nhất (chuẩn hoá) thì cập nhật một chỗ, nhưng đọc phải join. Nhúng bản sao (phi chuẩn hoá) thì đọc nhanh, nhưng cập nhật nhiều chỗ và dễ lệch. Hệ đọc nhiều thường phi chuẩn hoá có chủ đích ở tầng đọc (feed cache, view), và giữ một nguồn sự thật chuẩn hoá.
+
+    **Chọn loại DB trong design doc** (3 điểm tiêu chí 3). Đừng viết "dùng NoSQL vì mở rộng tốt". Hãy nối lựa chọn với mẫu truy cập và số liệu:
+
+    | Mẫu truy cập | Gợi ý | Lý do |
+    |---|---|---|
+    | Tra theo khoá, không join, rất nhiều khoá (URL ngắn → URL dài) | KV store hoặc wide-column (DynamoDB, Cassandra), hoặc PostgreSQL có shard | Truy cập một khoá, phân vùng theo khoá dễ |
+    | Giao dịch nhiều bảng, ràng buộc (thanh toán, tồn kho) | Quan hệ (PostgreSQL) | ACID, ràng buộc unique, khoá ngoại |
+    | Đếm, tổng hợp theo thời gian (thống kê click) | Kho cột hoặc time-series (ClickHouse), hoặc bảng tổng hợp sẵn | Quét cột, nén tốt |
+    | Duyệt quan hệ nhiều bước | Đồ thị | Truy vấn đệ quy tự nhiên |
+
+    Với 40 ghi/s và 3 TB của đề URL shortener, PostgreSQL vẫn làm được; lý do chọn KV store là mẫu truy cập "một khoá" và khả năng phân vùng tự động khi tăng trưởng, không phải vì PostgreSQL "không chịu nổi".
+
+    **Truy vấn khai báo.** SQL, Cypher (đồ thị), aggregation pipeline (MongoDB) đều khai báo: nói *cần gì*, không nói *làm thế nào*, nên bộ tối ưu tự chọn cách chạy (P4 `db-query-optimization`). Truy vấn "bạn của bạn" trong SQL cần `WITH RECURSIVE`; trong Cypher là một mẫu `(a)-[:FRIEND*2]->(c)`.
+
+    **Tự kiểm (Hiểu)**
+    1. Khi nào document model thắng (locality, schema-on-read) và khi nào thua (quan hệ nhiều-nhiều)?
+    2. Câu "chọn loại DB" trong tiêu chí 3 của rubric cần lý lẽ gì? Viết lý do cho bảng URL và bảng click của đề S1.
+    3. Schema-on-read có thật là "không có schema" không? Code ứng dụng phải làm gì khi dữ liệu cũ và mới có dạng khác nhau?
+  patterns:
+    - id: M1
+      name: Mẫu truy cập → mô hình
+      signs: 'Phải chọn DB cho một thực thể.'
+      approach: 'Liệt kê truy vấn chính (theo khoá, theo khoảng, join, tổng hợp, duyệt đồ thị) và tỉ lệ đọc:ghi trước, rồi chọn mô hình khớp truy vấn chính.'
+  problems:
+    - {name: 'Design the data structures for a social network', src: 'system-design-primer', url: 'https://github.com/donnemartin/system-design-primer/blob/master/solutions/system_design/social_graph/README.md', stars: 2, pattern: M1, core: true}
+    - {name: 'Tự cài: hồ sơ kiểu LinkedIn theo ba mô hình (bảng PostgreSQL, document JSONB, đồ thị), truy vấn bạn của bạn cho từng mô hình', src: 'Tự cài', url: 'https://www.postgresql.org/docs/current/queries-with.html', stars: 2, pattern: M1, core: true}
+  implement:
+    - 'PostgreSQL: bảng quan hệ cho người, công ty, vị trí; cùng dữ liệu ở cột JSONB; bảng cạnh `friend(a, b)` với truy vấn `WITH RECURSIVE` hai bước; so độ dài và độ dễ đọc của truy vấn.'
+  checkpoints:
+    - {id: CP1, text: 'Ba mô hình của hồ sơ LinkedIn và truy vấn bạn của bạn chạy được.', evidence: 'File SQL + output'}
+    - {id: CP2, text: 'Đoạn chọn loại DB cho bảng URL và bảng click của đề S1, có lý do nối với mẫu truy cập (tiêu chí 3 mức 3).', evidence: 'Đoạn design doc'}
+    - {id: CP3, text: 'Trả lời bằng văn bản 3 câu Tự kiểm.', evidence: 'Ghi chú'}
+  tips:
+    - 'Đọc phần này của DDIA sau khi đã có P4: phần mô hình quan hệ sẽ là ôn lại, tập trung vào so sánh với document và đồ thị.'
+  insights:
+    - 'Ranh giới đang mờ đi: PostgreSQL có JSONB, MongoDB có join (`$lookup`) và transaction. Câu hỏi thiết kế đúng là "mẫu truy cập chính là gì", không phải "SQL hay NoSQL".'
+  refs:
+    - {title: 'PostgreSQL docs — WITH Queries (Common Table Expressions)', url: 'https://www.postgresql.org/docs/current/queries-with.html'}
+    - {title: 'system-design-primer — SQL or NoSQL', url: 'https://github.com/donnemartin/system-design-primer#sql-or-nosql'}
+    - {title: 'Kleppmann & Riccomini, DDIA 2e — phần mô hình dữ liệu và ngôn ngữ truy vấn (sách trả phí)', url: ''}
+
+- id: sd-storage-engines
+  title: 'Cấu trúc lưu trữ: log, LSM-tree và B-tree; OLTP và OLAP'
+  title_en: Storage engines — LSM-trees, B-trees, OLTP vs OLAP
+  stars: 3
+  hours: 7
+  prereq: [sd-data-models]
+  goals:
+    - 'Giải thích từ log + hash index đến SSTable và LSM-tree (memtable, flush, compaction, Bloom filter).'
+    - 'So sánh LSM-tree và B-tree về ghi, đọc, khuếch đại ghi, không gian (checklist S1.2).'
+    - 'Cài một LSM mini chạy được và đo hành vi đọc/ghi.'
+  knowledge: |
+    **Từ log đơn giản nhất.** Ghi = nối thêm `key,value` vào cuối file (append-only, ghi tuần tự nhanh). Đọc = quét cả file tìm lần ghi cuối của khoá: O(n). Thêm một **hash index trong RAM** (khoá → offset trong file) như Bitcask: đọc một lần seek. Hạn chế: mọi khoá phải vừa RAM, và không truy vấn khoảng được.
+
+    **SSTable (Sorted String Table).** File chứa các cặp khoá–giá trị **đã sắp theo khoá**, mỗi khoá xuất hiện một lần. Lợi ích: gộp nhiều SSTable bằng merge của merge sort (tuần tự, kể cả khi file lớn hơn RAM); index thưa (một khoá mỗi vài KB) là đủ; truy vấn khoảng được.
+
+    **LSM-tree** (Log-Structured Merge-tree; LevelDB, RocksDB, Cassandra):
+    1. Ghi vào **memtable** (cây cân bằng trong RAM) và đồng thời nối vào **WAL** để không mất khi sập.
+    2. Memtable đầy (vài MB) → **flush** thành một SSTable mới trên đĩa; WAL tương ứng được xoá.
+    3. Đọc: tìm trong memtable, rồi các SSTable từ mới đến cũ; dừng khi thấy.
+    4. **Compaction** chạy nền: gộp SSTable, bỏ giá trị bị ghi đè và các khoá đã xoá (xoá = ghi một **tombstone**).
+    5. **Bloom filter** cho mỗi SSTable trả lời "khoá chắc chắn không có ở đây" để khỏi đọc đĩa khi tìm khoá không tồn tại.
+
+    Hai chiến lược compaction: *size-tiered* (gộp các file cỡ tương đương; ghi rẻ, tốn không gian tạm) và *leveled* (mỗi tầng giới hạn kích thước, khoảng khoá không chồng nhau trong tầng; đọc và không gian tốt hơn, ghi nhiều hơn).
+
+    **B-tree** (đã học ở P4 `db-btree-index`): trang cố định (4–16 KB), cập nhật **tại chỗ**; mỗi khoá ở đúng một chỗ. Ghi một khoá = ghi lại cả trang lá (và trang cha khi tách) + ghi WAL trước.
+
+    **So sánh** (đầu ra của checklist S1.2):
+
+    | | LSM-tree | B-tree |
+    |---|---|---|
+    | Ghi | Tuần tự, thông lượng cao | Ghi ngẫu nhiên tại chỗ, cả trang cho một khoá |
+    | Đọc điểm | Có thể chạm nhiều SSTable (Bloom filter giảm bớt) | Một đường từ gốc tới lá, ổn định |
+    | Khuếch đại ghi | Mỗi byte bị ghi lại nhiều lần qua các lần compaction | WAL + cả trang cho mỗi cập nhật nhỏ |
+    | Không gian | Nén tốt, ít phân mảnh; size-tiered cần chỗ tạm | Phân mảnh trong trang |
+    | Độ trễ | Đột biến khi compaction tranh băng thông đĩa | Dễ đoán hơn |
+    | Transaction, khoá khoảng | Phức tạp hơn | Tự nhiên: khoá gắn vào khoảng khoá trên cây |
+
+    *Khuếch đại ghi* = số byte thật sự ghi xuống đĩa / số byte ứng dụng ghi. Nó quan trọng trên SSD (giới hạn số lần ghi) và khi băng thông đĩa là nút cổ chai. Không có bên nào thắng tuyệt đối; phải đo với tải thật.
+
+    **OLTP và OLAP.** OLTP: nhiều truy vấn nhỏ theo khoá, đọc/ghi vài dòng (hai cấu trúc trên). OLAP: ít truy vấn, mỗi truy vấn quét hàng triệu dòng nhưng ít cột → **lưu theo cột** (column store): đọc đúng cột cần, nén theo cột rất tốt (P4 `db-storage-models`; S2 `de-file-formats`). Đây là lý do thống kê click của đề S1 thường đi một đường riêng.
+
+    **Tự kiểm (Hiểu)**
+    1. Vì sao LSM ghi tuần tự nhanh mà đọc lại có thể chậm, và Bloom filter cứu được phần nào (và không cứu được truy vấn nào)?
+    2. Compaction gây ra loại đột biến độ trễ nào? Nếu tốc độ ghi vượt tốc độ compaction lâu dài thì chuyện gì xảy ra?
+    3. Vì sao xoá trong LSM phải ghi tombstone thay vì xoá ngay?
+  patterns:
+    - id: L1
+      name: Chọn cấu trúc lưu trữ
+      signs: 'Tải ghi nhiều, dữ liệu lớn hơn RAM, hoặc cần truy vấn khoảng.'
+      approach: 'Ghi nhiều, chấp nhận đọc chậm hơn chút → LSM; đọc nhiều, cần transaction và độ trễ ổn định → B-tree; quét phân tích → column store.'
+  problems:
+    - {name: 'Tự cài: LSM mini (memtable, WAL, flush SSTable, đọc nhiều tầng, compaction, tombstone, Bloom filter) kèm test', src: 'Tự cài', url: 'https://github.com/google/leveldb/blob/main/doc/impl.md', stars: 3, pattern: L1, core: true}
+    - {name: 'Tự cài: bảng so sánh LSM-tree và B-tree về ghi, đọc, khuếch đại ghi, có số đo từ LSM mini và SQLite', src: 'Tự cài', url: 'https://github.com/facebook/rocksdb/wiki/RocksDB-Overview', stars: 2, pattern: L1, core: true}
+    - {name: 'Time Based Key-Value Store', src: LeetCode, url: 'https://leetcode.com/problems/time-based-key-value-store/', stars: 2, pattern: L1, core: false}
+  implement:
+    - '`LSM` bằng Python: `put/get/delete`; memtable là `dict` + sắp khi flush; SSTable là file sắp theo khoá kèm index thưa; WAL phục hồi sau khi giết tiến trình; compaction gộp k file bằng `heapq.merge`; Bloom filter tự cài (k hàm băm từ `hashlib`).'
+    - 'Đo: thời gian 1 triệu `put`, số SSTable chạm khi `get` khoá cũ và khoá không tồn tại (có và không có Bloom filter), tổng byte ghi xuống đĩa / byte người dùng ghi (khuếch đại ghi) trước và sau compaction.'
+  lang:
+    py: |
+      - `heapq.merge(*iterables, key=...)` gộp các file đã sắp mà không đọc hết vào RAM; khi cùng khoá ở nhiều file, giữ bản từ file mới nhất.
+      - `os.fsync(f.fileno())` sau khi ghi WAL thì mới coi lần ghi là bền.
+  checkpoints:
+    - {id: CP1, text: 'LSM mini qua test: ghi đè, xoá, phục hồi từ WAL sau khi giết tiến trình, đọc đúng sau compaction.', evidence: 'Repo + output test'}
+    - {id: CP2, text: 'Bảng so sánh LSM và B-tree có số đo (checklist S1.2).', evidence: 'Bảng + notebook'}
+    - {id: CP3, text: 'Trả lời bằng văn bản 3 câu Tự kiểm.', evidence: 'Ghi chú'}
+  tips:
+    - 'Viết bản không có Bloom filter và compaction trước, đo, rồi thêm từng thứ: thấy rõ mỗi thành phần cứu được gì.'
+  insights:
+    - 'WAL xuất hiện ở cả hai bên và ở P4 `db-logging-recovery`: mọi cấu trúc cập nhật trong RAM đều cần một log tuần tự để bền.'
+    - 'Cùng ý tưởng "ghi tuần tự, gộp sau" có ở Kafka (log), ở file system kiểu log-structured, và ở Iceberg (S2).'
+  refs:
+    - {title: 'LevelDB — Implementation notes (doc/impl.md)', url: 'https://github.com/google/leveldb/blob/main/doc/impl.md'}
+    - {title: 'RocksDB Wiki — Overview', url: 'https://github.com/facebook/rocksdb/wiki/RocksDB-Overview'}
+    - {title: 'Kleppmann & Riccomini, DDIA 2e — phần lưu trữ và truy xuất (sách trả phí)', url: ''}
+
+- id: sd-encoding
+  title: 'Encoding và tiến hoá schema: JSON, Protocol Buffers, Avro'
+  title_en: Encoding and schema evolution
+  stars: 2
+  hours: 4
+  prereq: [sd-data-models]
+  goals:
+    - 'So sánh JSON, Protocol Buffers, Avro về kích thước, tốc độ, schema và khả năng tiến hoá.'
+    - 'Định nghĩa tương thích ngược (backward) và xuôi (forward), và áp vào rolling deploy.'
+    - 'Nêu các luật thay đổi schema an toàn của Protobuf.'
+  knowledge: |
+    **Vì sao cần encoding.** Dữ liệu trong RAM là object và con trỏ; ghi ra file hay gửi qua mạng phải thành chuỗi byte. Encoding gắn với ngôn ngữ (`pickle`, Java serialization) thì nguy hiểm (thực thi code khi đọc) và khoá chặt vào một ngôn ngữ, nên không dùng cho dữ liệu dùng chung.
+
+    **JSON, CSV, XML**: đọc được bằng mắt, phổ biến, nhưng: số lớn mất chính xác (JSON không phân biệt số nguyên và số thực; số > $2^{53}$ hỏng ở JavaScript), không có chuỗi nhị phân (phải base64, +33% kích thước), lặp tên trường trong mọi bản ghi.
+
+    **Protocol Buffers** (và Thrift): có schema, mỗi trường có **số thứ tự (field tag)**:
+
+    ```protobuf
+    message Person {
+      string user_name = 1;
+      int64 favorite_number = 2;
+      repeated string interests = 3;
+    }
+    ```
+
+    Dữ liệu mã hoá chỉ chứa tag + kiểu + giá trị, không chứa tên trường → nhỏ hơn JSON nhiều. Luật tiến hoá:
+    - Thêm trường mới với **tag mới**: code cũ gặp tag lạ thì bỏ qua (tương thích xuôi); code mới đọc dữ liệu cũ thiếu trường thì dùng giá trị mặc định (tương thích ngược).
+    - Đổi tên trường: an toàn (tên không nằm trong dữ liệu).
+    - Xoá trường: được, nhưng **không bao giờ tái dùng tag đó**; đánh dấu `reserved 2;`. Tái dùng tag thì dữ liệu cũ bị đọc thành trường mới với nghĩa khác.
+    - Đổi kiểu: chỉ một số cặp tương thích (ví dụ int32 ↔ int64 có thể cắt số).
+
+    **Avro**: schema không có tag; dữ liệu chỉ là các giá trị nối nhau theo thứ tự trong schema. Người đọc cần **schema của người ghi** (writer's schema) và đối chiếu với **schema của mình** (reader's schema) theo tên trường. Hợp với file lớn (schema ghi một lần ở đầu file) và với schema sinh tự động từ bảng DB. Kafka thường dùng Avro hoặc Protobuf kèm *schema registry*.
+
+    **Tương thích.**
+    - *Ngược (backward)*: code **mới** đọc được dữ liệu **cũ**. Dễ: code mới biết dạng cũ.
+    - *Xuôi (forward)*: code **cũ** đọc được dữ liệu **mới**. Khó hơn: code cũ phải bỏ qua phần lạ mà không làm mất nó.
+
+    Trong **rolling deploy**, server cũ và mới chạy song song và cùng đọc/ghi một DB hoặc hàng đợi: cần **cả hai chiều**. Một bẫy kinh điển: code cũ đọc bản ghi có trường mới, giải mã thành object không có trường đó, rồi ghi lại → trường mới bị **mất im lặng**.
+
+    **Ba kiểu luồng dữ liệu.** Qua DB (người ghi và người đọc cách nhau về thời gian: "dữ liệu sống lâu hơn code"), qua service (REST/RPC: server cập nhật trước client), qua message broker (Kafka: producer và consumer độc lập). Mỗi kiểu cần một chiến lược tương thích.
+
+    **Tự kiểm (Hiểu)**
+    1. Vì sao Protobuf dùng số thứ tự trường chứ không dùng tên, và vì sao không được tái dùng số của trường đã xoá?
+    2. Trong một lần rolling deploy, code cũ và mới cùng đọc một dữ liệu thì cần loại tương thích nào? Mô tả cách trường mới có thể bị mất im lặng.
+    3. Avro không có tag: làm sao người đọc biết byte nào thuộc trường nào?
+  patterns:
+    - id: C1
+      name: Thay đổi schema an toàn
+      signs: 'Thêm, xoá, đổi trường của dữ liệu đã có người đọc khác phiên bản.'
+      approach: 'Chỉ thêm trường tuỳ chọn có mặc định; xoá thì `reserved`; triển khai đọc trước, ghi sau (expand → migrate → contract).'
+  problems:
+    - {name: 'Tự cài: mã hoá cùng bản ghi bằng JSON, Protobuf, Avro, so kích thước byte; thêm và xoá trường, kiểm tra đọc được cả hai chiều', src: 'Tự cài', url: 'https://protobuf.dev/programming-guides/proto3/', stars: 2, pattern: C1, core: true}
+    - {name: 'Tự cài: tái hiện lỗi mất trường im lặng khi code cũ đọc rồi ghi lại bản ghi mới, và sửa bằng giữ trường lạ', src: 'Tự cài', url: 'https://protobuf.dev/programming-guides/proto3/', stars: 2, pattern: C1, core: false}
+  implement:
+    - 'Python: `json`, `protobuf` (sinh code bằng `protoc` hoặc `grpcio-tools`), `fastavro`. Một bản ghi Person 1.000 lần: so tổng byte và thời gian encode/decode. Thêm trường `email = 4`, đọc dữ liệu mới bằng code cũ và ngược lại; xoá trường 2 rồi thử tái dùng tag 2 cho kiểu khác để thấy dữ liệu cũ bị hiểu sai.'
+  checkpoints:
+    - {id: CP1, text: 'Bảng so sánh kích thước và tốc độ ba định dạng, kèm thí nghiệm tương thích hai chiều.', evidence: 'Notebook'}
+    - {id: CP2, text: 'Trả lời bằng văn bản 3 câu Tự kiểm.', evidence: 'Ghi chú'}
+  tips:
+    - 'Dùng `protoc --decode_raw` để nhìn byte thật của một message: thấy rõ tag và kiểu được mã hoá thế nào.'
+  insights:
+    - 'Migration DB ở P2 (`se-config-migrations-logging`) và tiến hoá schema ở đây là cùng một bài toán: dữ liệu sống lâu hơn code, nên mọi thay đổi phải đi theo các bước tương thích.'
+  refs:
+    - {title: 'Protocol Buffers — Language Guide (proto3)', url: 'https://protobuf.dev/programming-guides/proto3/'}
+    - {title: 'Apache Avro — Specification (Schema Resolution)', url: 'https://avro.apache.org/docs/current/specification/'}
+    - {title: 'Kleppmann & Riccomini, DDIA 2e — phần encoding và tiến hoá (sách trả phí)', url: ''}
