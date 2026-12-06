@@ -51,6 +51,12 @@
     return (t.checkpoints || []).every((c) => S().checkpoint(t.id, c.id).done);
   }
 
+  /** Các giai đoạn lộ trình: bản đã sửa ở Lịch (settings.phases), không có thì theo nội dung */
+  function phases() {
+    const own = S().state.settings.phases;
+    return Array.isArray(own) && own.length ? own : LT.data.schedule.phases;
+  }
+
   /** Thông tin tuần theo ngày bắt đầu lộ trình */
   function timeline(now = new Date()) {
     const st = S().state.settings;
@@ -61,7 +67,7 @@
     const isLight = week > 0 && every > 0 && week % every === 0;
     const studyWeeks = week <= 0 ? 0 : (week - 1) - (every ? Math.floor((week - 1) / every) : 0) + (isLight ? 0 : ((days % 7) + 1) / 7);
     let acc = 0, phase = null;
-    for (const p of LT.data.schedule.phases) {
+    for (const p of phases()) {
       if (week > acc && week <= acc + p.weeks) { phase = { ...p, weekInPhase: week - acc }; break; }
       acc += p.weeks;
     }
@@ -109,14 +115,44 @@
     return sum;
   }
 
-  /** Các khối học của một ngày theo thứ tự trong Lịch, co giãn theo số phút mục tiêu */
+  /** Chia `total` phút theo trọng số: tổng đúng bằng total, làm tròn bội 5 khi được.
+   *  Trọng số đã khớp tổng thì giữ nguyên (phút người dùng tự đặt cho từng khối). */
+  function distribute(ws, total) {
+    total = Math.round(Number(total) || 0);
+    if (!total || !ws.length) return ws.map(() => 0);
+    const sum = ws.reduce((a, b) => a + b, 0);
+    if (sum === total) return [...ws];
+    const w = sum > 0 ? ws : ws.map(() => 1); const W = sum > 0 ? sum : ws.length;
+    const unit = total % 5 === 0 ? 5 : 1; const U = total / unit;
+    const raw = w.map((x) => (x * U) / W); const out = raw.map(Math.floor);
+    let left = U - out.reduce((a, b) => a + b, 0);
+    raw.map((r, i) => [r - out[i], i]).sort((a, b) => b[0] - a[0]).forEach(([, i]) => { if (left > 0) { out[i]++; left--; } });
+    return out.map((x) => x * unit);
+  }
+
+  /** Phút từng khối đã đặt riêng (ngoại lệ ngày > mẫu theo thứ); null = co giãn theo phút mặc định của khối */
+  function blockMins(date = new Date()) {
+    const st = S().state.settings;
+    const ov = dayOverride(date);
+    if (ov?.plan && ov.mins) return ov.mins;
+    return st.dayMins?.[String(date.getDay())] || null;
+  }
+
+  /** Giờ bắt đầu học trong ngày ('HH:MM') hoặc '' */
+  function dayStart(date = new Date()) {
+    const ov = dayOverride(date);
+    if (ov && ov.start != null) return ov.start;
+    return S().state.settings.dayStart?.[String(date.getDay())] || '';
+  }
+
+  /** Các khối học của một ngày theo thứ tự trong Lịch, co giãn cho khớp số phút mục tiêu */
   function dayBlocks(date = new Date(), target = targetMinutes(date)) {
     const st = S().state.settings;
     const blocks = planFor(date).ids.map((id) => st.blocks.find((b) => b.id === id)).filter(Boolean);
-    const full = blocks.reduce((a, b) => a + Number(b.minutes || 0), 0) || 1;
     if (!target || !blocks.length) return [];
-    const scale = target / full;
-    return blocks.map((b) => ({ ...b, minutes: Math.max(10, Math.round((b.minutes * scale) / 5) * 5) }));
+    const own = blockMins(date) || {};
+    const mins = distribute(blocks.map((b) => Number(own[b.id] ?? b.minutes) || 0), target);
+    return blocks.map((b, i) => ({ ...b, minutes: mins[i] }));
   }
   const todayBlocks = dayBlocks;
 
@@ -151,5 +187,5 @@
     return ts.length ? ts[ts.length - 1] : null;
   }
 
-  LT.progress = { allTopics, topicById, subjectOfTopic, topicProgress, tierProgress, subjectProgress, isUnlocked, canMarkDone, timeline, pace, targetMinutes, weekTargetMinutes, todayBlocks, dayBlocks, planFor, dayOverride, dueReviews, priority, latestTest, DEPENDS };
+  LT.progress = { allTopics, topicById, subjectOfTopic, topicProgress, tierProgress, subjectProgress, isUnlocked, canMarkDone, timeline, phases, distribute, blockMins, dayStart, pace, targetMinutes, weekTargetMinutes, todayBlocks, dayBlocks, planFor, dayOverride, dueReviews, priority, latestTest, DEPENDS };
 })();

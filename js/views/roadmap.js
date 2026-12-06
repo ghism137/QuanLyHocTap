@@ -28,7 +28,7 @@
 
       const kpi = (l, v, sub) => h('div.panel.kpi', h('div.label', l), h('div.stat', v, sub ? h('small', ' ' + sub) : null));
       root.append(
-        h('div.page-head', h('h1', 'Roadmap'), h('span.dim', `${subjects.length} module · lộ trình ${LT.data.schedule.phases.reduce((a, p) => a + p.weeks, 0)} tuần`)),
+        h('div.page-head', h('h1', 'Roadmap'), h('span.dim', `${subjects.length} module · lộ trình ${LT.progress.phases().reduce((a, p) => a + p.weeks, 0)} tuần`)),
         h('div.overview',
           kpi('Có nội dung', `${ready.length}`, `/ ${subjects.length} module`),
           kpi('Chủ đề xong', `${doneTopics}`, `/ ${allTopics.length}`),

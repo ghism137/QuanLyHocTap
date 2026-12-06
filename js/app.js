@@ -124,7 +124,7 @@
 
   // Dữ liệu đổi từ nơi khác (tab/app khác): vẽ lại, nhưng không cắt ngang khi đang gõ
   let redrawLater = false;
-  const typing = () => !!document.activeElement?.closest?.('input[type=text], input[type=url], input[type=number], textarea');
+  const typing = () => !!document.activeElement?.closest?.('input[type=text], input[type=url], input[type=number], input[type=time], input[type=date], select, textarea');
   LT.store.onChange((names, info) => {
     if (!info?.remote) return;
     applyTheme();
