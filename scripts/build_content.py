@@ -162,6 +162,12 @@ def main() -> int:
     ref_ids = [r["id"] for r in refs]
     if len(ref_ids) != len(set(ref_ids)):
         err("references.yaml có id trùng")
+    # Dấu phẩy không nằm trong nháy ở flow mapping tách thành khoá mới (author: A, B → author 'A', khoá 'B')
+    ref_keys = {"id", "title", "author", "type", "subject", "free", "lang", "url", "note"}
+    for r in refs:
+        extra = set(r) - ref_keys
+        if extra:
+            err(f"references.yaml [{r.get('id')}] có khoá lạ {sorted(map(str, extra))}: đặt title/author chứa dấu phẩy trong nháy")
 
     if errors:
         print("LỖI NỘI DUNG:")

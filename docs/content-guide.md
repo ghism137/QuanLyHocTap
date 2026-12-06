@@ -60,6 +60,8 @@ Id bài tập được sinh tự động từ URL (`cses-1629`, `cf-1526C2`, `lc
 - Chuỗi ngắn có dấu `:` hoặc `#` thì đặt trong nháy đơn `'...'`; nháy đơn bên trong viết `''`.
 - LaTeX trong chuỗi nháy đơn vẫn dùng một dấu `\` (YAML không xử lý escape trong nháy đơn).
 - Không dùng HTML trong nội dung: web escape mọi HTML thô.
+- Trong `	ext{}` của công thức không viết tiếng Việt có dấu (KaTeX không có glyph cho mọi ký tự); dùng chữ không dấu hoặc tiếng Anh.
+- Ở dòng flow mapping `{...}` (như `references.yaml`), giá trị có dấu phẩy phải nằm trong nháy: `author: 'Hastie, Tibshirani, Friedman'`. Không có nháy thì YAML tách phần sau dấu phẩy thành khoá mới; build báo lỗi "khoá lạ".
 
 ## Tiếng Việt và tiếng Anh
 

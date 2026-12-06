@@ -1,0 +1,116 @@
+# M1 · ML cổ điển. Tầng A–E có nội dung chi tiết (file tier-*.yaml, soạn 2026-12-06); tầng Chiều sâu còn dạng đề cương.
+# Đề cương ban đầu của tầng A–E (dòng Làm/Hiểu) lưu ở docs/ml-roadmaps.md mục 5; câu Hiểu nay nằm ở mục "Tự kiểm" cuối `knowledge` mỗi chủ đề.
+# Bậc đề cương: `locked: true` + `topics` dict (id, title, stars, src, prereq khác môn dạng 'T4·estimation-mle', practice, understand). Không đổi `id` chủ đề.
+id: 'm1'
+code: 'M1'
+title: 'ML cổ điển'
+title_en: 'Classical machine learning'
+tutor: 'gia sư machine learning (thống kê học và scikit-learn)'
+quiz_format: '2 câu suy ra hoặc chứng minh ngắn (viết rõ giả định và kỳ vọng lấy theo cái gì), 1 câu tính bằng số trên một ví dụ nhỏ cho sẵn (ma trận nhầm lẫn, phương sai của trung bình, ngưỡng theo chi phí…) và 1 tình huống thực hành: cho mô tả một pipeline scikit-learn hoặc một bộ dữ liệu, yêu cầu tìm lỗi (leakage, sai thước đo, sai cách chia dữ liệu) và sửa. Kèm 3 câu hỏi lại sẽ hỏi sau khi nộp.'
+languages: [py]
+stars_note: 'Thang ★ của nhóm ML/AI: ★ dùng được bằng thư viện, ★★ suy ra được công thức và chọn đúng công cụ, ★★★ tự cài bằng NumPy hoặc PyTorch và kiểm bằng số, ★★★★ đọc được bài báo hoặc chương sách nâng cao và chứng minh lại.'
+summary: |
+  **Mức đích L3.** 17 chủ đề ở tầng A–E có đầy đủ lý thuyết, bài tập, cài đặt tay và checkpoint; 8 chủ đề tầng Chiều sâu (ESL ADV.1–ADV.6, EM, Gaussian process) còn dạng đề cương. Học theo phụ thuộc, không gắn lịch.
+
+  Đề M1 có 6 câu; câu 1 (logistic regression) và câu 2 (phân rã bias–variance) có ω = 2. Kiểm tra lại cần trung bình ≥ 2 (chủ đề `ml-retest`).
+
+  Trục là James, Witten, Hastie, Tibshirani, Taylor, *An Introduction to Statistical Learning with Python* (ISLP, 2023, PDF miễn phí) theo checklist M1.1–M1.8: ch.2–6, 8, 9, 12, mỗi chương có lab Python chính thức. Phần đánh giá trên dữ liệu mất cân bằng (M1.7) theo tài liệu scikit-learn về thước đo, calibration và chọn ngưỡng, kết thúc bằng dự án gian lận trên bộ dữ liệu thật. ESL dùng để đọc sâu thêm và cho tầng Chiều sâu; ngày soạn, trang ESL không truy cập được nên các dẫn chiếu ESL ghi theo số mục.
+
+  Mỗi chủ đề kết thúc bằng mục **Tự kiểm (Hiểu)**. Sáu câu của đề M1 và đầu ra M1.1–M1.8 của checklist đều có checkpoint tương ứng (ghi "câu k đề M1", "checklist M1.k"). Bài tập là lab ISLP và bài "Tự cài" (cài bằng NumPy hoặc scikit-learn, tự tick khi đạt tiêu chí ghi trong tên bài).
+
+  Phụ thuộc khác môn (ghi trong nội dung, không thành tiên quyết của app): MLE, bootstrap, suy luận hồi quy, lý thuyết quyết định, PCA từ T4; SVD, phép chiếu, ma trận đối xứng từ T1; lồi, đối ngẫu, gradient từ T5; kỳ vọng và phương sai từ T3; NumPy từ P1; k-means từ A3. M1 là nền của M2 và S3.
+tiers:
+- key: 'm1-foundations'
+  name: 'Nền: học thống kê và hồi quy tuyến tính'
+  rank: 'Tầng A'
+  rating: 'ISLP ch.2–3'
+  color: 'gray'
+  file: 'tier-foundations.yaml'
+- key: 'm1-classification'
+  name: 'Phân loại'
+  rank: 'Tầng B'
+  rating: 'ISLP ch.4'
+  color: 'green'
+  file: 'tier-classification.yaml'
+- key: 'm1-model-selection'
+  name: 'Đánh giá và chọn mô hình'
+  rank: 'Tầng C'
+  rating: 'ISLP ch.5–6'
+  color: 'cyan'
+  file: 'tier-model-selection.yaml'
+- key: 'm1-nonlinear'
+  name: 'Cây, ensemble, SVM và học không giám sát'
+  rank: 'Tầng D'
+  rating: 'ISLP ch.8, 9, 12; ESL ch.10, 15'
+  color: 'blue'
+  file: 'tier-nonlinear.yaml'
+- key: 'm1-evaluation'
+  name: 'Đánh giá trên dữ liệu mất cân bằng và kiểm tra lại'
+  rank: 'Tầng E'
+  rating: 'scikit-learn (thước đo, calibration, ngưỡng)'
+  color: 'violet'
+  file: 'tier-evaluation.yaml'
+- key: 'm1-depth'
+  name: 'Chiều sâu'
+  rank: 'Chiều sâu'
+  rating: '8 chủ đề'
+  color: 'orange'
+  locked: true
+  note: 'đề cương — chưa soạn nội dung'
+  topics:
+  - id: 'ml-esl-supervised-overview'
+    title: 'ESL ch.2: tổng quan học có giám sát, lời nguyền số chiều (ADV.1)'
+    stars: 4
+    src: 'ESL ch.2 Overview of Supervised Learning'
+    prereq: ['ml-bias-variance']
+    practice: 'Làm 4 bài tập cuối chương 2 của ESL.'
+    understand: 'Vì sao trong số chiều cao hầu hết điểm nằm gần biên của khối? Hồi quy tuyến tính và kNN là hai cực của đánh đổi nào?'
+  - id: 'ml-esl-linear-shrinkage'
+    title: 'ESL ch.3: ridge co theo vector kỳ dị, lasso, LAR, PCR (ADV.2)'
+    stars: 4
+    src: 'ESL ch.3 Linear Methods for Regression'
+    prereq: ['ml-regularization-map', 'ml-pca-svd']
+    practice: 'Chứng minh ridge co thành phần theo hướng vector kỳ dị u_j của X với hệ số d_j²/(d_j² + λ); so với PCR (giữ hoặc bỏ hẳn).'
+    understand: 'Vì sao ridge co mạnh nhất theo hướng có phương sai nhỏ? LAR liên hệ với đường lasso thế nào?'
+  - id: 'ml-esl-lda-vs-logistic'
+    title: 'ESL ch.4: LDA so với logistic regression (ADV.3)'
+    stars: 4
+    src: 'ESL ch.4 Linear Methods for Classification (4.4.5)'
+    prereq: ['ml-generative-classifiers']
+    practice: 'Viết so sánh LDA và logistic về giả định và hàm mục tiêu (likelihood đầy đủ và likelihood có điều kiện); mô phỏng khi giả định Gauss sai.'
+    understand: 'Vì sao cả hai cho biên tuyến tính mà hệ số khác nhau? LDA dùng thêm thông tin gì từ phân phối của x?'
+  - id: 'ml-esl-model-assessment'
+    title: 'ESL ch.7: bậc tự do hiệu dụng, AIC, BIC, optimism (ADV.4)'
+    stars: 4
+    src: 'ESL ch.7 Model Assessment and Selection'
+    prereq: ['ml-resampling', 'ml-regularization-map']
+    practice: 'Tính bậc tự do hiệu dụng của ridge df(λ) = Σ d_j²/(d_j² + λ) và vẽ theo λ; so chọn λ bằng AIC (Cp) với CV.'
+    understand: 'Optimism của sai số train là gì và vì sao bằng 2·Σ Cov(ŷ_i, y_i)/N? Vì sao CV ước lượng sai số kỳ vọng tốt hơn sai số có điều kiện?'
+  - id: 'ml-esl-boosting-adaboost'
+    title: 'ESL ch.10 và 15: AdaBoost là forward stagewise với exponential loss (ADV.5)'
+    stars: 4
+    src: 'ESL ch.10 Boosting and Additive Trees; ch.15 Random Forests'
+    prereq: ['ml-gradient-boosting']
+    practice: 'Suy ra AdaBoost từ forward stagewise additive modeling với exponential loss; chứng minh minimizer của exponential loss là nửa log-odds.'
+    understand: 'Exponential loss khác deviance (logistic) ở đâu khi có nhãn sai? Vì sao random forest khó overfit theo số cây?'
+  - id: 'ml-esl-new-chapter'
+    title: 'Đọc một chương ESL chưa học và giải 2 bài tập (ADV.6)'
+    stars: 4
+    src: 'ESL — một chương tuỳ chọn (ví dụ ch.5 Basis Expansions, ch.9 Additive Models, ch.14 Unsupervised)'
+    prereq: ['ml-esl-supervised-overview', 'ml-esl-model-assessment']
+    practice: 'Đọc trọn một chương chưa học mà không tra nguồn khác, viết tóm tắt 1–2 trang và giải 2 bài tập.'
+    understand: 'Ý chính của chương nối với những gì đã học ở M1 ở đâu?'
+  - id: 'ml-em-mixtures'
+    title: 'Mô hình hỗn hợp Gauss và thuật toán EM'
+    stars: 4
+    src: 'Bishop, PRML ch.9 Mixture Models and EM; ESL 8.5'
+    prereq: ['ml-clustering', 'T4·estimation-mle']
+    practice: 'Cài EM cho hỗn hợp Gauss bằng NumPy, kiểm log-likelihood không giảm qua từng vòng; so với k-means và GaussianMixture.'
+    understand: 'Vì sao EM tăng log-likelihood mỗi vòng (cận dưới ELBO)? k-means là giới hạn nào của EM?'
+  - id: 'ml-gaussian-processes'
+    title: 'Hồi quy Bayes và Gaussian process'
+    stars: 4
+    src: 'Bishop, PRML ch.3 (Bayesian linear regression) và ch.6.4 (Gaussian processes); Murphy, PML 1'
+    prereq: ['ml-regularization-map', 'T4·bayesian-modeling']
+    practice: 'Cài hồi quy tuyến tính Bayes và GP regression với kernel RBF bằng NumPy, vẽ khoảng tin cậy dự đoán; chọn siêu tham số bằng marginal likelihood.'
+    understand: 'Ridge là trung bình hậu nghiệm của mô hình nào? Vì sao marginal likelihood tự phạt mô hình quá phức tạp?'

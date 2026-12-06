@@ -1,0 +1,319 @@
+# M2 · Tầng D — Kiến trúc: CNN, ResNet, normalization, attention, transformer (UDL ch.10–12; Karpathy Let's build GPT)
+- id: dl-cnn
+  title: 'Mạng tích chập: kích thước, số tham số, receptive field (câu 5 đề M2)'
+  title_en: 'Convolutional networks: shapes, parameters, receptive field'
+  stars: 2
+  hours: 6
+  prereq: [dl-pytorch-basics]
+  goals:
+    - 'Tính kích thước đầu ra và số tham số của một lớp Conv2D (câu 5 đề M2, mức L2).'
+    - 'Giải thích tính đẳng biến tịnh tiến và cách receptive field tăng theo độ sâu (mức L3).'
+    - 'Cài conv2d bằng im2col và khớp `nn.Conv2d`.'
+  knowledge: |
+    **Lớp Conv2D.** Đầu vào $C_{in} \times H \times W$, $C_{out}$ bộ lọc, mỗi bộ lọc $C_{in} \times K \times K$, stride $S$, padding $P$:
+    $$H_{out} = \Big\lfloor\frac{H + 2P - K}{S}\Big\rfloor + 1,\qquad \#\text{params} = C_{out}\,(C_{in}K^2 + 1).$$
+
+    **Câu 5 đề M2.** $3 \times 224 \times 224$, 64 bộ lọc $7 \times 7$, stride 2, padding 3:
+    - $H_{out} = \lfloor(224 + 6 - 7)/2\rfloor + 1 = \lfloor 111{,}5\rfloor + 1 = 112$; đầu ra $64 \times 112 \times 112$.
+    - Tham số: $64 \times (3 \times 49 + 1) = 64 \times 148 = 9.472$ (trong đó 64 là bias).
+    - So sánh: một lớp kết nối đầy đủ từ $3 \cdot 224^2 \approx 1{,}5\cdot10^5$ đầu vào tới $64 \cdot 112^2 \approx 8\cdot10^5$ đầu ra cần khoảng $1{,}2\cdot10^{11}$ trọng số.
+
+    **Vì sao ít tham số như vậy: hai giả định.** (1) *Cục bộ*: mỗi đầu ra chỉ nhìn một vùng $K \times K$. (2) *Chia sẻ trọng số*: cùng bộ lọc dùng ở mọi vị trí. Đó là inductive bias phù hợp với ảnh.
+
+    **Đẳng biến tịnh tiến (mức L3).** Với stride 1 và bỏ qua biên: dịch ảnh vào rồi tích chập bằng tích chập rồi dịch đầu ra, $\mathrm{conv}(T_\delta x) = T_\delta\,\mathrm{conv}(x)$. Một con mèo ở góc trái hay góc phải kích hoạt cùng bộ lọc, chỉ ở vị trí khác. Stride, pooling và lớp kết nối đầy đủ ở cuối biến đẳng biến thành gần **bất biến**: nhãn "mèo" không đổi khi dịch. Stride lớn hơn 1 phá đẳng biến chính xác (dịch 1 pixel không còn là dịch đầu ra nguyên pixel), nên CNN thực tế chỉ gần đẳng biến.
+
+    **Receptive field (mức L3).** Vùng ảnh gốc ảnh hưởng một đơn vị ở lớp $l$:
+    $$r_l = r_{l-1} + (K_l - 1)\prod_{i<l}S_i,\qquad r_0 = 1.$$
+    Ba lớp $3 \times 3$ stride 1 cho $1 + 2 + 2 + 2 = 7$: bằng một lớp $7 \times 7$ nhưng ít tham số hơn ($3 \cdot 9C^2 = 27C^2$ so với $49C^2$) và có thêm hai phi tuyến. Stride và pooling nhân tốc độ tăng: sau mỗi lần giảm mẫu, mỗi bước của lớp sau trải rộng gấp đôi trên ảnh gốc. Vì vậy mạng sâu có đơn vị ở các lớp cuối "nhìn" gần cả ảnh.
+
+    **Các thành phần khác.** Pooling (max, average) giảm kích thước không tham số; tích chập $1 \times 1$ trộn kênh, đổi số kênh; global average pooling thay lớp kết nối đầy đủ lớn ở cuối.
+
+    **im2col.** Trải mỗi vùng $C_{in}K^2$ thành một cột, được ma trận $(C_{in}K^2) \times (H_{out}W_{out})$; nhân với ma trận bộ lọc $C_{out} \times (C_{in}K^2)$ là xong tích chập. Đây là cách biến tích chập thành một phép nhân ma trận lớn.
+
+    **Tự kiểm (Hiểu)**
+    1. Tính lại đầu ra và số tham số của câu 5 đề M2; thiếu bias thì là bao nhiêu?
+    2. Tích chập đẳng biến tịnh tiến nghĩa là gì? Stride và pooling đổi điều đó thế nào?
+    3. Receptive field tăng theo độ sâu và stride ra sao? Vì sao ba lớp $3\times3$ được ưa hơn một lớp $7\times7$?
+  patterns:
+    - id: CN1
+      name: Theo dõi kích thước qua mạng tích chập
+      signs: 'Cho một kiến trúc CNN, hỏi kích thước, số tham số hoặc receptive field.'
+      approach: 'Lập bảng từng lớp: (C, H, W), K, S, P, số tham số $C_{out}(C_{in}K^2+1)$, receptive field theo công thức cộng dồn; kiểm bằng `torchinfo.summary` hoặc forward một tensor giả.'
+  problems:
+    - {name: 'Tự cài: tính tay câu 5 đề M2 (64×112×112, 9.472 tham số), kiểm bằng nn.Conv2d và sum(p.numel())', src: 'Tự cài', url: 'https://docs.pytorch.org/docs/stable/generated/torch.nn.Conv2d.html', stars: 2, pattern: CN1, core: true}
+    - {name: 'Tự cài: conv2d bằng im2col (F.unfold hoặc NumPy), khớp nn.Conv2d với stride và padding bất kỳ; kiểm đẳng biến tịnh tiến bằng số khi stride 1 và 2', src: 'Tự cài', url: 'https://cs231n.github.io/convolutional-networks/', stars: 3, pattern: CN1, core: true}
+    - {name: 'Tự cài: bảng receptive field cho các lớp của ResNet-18, kiểm bằng gradient của một đơn vị đầu ra theo ảnh đầu vào', src: 'Tự cài', url: 'https://cs231n.github.io/convolutional-networks/', stars: 3, pattern: CN1, core: false}
+    - {name: 'UDL notebook 10.3 2D Convolution', src: 'UDL', url: 'https://github.com/udlbook/udlbook/blob/main/Notebooks/Chap10/10_3_2D_Convolution.ipynb', stars: 2, pattern: CN1, core: false}
+  implement:
+    - 'Hàm `conv2d_im2col(x, w, b, stride, padding)`; kiểm receptive field thực nghiệm: đặt `requires_grad` cho ảnh, `backward` từ một đơn vị giữa bản đồ đặc trưng, đo vùng có gradient khác 0.'
+  checkpoints:
+    - {id: CP1, text: 'Câu 5 đề M2 đúng ở mức L2, có kiểm bằng PyTorch.', evidence: 'Notebook'}
+    - {id: CP2, text: 'im2col khớp nn.Conv2d; có số liệu đẳng biến và receptive field (mức L3; checklist M2.5).', evidence: 'Notebook'}
+    - {id: CP3, text: 'Trả lời bằng văn bản 3 câu Tự kiểm.', evidence: 'Ghi chú'}
+  tips:
+    - 'Thuộc công thức $\lfloor(H + 2P - K)/S\rfloor + 1$ và nhận ra mẫu: $K = 3, P = 1, S = 1$ giữ nguyên kích thước; $S = 2$ chia đôi.'
+  insights:
+    - 'Chia sẻ trọng số theo vị trí là ý tưởng mà transformer bỏ đi (attention cho mọi cặp vị trí) rồi phải bù bằng dữ liệu lớn hơn nhiều.'
+  refs:
+    - {title: 'UDL ch.10 Convolutional networks', url: 'https://udlbook.github.io/udlbook/'}
+    - {title: 'CS231n — Convolutional Neural Networks', url: 'https://cs231n.github.io/convolutional-networks/'}
+    - {title: 'PyTorch — Conv2d (công thức kích thước đầu ra)', url: 'https://docs.pytorch.org/docs/stable/generated/torch.nn.Conv2d.html'}
+
+- id: dl-resnet-cifar
+  title: 'Residual network và huấn luyện trên CIFAR-10'
+  title_en: Residual networks trained on CIFAR-10
+  stars: 3
+  hours: 10
+  prereq: [dl-cnn, dl-gradients-init, dl-regularization-adamw]
+  goals:
+    - 'Train ResNet nhỏ trên CIFAR-10 đạt trên 85% test accuracy trên Colab GPU (checklist M2.5).'
+    - 'Giải thích vì sao residual connection giải quyết shattered gradients và gradient biến mất.'
+    - 'Ghi thí nghiệm có hệ thống: mỗi thay đổi một dòng, có số đo.'
+  knowledge: |
+    **Vấn đề của mạng thẳng sâu.** Thêm lớp vào mạng không residual từ một độ sâu nào đó làm sai số **train** tăng (He et al. 2015): không phải overfit mà là tối ưu thất bại. UDL 11.1 giải thích bằng *shattered gradients*: ở mạng thẳng rất sâu, gradient tại hai đầu vào gần nhau trở nên gần như không tương quan, nên gradient tại một điểm cho rất ít thông tin về cách thay đổi ở lân cận.
+
+    **Residual block.** $h_{k} = h_{k-1} + F_k(h_{k-1})$, với $F_k$ là conv–BN–ReLU–conv–BN. Hai hệ quả:
+    - Jacobian $\partial h_k/\partial h_{k-1} = I + \partial F_k/\partial h_{k-1}$: gradient luôn có một đường đi qua các phép cộng với đạo hàm đơn vị (nhắc lại `dl-micrograd`: gradient cộng dồn qua mọi đường). Gradient không còn là tích thuần của các ma trận dễ co hay giãn.
+    - Mỗi khối chỉ học phần **hiệu chỉnh** so với đầu vào; khối "không làm gì" ($F = 0$) dễ đạt, nên thêm khối hiếm khi làm tệ đi.
+
+    Khi kích thước đổi (stride 2, tăng số kênh), đường tắt dùng tích chập $1 \times 1$ stride 2.
+
+    **Bỏ BatchNorm thì sao.** Phương sai của $h_k$ cộng dồn theo số khối: $\operatorname{Var}(h_K) \approx \sum_k\operatorname{Var}(F_k)$ tăng theo $K$. BatchNorm trong nhánh $F$ kiểm soát điều đó. Không có BN, cần thu nhỏ nhánh residual lúc khởi tạo, ví dụ khởi tạo lớp cuối của mỗi nhánh bằng 0 để ban đầu mỗi khối là hàm đồng nhất (ý tưởng của Fixup và "zero-init residual"), kèm learning rate thấp hơn hoặc warmup.
+
+    **Công thức huấn luyện CIFAR-10 đáng tin.** ResNet-18 bản cho ảnh $32 \times 32$ (lớp đầu $3 \times 3$ stride 1, bỏ max-pool) hoặc ResNet-20 kiểu bài báo gốc.
+    - Augmentation: random crop 32 với padding 4, lật ngang; chuẩn hoá theo trung bình/độ lệch chuẩn từng kênh.
+    - SGD momentum 0,9, learning rate 0,1 (batch 128), weight decay $5\cdot10^{-4}$, lịch cosine hoặc OneCycle; hoặc AdamW với lr khoảng $10^{-3}$.
+    - 20–40 epoch thường đủ để vượt 85%; mixed precision (`torch.autocast`) tăng tốc trên GPU của Colab.
+    - Đây là các giá trị khởi điểm phổ biến, không phải đáp án duy nhất; ghi lại mọi thay đổi.
+
+    **Nhật ký thí nghiệm.** Mỗi lần chạy ghi: commit/phiên bản notebook, siêu tham số, accuracy train/test theo epoch, thời gian. Đổi **một** thứ mỗi lần. Thí nghiệm tối thiểu: có/không augmentation, có/không residual (cùng độ sâu), hai lịch learning rate.
+
+    **Tự kiểm (Hiểu)**
+    1. Vì sao residual connection giải quyết shattered gradients và gradient biến mất? Viết Jacobian của một khối.
+    2. Bỏ BatchNorm thì phải đổi gì để vẫn train được?
+    3. Trong các thí nghiệm của bạn, thay đổi nào đóng góp nhiều nhất vào accuracy, và bạn biết bằng số đo nào?
+  patterns:
+    - id: RN1
+      name: Huấn luyện mạng ảnh tới một ngưỡng
+      signs: 'Có bộ dữ liệu ảnh chuẩn và một mốc accuracy cần đạt.'
+      approach: 'Kiến trúc đã biết chạy được → công thức huấn luyện chuẩn → overfit một batch để kiểm → chạy đủ → đổi một thứ mỗi lần với nhật ký → báo accuracy test một lần ở cuối.'
+  problems:
+    - {name: 'Tự cài: ResNet nhỏ trên CIFAR-10 đạt > 85% test accuracy trên Colab GPU, có nhật ký thí nghiệm (checklist M2.5)', src: 'Tự cài', url: 'https://www.cs.toronto.edu/~kriz/cifar.html', stars: 3, pattern: RN1, core: true}
+    - {name: 'Tự cài: cùng độ sâu (20 lớp) có và không có residual connection, so loss train theo epoch', src: 'Tự cài', url: 'https://arxiv.org/abs/1512.03385', stars: 3, pattern: RN1, core: true}
+    - {name: 'UDL notebook 11.1 Shattered Gradients', src: 'UDL', url: 'https://github.com/udlbook/udlbook/blob/main/Notebooks/Chap11/11_1_Shattered_Gradients.ipynb', stars: 2, pattern: RN1, core: false}
+    - {name: 'UDL notebook 11.2 Residual Networks', src: 'UDL', url: 'https://github.com/udlbook/udlbook/blob/main/Notebooks/Chap11/11_2_Residual_Networks.ipynb', stars: 2, pattern: RN1, core: false}
+  implement:
+    - 'Lớp `BasicBlock(in_ch, out_ch, stride)` có đường tắt $1\times1$ khi cần; `ResNet(blocks=[2,2,2,2])`; dùng lại `train_one_epoch`/`evaluate` của `dl-pytorch-basics`, thêm `torch.autocast` và lưu checkpoint tốt nhất theo validation.'
+  checkpoints:
+    - {id: CP1, text: 'Accuracy test CIFAR-10 > 85%, có đồ thị train/test theo epoch (checklist M2.5).', evidence: 'Notebook Colab'}
+    - {id: CP2, text: 'Nhật ký ít nhất 4 thí nghiệm, trong đó có so có/không residual.', evidence: 'Bảng'}
+    - {id: CP3, text: 'Trả lời bằng văn bản 3 câu Tự kiểm.', evidence: 'Ghi chú'}
+  tips:
+    - 'Trước khi chạy 30 epoch, chạy 1 epoch trên 10% dữ liệu để chắc mọi thứ chạy và loss giảm; rồi overfit 1 batch (`dl-training-debug`).'
+  insights:
+    - 'Khối transformer ở `dl-transformer-gpt` dùng đúng cấu trúc residual này, chỉ thay conv bằng attention và MLP, BatchNorm bằng LayerNorm.'
+  refs:
+    - {title: 'UDL ch.11 Residual networks', url: 'https://udlbook.github.io/udlbook/'}
+    - {title: 'He et al., Deep Residual Learning for Image Recognition (2015)', url: 'https://arxiv.org/abs/1512.03385'}
+    - {title: 'CIFAR-10 dataset', url: 'https://www.cs.toronto.edu/~kriz/cifar.html'}
+    - {title: 'd2l — Residual Networks (ResNet)', url: 'https://d2l.ai/chapter_convolutional-modern/resnet.html'}
+
+- id: dl-normalization
+  title: 'BatchNorm và LayerNorm: trục chuẩn hoá, train và eval (câu 4 đề M2)'
+  title_en: 'BatchNorm and LayerNorm: axes, train and eval'
+  stars: 2
+  hours: 5
+  prereq: [dl-backprop-manual]
+  goals:
+    - 'Nêu đúng trục chuẩn hoá của BatchNorm và LayerNorm và lý do transformer dùng LayerNorm (câu 4 đề M2, mức L2).'
+    - 'Giải thích BatchNorm hoạt động khác nhau giữa train và eval (mức L3).'
+    - 'Cài cả hai bằng PyTorch thuần và khớp module có sẵn.'
+  knowledge: |
+    **Công thức chung.** $y = \gamma\frac{x - \mu}{\sqrt{\sigma^2 + \epsilon}} + \beta$; các loại chỉ khác ở **tập phần tử** dùng để tính $\mu, \sigma^2$.
+
+    | | Tensor | Thống kê tính trên | Mỗi thống kê dùng cho |
+    |---|---|---|---|
+    | BatchNorm (ảnh) | $N \times C \times H \times W$ | $N, H, W$ | một kênh $C$ |
+    | BatchNorm (vector) | $N \times D$ | $N$ | một đặc trưng $D$ |
+    | LayerNorm (transformer) | $N \times T \times D$ | $D$ | một token của một mẫu |
+
+    $\gamma, \beta$ có kích thước $C$ (BatchNorm) hoặc $D$ (LayerNorm).
+
+    **Vì sao transformer dùng LayerNorm (mức L2).**
+    - LayerNorm tính trên từng token, **không phụ thuộc batch**: hoạt động y hệt khi train và khi suy luận, kể cả batch 1 và sinh từng token một.
+    - Chuỗi dài ngắn khác nhau có padding; thống kê batch trộn token thật với token đệm và trộn các vị trí khác nhau.
+    - Batch mỗi GPU của mô hình lớn thường nhỏ, làm thống kê batch nhiễu.
+    Nhiều LLM hiện đại dùng RMSNorm (chỉ chia cho căn trung bình bình phương, không trừ trung bình), rẻ hơn và cho kết quả tương đương.
+
+    **BatchNorm: train và eval (mức L3).**
+    - *Train*: dùng $\mu, \sigma^2$ của batch hiện tại (phương sai không hiệu chỉnh), đồng thời cập nhật thống kê tích luỹ: `running = (1 - m) * running + m * batch_stat` với `momentum` $m = 0{,}1$ mặc định của PyTorch (phương sai tích luỹ dùng bản hiệu chỉnh $\frac{1}{N-1}$).
+    - *Eval*: dùng `running_mean`, `running_var` cố định. Mỗi mẫu được chuẩn hoá độc lập với các mẫu khác trong batch.
+    - Vì sao phải khác: khi suy luận, dự đoán của một mẫu không được phụ thuộc vào việc nó nằm cùng batch với mẫu nào; và batch có thể chỉ có 1 mẫu.
+
+    **Các lỗi thường gặp.**
+    - Quên `model.eval()`: dự đoán đổi theo thành phần batch, và thống kê tích luỹ bị cập nhật bằng dữ liệu test.
+    - Batch rất nhỏ khi train: thống kê nhiễu, mô hình học trên phân phối khác với lúc eval.
+    - Fine-tune trên dữ liệu khác miền: thống kê tích luỹ cũ không khớp; cân nhắc đóng băng BN hoặc tính lại thống kê.
+
+    **BatchNorm có tác dụng gì.** Ổn định thang activation qua các lớp (`dl-gradients-init`), cho phép learning rate lớn hơn, và có tác dụng regularization nhẹ nhờ nhiễu của thống kê batch.
+
+    **Tự kiểm (Hiểu)**
+    1. BatchNorm và LayerNorm chuẩn hoá theo những trục nào với tensor ảnh và tensor chuỗi? Vì sao transformer dùng LayerNorm?
+    2. BatchNorm hoạt động khác nhau giữa train và eval thế nào, và vì sao phải khác?
+    3. Quên `model.eval()` trước khi đánh giá gây ra hai hậu quả nào?
+  patterns:
+    - id: NM1
+      name: Chọn và kiểm lớp chuẩn hoá
+      signs: 'Thêm normalization vào kiến trúc, hoặc kết quả eval lạ so với train.'
+      approach: 'CNN ảnh, batch đủ lớn → BatchNorm; chuỗi, batch nhỏ, suy luận từng mẫu → LayerNorm/RMSNorm; kết quả eval lạ → kiểm `model.eval()` và running stats.'
+  problems:
+    - {name: 'Tự cài: BatchNorm2d và LayerNorm bằng PyTorch thuần (có running stats), khớp nn.BatchNorm2d ở cả train và eval, khớp nn.LayerNorm (câu 4 đề M2, mức L3)', src: 'Tự cài', url: 'https://docs.pytorch.org/docs/stable/generated/torch.nn.BatchNorm2d.html', stars: 3, pattern: NM1, core: true}
+    - {name: 'Tự cài: tái hiện lỗi quên model.eval(): cùng ảnh cho dự đoán khác nhau khi nằm trong hai batch khác nhau; đo accuracy test có và không eval()', src: 'Tự cài', url: 'https://docs.pytorch.org/docs/stable/generated/torch.nn.BatchNorm2d.html', stars: 2, pattern: NM1, core: true}
+    - {name: 'UDL notebook 11.3 Batch Normalization', src: 'UDL', url: 'https://github.com/udlbook/udlbook/blob/main/Notebooks/Chap11/11_3_Batch_Normalization.ipynb', stars: 2, pattern: NM1, core: false}
+  implement:
+    - 'Lớp `MyBatchNorm2d` với `running_mean`, `running_var` đăng ký bằng `register_buffer` (để `state_dict` lưu được và `.to(device)` mang theo); nhánh `if self.training` cho hai chế độ.'
+  checkpoints:
+    - {id: CP1, text: 'Hai lớp tự cài khớp PyTorch ở cả hai chế độ; giải thích trục và lý do dùng LayerNorm (câu 4 đề M2; checklist M2.7).', evidence: 'Notebook'}
+    - {id: CP2, text: 'Thí nghiệm quên eval() có số đo.', evidence: 'Notebook'}
+    - {id: CP3, text: 'Trả lời bằng văn bản 3 câu Tự kiểm.', evidence: 'Ghi chú'}
+  tips:
+    - 'Thống kê tích luỹ là buffer, không phải tham số: nó không có gradient và không được optimizer cập nhật; nó chỉ đổi khi forward ở chế độ train.'
+  insights:
+    - 'Phép chiếu bỏ trung bình và thang trong gradient của BatchNorm (`dl-backprop-manual`) là lý do BN làm tối ưu dễ hơn: mạng không thể "trốn" bằng cách phóng to activation.'
+  refs:
+    - {title: 'UDL 11.4 Batch normalization', url: 'https://udlbook.github.io/udlbook/'}
+    - {title: 'Ba, Kiros, Hinton, Layer Normalization (2016)', url: 'https://arxiv.org/abs/1607.06450'}
+    - {title: 'PyTorch — BatchNorm2d', url: 'https://docs.pytorch.org/docs/stable/generated/torch.nn.BatchNorm2d.html'}
+    - {title: 'PyTorch — LayerNorm', url: 'https://docs.pytorch.org/docs/stable/generated/torch.nn.LayerNorm.html'}
+
+- id: dl-attention
+  title: 'Scaled dot-product và multi-head attention (câu 3 đề M2)'
+  title_en: Scaled dot-product and multi-head attention
+  stars: 3
+  hours: 8
+  prereq: [dl-pytorch-basics]
+  goals:
+    - 'Viết công thức scaled dot-product attention kèm kích thước từng tensor; giải thích $\sqrt{d_k}$, độ phức tạp theo độ dài chuỗi và causal mask (câu 3 đề M2, mức L2).'
+    - 'Cài multi-head attention từ đầu bằng PyTorch, khớp `nn.MultiheadAttention` khi dùng chung trọng số (mức L3; checklist M2.6).'
+  knowledge: |
+    **Công thức.** Chuỗi đầu vào $X$ cỡ $n \times d_{model}$.
+    $$Q = XW_Q\ (n \times d_k),\quad K = XW_K\ (n \times d_k),\quad V = XW_V\ (n \times d_v),$$
+    $$\mathrm{Attention}(Q, K, V) = \mathrm{softmax}\Big(\frac{QK^\top}{\sqrt{d_k}} + M\Big)V.$$
+    - $QK^\top$ cỡ $n \times n$: điểm tương thích giữa mỗi cặp (truy vấn $i$, khoá $j$).
+    - Softmax theo **hàng**: mỗi truy vấn có một phân phối trên các khoá.
+    - Nhân với $V$: đầu ra $n \times d_v$, mỗi hàng là trung bình có trọng số của các giá trị.
+    - Với batch $B$ và $h$ head: tensor điểm cỡ $B \times h \times n \times n$.
+
+    **Vì sao chia $\sqrt{d_k}$ (mức L2).** Giả sử các thành phần của $q$ và $k$ độc lập, trung bình 0, phương sai 1. Khi đó $q^\top k = \sum_{i=1}^{d_k}q_ik_i$ có trung bình 0 và phương sai $d_k$ (tổng $d_k$ số hạng phương sai 1). Với $d_k = 64$, độ lệch chuẩn là 8: logit lớn đẩy softmax gần one-hot, nơi gradient gần 0. Chia $\sqrt{d_k}$ đưa phương sai về 1.
+
+    **Độ phức tạp.** Tính $QK^\top$ tốn $O(n^2d_k)$ phép tính và $O(n^2)$ bộ nhớ cho ma trận điểm (mỗi head). Chiếu $Q, K, V$ tốn $O(n\,d_{model}^2)$. Với chuỗi dài, phần $n^2$ chiếm ưu thế: gấp đôi độ dài thì gấp bốn chi phí attention.
+
+    **Causal mask.** Mô hình sinh văn bản không được nhìn token tương lai: $M_{ij} = -\infty$ khi $j > i$, bằng 0 khi $j \le i$. Sau softmax các vị trí đó có trọng số 0 đúng. Ma trận attention thành tam giác dưới.
+
+    **Multi-head.** $h$ head, mỗi head có $W_Q^{(r)}, W_K^{(r)}, W_V^{(r)}$ riêng với $d_k = d_v = d_{model}/h$; nối $h$ đầu ra rồi nhân $W_O$ ($d_{model} \times d_{model}$). Tổng chi phí gần bằng một head đầy đủ chiều, nhưng mỗi head có thể học một kiểu quan hệ khác nhau.
+
+    **Khớp `nn.MultiheadAttention` (mức L3).** Các chi tiết dễ sai:
+    - `in_proj_weight` cỡ $3E \times E$ chồng $W_Q, W_K, W_V$ theo thứ tự đó (mỗi khối $E \times E$, tính $xW^\top + b$); `out_proj` là $W_O$.
+    - Mặc định `batch_first=False`: tensor cỡ $(n, B, E)$.
+    - `attn_mask` dạng bool: `True` nghĩa là **bị chặn**. Dạng float: cộng vào điểm.
+    - Trọng số attention trả về mặc định là trung bình qua các head (`average_attn_weights=True`).
+    - Đặt `dropout=0` khi so khớp.
+
+    **Đẳng biến hoán vị.** Self-attention không mask cho đầu ra hoán vị theo đúng cách đầu vào bị hoán vị: nó không biết thứ tự. Vì vậy transformer cần positional embedding (`dl-transformer-gpt`).
+
+    **Tự kiểm (Hiểu)**
+    1. Viết công thức kèm kích thước từng tensor (có batch và head).
+    2. Vì sao chia cho $\sqrt{d_k}$? Lập luận bằng phương sai của $q^\top k$.
+    3. Độ phức tạp theo độ dài chuỗi là bao nhiêu và đến từ đâu? Causal mask làm gì?
+  patterns:
+    - id: AT1
+      name: Khớp một module có sẵn
+      signs: 'Cài lại một lớp chuẩn (attention, norm, conv) và cần chứng minh đúng.'
+      approach: 'Đọc tài liệu để biết cách lưu trọng số và quy ước (thứ tự, chuyển vị, layout batch, nghĩa của mask) → nạp chung trọng số → tắt ngẫu nhiên → so `torch.allclose` đầu ra và trọng số attention.'
+  problems:
+    - {name: 'Tự cài: viết công thức scaled dot-product attention kèm kích thước, lập luận phương sai của qᵀk, độ phức tạp, causal mask (câu 3 đề M2, mức L2)', src: 'Tự cài', url: 'https://arxiv.org/abs/1706.03762', stars: 2, pattern: AT1, core: true}
+    - {name: 'Tự cài: multi-head attention từ đầu bằng PyTorch, nạp chung trọng số và khớp nn.MultiheadAttention cả có và không causal mask (câu 3 đề M2, mức L3)', src: 'Tự cài', url: 'https://docs.pytorch.org/docs/stable/generated/torch.nn.MultiheadAttention.html', stars: 3, pattern: AT1, core: true}
+    - {name: 'Tự cài: đo thực nghiệm phương sai của qᵀk theo d_k và độ nhọn của softmax khi bỏ √d_k', src: 'Tự cài', url: 'https://arxiv.org/abs/1706.03762', stars: 2, pattern: AT1, core: false}
+    - {name: 'UDL notebook 12.2 Multihead Self-Attention', src: 'UDL', url: 'https://github.com/udlbook/udlbook/blob/main/Notebooks/Chap12/12_2_Multihead_Self_Attention.ipynb', stars: 2, pattern: AT1, core: false}
+  implement:
+    - 'Lớp `MyMHA(E, h)` với `forward(x, causal)`: chiếu, `view(B, n, h, d).transpose(1, 2)`, điểm, mask bằng `masked_fill(-inf)`, softmax, nhân V, gộp head, `out_proj`; hàm `load_from(mha)` cắt `in_proj_weight` thành ba khối; so cả với `F.scaled_dot_product_attention(is_causal=True)`.'
+  checkpoints:
+    - {id: CP1, text: 'Bản viết câu 3 đề M2 mức L2.', evidence: 'Ghi chú'}
+    - {id: CP2, text: 'MHA tự cài khớp nn.MultiheadAttention (allclose) có và không mask (mức L3; checklist M2.6).', evidence: 'Notebook'}
+    - {id: CP3, text: 'Trả lời bằng văn bản 3 câu Tự kiểm.', evidence: 'Ghi chú'}
+  tips:
+    - 'Khi không khớp: so từng bước (Q sau chiếu, điểm trước softmax, trọng số sau softmax) với các tensor trung gian; lỗi thường nằm ở chuyển vị trọng số hoặc nghĩa ngược của mask bool.'
+  insights:
+    - 'Bộ nhớ $O(n^2)$ của ma trận điểm là thứ FlashAttention tránh (CS336, Chiều sâu M3) và là lý do KV cache chỉ lưu K, V chứ không lưu điểm (`llm-inference-optimization`).'
+  lang:
+    py: |
+      - `torch.triu(torch.ones(n, n, dtype=torch.bool), diagonal=1)` là mask causal theo quy ước "True = chặn" của `nn.MultiheadAttention`.
+      - `F.scaled_dot_product_attention(q, k, v, is_causal=True)` dùng kernel tối ưu (Flash/memory-efficient) khi có thể.
+  refs:
+    - {title: 'UDL ch.12 Transformers', url: 'https://udlbook.github.io/udlbook/'}
+    - {title: 'Vaswani et al., Attention Is All You Need (2017)', url: 'https://arxiv.org/abs/1706.03762'}
+    - {title: 'PyTorch — MultiheadAttention', url: 'https://docs.pytorch.org/docs/stable/generated/torch.nn.MultiheadAttention.html'}
+    - {title: 'd2l — Multi-Head Attention', url: 'https://d2l.ai/chapter_attention-mechanisms-and-transformers/multihead-attention.html'}
+
+- id: dl-transformer-gpt
+  title: 'Transformer decoder: Let''s build GPT'
+  title_en: 'Transformer decoder: building GPT'
+  stars: 3
+  hours: 10
+  prereq: [dl-attention, dl-normalization, dl-resnet-cifar]
+  goals:
+    - 'Gõ lại GPT mức ký tự của Karpathy và huấn luyện trên tiny Shakespeare (checklist M2.6).'
+    - 'Giải thích từng thành phần của một block (attention, MLP, residual, LayerNorm, positional embedding) và đo đóng góp của nó bằng thí nghiệm bỏ đi.'
+    - 'Phân biệt pre-norm và post-norm.'
+  knowledge: |
+    **Bài toán.** Mô hình ngôn ngữ mức ký tự: cho chuỗi $x_1..x_t$, dự đoán phân phối của $x_{t+1}$. Loss là cross-entropy trên mọi vị trí cùng lúc nhờ causal mask: một chuỗi độ dài $T$ cho $T$ bài dự đoán (`dl-loss-likelihood`).
+
+    **Kiến trúc** (như trong video, pre-norm kiểu GPT-2):
+    ```text
+    x = tok_emb(idx) + pos_emb(arange(T))      # (B, T, C)
+    lặp N lần:
+        x = x + MultiHeadAttention(LayerNorm(x))   # trao đổi thông tin giữa các vị trí (causal)
+        x = x + MLP(LayerNorm(x))                  # xử lý từng vị trí: C -> 4C -> C
+    logits = lm_head(LayerNorm(x))             # (B, T, vocab)
+    ```
+    - *Attention* là bước "giao tiếp" giữa các token; *MLP* là bước "tính toán" trên từng token.
+    - *Residual* và *LayerNorm* làm mạng sâu train được (`dl-resnet-cifar`, `dl-normalization`).
+    - *Positional embedding* cần vì self-attention không biết thứ tự (`dl-attention`); GPT-2 học một embedding cho mỗi vị trí đến `block_size`.
+
+    **Pre-norm và post-norm.** Transformer gốc dùng post-norm: $x = \mathrm{LN}(x + F(x))$; LayerNorm nằm trên đường residual nên gradient phải đi qua nó ở mỗi lớp, mạng sâu khó train và rất cần warmup. Pre-norm (GPT-2 trở đi): $x = x + F(\mathrm{LN}(x))$; đường residual sạch từ đầu tới cuối, ổn định hơn. Pre-norm cần thêm một LayerNorm cuối trước `lm_head`.
+
+    **Huấn luyện.** Lấy ngẫu nhiên các đoạn độ dài `block_size`; target là đoạn lệch 1 ký tự. AdamW, learning rate khoảng $3\cdot10^{-4}$, dropout khi mô hình đủ lớn để overfit. Loss validation ban đầu phải xấp xỉ $\log(\text{vocab})$ ($\log 65 \approx 4{,}17$ với tiny Shakespeare). Mô hình lớn nhất trong video (6 lớp, 6 head, 384 chiều) có khoảng 10 triệu tham số và cần GPU.
+
+    **Sinh văn bản.** Lặp: lấy logit ở vị trí cuối, softmax, lấy mẫu, nối vào, cắt về `block_size` gần nhất. Các chiến lược giải mã (temperature, top-k) ở A3 (`llm-decoding`) và M3.
+
+    **Thí nghiệm bỏ thành phần (ablation).** Cùng số bước và seed, mỗi lần bỏ một thứ: residual, LayerNorm, positional embedding, multi-head (thay bằng 1 head cùng chiều), MLP. So loss validation cuối. Đây là cách biến "vì sao có thành phần X" thành con số.
+
+    **Tự kiểm (Hiểu)**
+    1. Pre-norm và post-norm khác nhau ở đâu, và vì sao pre-norm ổn định hơn?
+    2. Positional embedding cần vì attention có tính chất gì? Bỏ nó đi thì loss tăng bao nhiêu trong thí nghiệm của bạn?
+    3. Vì sao một chuỗi độ dài $T$ cho $T$ bài dự đoán trong một lần forward?
+  patterns:
+    - id: GP1
+      name: Ablation có kiểm soát
+      signs: 'Muốn biết một thành phần đóng góp bao nhiêu.'
+      approach: 'Cố định dữ liệu, seed, số bước, lịch lr → bỏ một thành phần mỗi lần → báo loss validation cuối (trung bình 2–3 seed nếu chênh lệch nhỏ) → bảng.'
+  problems:
+    - {name: 'Karpathy: Let''s build GPT: from scratch, in code, spelled out (gõ lại tới mô hình đầy đủ, huấn luyện trên tiny Shakespeare)', src: 'Karpathy', url: 'https://github.com/karpathy/ng-video-lecture', stars: 3, pattern: GP1, core: true}
+    - {name: 'Tự cài: bảng ablation trên GPT ký tự: bỏ residual, bỏ LayerNorm, bỏ positional embedding, 1 head, bỏ MLP; so loss validation', src: 'Tự cài', url: 'https://github.com/karpathy/ng-video-lecture', stars: 3, pattern: GP1, core: true}
+    - {name: 'Tự cài: đổi block sang post-norm, so độ ổn định với và không warmup ở 6 và 12 lớp', src: 'Tự cài', url: 'https://arxiv.org/abs/1706.03762', stars: 3, pattern: GP1, core: false}
+    - {name: 'Tự cài: thay attention tự viết bằng MyMHA của dl-attention và kiểm loss không đổi', src: 'Tự cài', url: 'https://github.com/karpathy/ng-video-lecture', stars: 2, pattern: GP1, core: false}
+  implement:
+    - 'Một file `gpt.py` gọn (khoảng 200 dòng) với `GPTConfig`, `Block`, `GPT.forward`, `GPT.generate`; script huấn luyện ghi loss train/val mỗi N bước; chạy được cả CPU (mô hình nhỏ) và Colab GPU (mô hình 10 triệu tham số).'
+  checkpoints:
+    - {id: CP1, text: 'GPT ký tự huấn luyện xong, có đường loss và mẫu văn bản sinh ra (checklist M2.6).', evidence: 'Notebook'}
+    - {id: CP2, text: 'Bảng ablation 5 dòng có giải thích.', evidence: 'Bảng'}
+    - {id: CP3, text: 'Trả lời bằng văn bản 3 câu Tự kiểm.', evidence: 'Ghi chú'}
+  tips:
+    - 'Làm ablation trên mô hình nhỏ (chạy vài phút trên CPU hoặc GPU) rồi mới chạy bản lớn; chênh lệch giữa các dòng thường giữ nguyên thứ tự.'
+  insights:
+    - 'M3 (`llm-gpt-model`) gõ lại GPT-2 124M với tokenizer BPE; khác biệt chính so với bản này là tokenizer và quy mô, kiến trúc gần như giữ nguyên.'
+  refs:
+    - {title: 'Karpathy, Zero to Hero — Let''s build GPT', url: 'https://karpathy.ai/zero-to-hero.html'}
+    - {title: 'karpathy/ng-video-lecture (code của video)', url: 'https://github.com/karpathy/ng-video-lecture'}
+    - {title: 'karpathy/nanoGPT', url: 'https://github.com/karpathy/nanoGPT'}
+    - {title: 'UDL ch.12 Transformers (phần decoder và GPT-3)', url: 'https://udlbook.github.io/udlbook/'}

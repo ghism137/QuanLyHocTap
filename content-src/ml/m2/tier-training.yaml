@@ -1,0 +1,232 @@
+# M2 · Tầng B — Loss, tối ưu và khởi tạo (UDL ch.5–7; Karpathy makemore phần 3–4)
+- id: dl-loss-likelihood
+  title: 'Hàm loss từ likelihood: MSE, cross-entropy'
+  title_en: Loss functions from maximum likelihood
+  stars: 2
+  hours: 5
+  prereq: [dl-shallow-deep-networks]
+  goals:
+    - 'Suy ra MSE từ giả định đầu ra Gauss và cross-entropy từ Bernoulli và categorical (checklist M2.2).'
+    - 'Giải thích cross-entropy bằng KL cộng hằng số.'
+    - 'Cài softmax cross-entropy ổn định số.'
+  knowledge: |
+    **Công thức chung (UDL ch.5).** Mạng không dự đoán thẳng $y$ mà dự đoán **tham số** $\theta = f(x; \phi)$ của một phân phối $P(y \mid \theta)$. Loss là âm log-likelihood:
+    $$L(\phi) = -\sum_i \log P\big(y_i \mid f(x_i; \phi)\big).$$
+    Ba bước: chọn phân phối hợp với miền của $y$ → cho mạng dự đoán tham số của nó (qua hàm biến đổi đưa về đúng miền) → lấy âm log-likelihood. Dự đoán: lấy mode hoặc trung bình của phân phối.
+
+    **Hồi quy, Gauss → MSE.** $y \sim \mathcal{N}(\mu, \sigma^2)$ với $\mu = f(x; \phi)$, $\sigma$ cố định:
+    $$-\log P(y \mid \mu) = \frac{(y - \mu)^2}{2\sigma^2} + \frac12\log(2\pi\sigma^2).$$
+    Số hạng thứ hai và hệ số $1/(2\sigma^2)$ không phụ thuộc $\phi$, nên cực tiểu NLL ⇔ cực tiểu $\sum(y_i - \mu_i)^2$. Nếu cho mạng dự đoán cả $\sigma^2(x)$ (qua softplus để dương), ta được hồi quy dị phương sai: số hạng $\log\sigma^2$ không còn bỏ được.
+
+    **Nhị phân, Bernoulli → binary cross-entropy.** $\lambda = \sigma(f(x))$, $-\log P = -[y\log\lambda + (1-y)\log(1-\lambda)]$ (đã suy ra ở M1 `ml-logistic-regression`).
+
+    **Nhiều lớp, categorical → cross-entropy.** $\lambda = \mathrm{softmax}(f(x))$, $-\log P(y = k) = -\log\lambda_k = -z_k + \log\sum_j e^{z_j}$.
+
+    **Cross-entropy và KL.** Với phân phối thực nghiệm $q$ (one-hot ở nhãn) và dự đoán $p$:
+    $$H(q, p) = -\sum_k q_k\log p_k = H(q) + \mathrm{KL}(q\,\|\,p).$$
+    $H(q)$ không phụ thuộc mô hình, nên cực tiểu cross-entropy ⇔ cực tiểu KL từ phân phối dữ liệu tới phân phối mô hình (T3 `entropy-kl`).
+
+    **Ổn định số.** $\log\sum_j e^{z_j} = m + \log\sum_j e^{z_j - m}$ với $m = \max_j z_j$. Không tính `log(softmax(z))` theo hai bước: softmax có thể ra đúng 0 rồi log ra $-\infty$.
+
+    **Tự kiểm (Hiểu)**
+    1. Mạng dự đoán tham số của phân phối nào thì loss là MSE, BCE, CE?
+    2. Vì sao cross-entropy bằng KL cộng hằng số? Hằng số đó là gì?
+    3. Muốn mạng dự đoán cả độ bất định của hồi quy thì đổi loss thế nào?
+  patterns:
+    - id: LL1
+      name: Thiết kế loss từ phân phối
+      signs: 'Đầu ra có miền đặc biệt (dương, đếm, xác suất, nhiều nhãn).'
+      approach: 'Chọn phân phối (Gauss, Bernoulli, categorical, Poisson, von Mises) → hàm đưa đầu ra mạng về miền tham số (softplus, sigmoid, softmax, exp) → âm log-likelihood.'
+  problems:
+    - {name: 'UDL notebook 5.3 Multiclass Cross-entropy Loss', src: 'UDL', url: 'https://github.com/udlbook/udlbook/blob/main/Notebooks/Chap05/5_3_Multiclass_Cross_entropy_Loss.ipynb', stars: 2, pattern: LL1, core: true}
+    - {name: 'Tự cài: suy ra MSE từ Gauss, BCE từ Bernoulli, CE từ categorical bằng văn bản; viết loss Poisson cho dữ liệu đếm (checklist M2.2)', src: 'Tự cài', url: 'https://udlbook.github.io/udlbook/', stars: 2, pattern: LL1, core: true}
+    - {name: 'Tự cài: log-softmax ổn định bằng log-sum-exp, so với F.cross_entropy khi logit lớn tới 1000', src: 'Tự cài', url: 'https://docs.pytorch.org/docs/stable/generated/torch.nn.CrossEntropyLoss.html', stars: 2, pattern: LL1, core: false}
+    - {name: 'UDL notebook 5.1 Least Squares Loss', src: 'UDL', url: 'https://github.com/udlbook/udlbook/blob/main/Notebooks/Chap05/5_1_Least_Squares_Loss.ipynb', stars: 1, pattern: LL1, core: false}
+  implement:
+    - 'Hồi quy dị phương sai: mạng hai đầu ra $(\mu, \log\sigma^2)$, loss NLL Gauss đầy đủ, dữ liệu có nhiễu tăng theo $x$; vẽ $\mu \pm 2\sigma$.'
+  checkpoints:
+    - {id: CP1, text: 'Ba phép suy ra đúng (checklist M2.2).', evidence: 'Ghi chú'}
+    - {id: CP2, text: 'Notebook 5.3 xong; hồi quy dị phương sai vẽ được dải bất định hợp lý.', evidence: 'Notebook'}
+    - {id: CP3, text: 'Trả lời bằng văn bản 3 câu Tự kiểm.', evidence: 'Ghi chú'}
+  tips:
+    - 'Cho mạng dự đoán $\log\sigma^2$ thay vì $\sigma^2$: không cần ràng buộc dấu và ổn định hơn khi tối ưu.'
+  insights:
+    - 'Cùng công thức "mạng dự đoán tham số phân phối" là nền của mô hình ngôn ngữ ở M3: mỗi bước mạng dự đoán phân phối categorical trên từ vựng.'
+  refs:
+    - {title: 'UDL ch.5 Loss functions', url: 'https://udlbook.github.io/udlbook/'}
+    - {title: 'PyTorch — CrossEntropyLoss', url: 'https://docs.pytorch.org/docs/stable/generated/torch.nn.CrossEntropyLoss.html'}
+
+- id: dl-optimizers
+  title: 'SGD, momentum, Adam và lịch learning rate'
+  title_en: SGD, momentum, Adam and learning-rate schedules
+  stars: 2
+  hours: 6
+  prereq: [dl-loss-likelihood]
+  goals:
+    - 'Viết công thức cập nhật của SGD, momentum, Adam (có bias correction).'
+    - 'Cài ba thuật toán bằng NumPy và so quỹ đạo trên hàm Rosenbrock.'
+    - 'Chọn learning rate và lịch learning rate có lý do.'
+  knowledge: |
+    **SGD.** Mỗi bước lấy một batch $\mathcal{B}$, $\phi \leftarrow \phi - \alpha\nabla L_{\mathcal{B}}(\phi)$. Gradient của batch là ước lượng không chệch nhưng có nhiễu của gradient toàn bộ; nhiễu giảm theo $1/|\mathcal{B}|$. Nhiễu không hẳn có hại: nó giúp thoát điểm yên ngựa và có tác dụng regularization ngầm (UDL 9.2).
+
+    **Momentum.** $m \leftarrow \beta m + \nabla L$, $\phi \leftarrow \phi - \alpha m$ ($\beta \approx 0{,}9$). Trung bình trượt của gradient: các thành phần đổi dấu liên tục (dao động qua lại trong thung lũng hẹp) triệt tiêu nhau; thành phần cùng dấu (dọc theo đáy thung lũng) cộng dồn, tăng tốc tới khoảng $1/(1 - \beta)$ lần. Nesterov tính gradient ở điểm "nhìn trước" $\phi - \alpha\beta m$.
+
+    **Adam.** Hai trung bình trượt, của gradient và của bình phương gradient (từng toạ độ):
+    $$m_t = \beta_1 m_{t-1} + (1 - \beta_1)g_t,\qquad v_t = \beta_2 v_{t-1} + (1 - \beta_2)g_t^2,$$
+    $$\hat m_t = \frac{m_t}{1 - \beta_1^t},\quad \hat v_t = \frac{v_t}{1 - \beta_2^t},\qquad \phi \leftarrow \phi - \alpha\frac{\hat m_t}{\sqrt{\hat v_t} + \epsilon}.$$
+    - Mỗi toạ độ có bước riêng, chuẩn hoá theo độ lớn gradient của chính nó: tham số ít được cập nhật hoặc gradient nhỏ vẫn tiến đều.
+    - **Bias correction**: $m_0 = v_0 = 0$ nên ở các bước đầu $m_t, v_t$ bị kéo về 0. Ví dụ $t = 1$: $m_1 = (1 - \beta_1)g_1$, chia cho $1 - \beta_1$ mới ra $g_1$. Không sửa thì $v$ (với $\beta_2 = 0{,}999$) nhỏ hơn thật cả nghìn lần ở đầu và bước đầu tiên quá lớn.
+    - Mặc định $\beta_1 = 0{,}9$, $\beta_2 = 0{,}999$, $\epsilon = 10^{-8}$.
+
+    **Learning rate** là siêu tham số quan trọng nhất. Thử theo thang log (1e-4, 3e-4, 1e-3, 3e-3…). Quá lớn: loss dao động hoặc NaN. Quá nhỏ: giảm chậm và dừng ở chỗ kém.
+
+    **Lịch learning rate.**
+    - *Warmup*: tăng tuyến tính từ gần 0 trong vài trăm tới vài nghìn bước đầu, khi thống kê của Adam và của BatchNorm chưa ổn định. Gần như bắt buộc với transformer.
+    - *Giảm dần*: step decay, cosine (giảm theo nửa chu kỳ cos về gần 0), OneCycle (tăng rồi giảm).
+    - Learning rate lớn ở đầu để đi nhanh, nhỏ ở cuối để ổn định quanh cực tiểu.
+
+    Liên hệ khác môn: SGD và tốc độ hội tụ ở T5 (`sgd-ml-optimization`).
+
+    **Tự kiểm (Hiểu)**
+    1. Momentum làm mượt hướng nào và tăng tốc hướng nào?
+    2. Vì sao Adam cần bias correction ở các bước đầu? Tính $\hat m_1$ để thấy.
+    3. Vì sao transformer gần như luôn cần warmup?
+  patterns:
+    - id: OP1
+      name: Chọn optimizer và learning rate
+      signs: 'Bắt đầu huấn luyện một mô hình mới.'
+      approach: 'AdamW với lr quét log-scale trên vài trăm bước → chọn lr lớn nhất mà loss còn giảm ổn định → thêm warmup + cosine; SGD momentum khi theo công thức đã biết (CNN ảnh).'
+  problems:
+    - {name: 'UDL notebook 6.5 Adam', src: 'UDL', url: 'https://github.com/udlbook/udlbook/blob/main/Notebooks/Chap06/6_5_Adam.ipynb', stars: 2, pattern: OP1, core: true}
+    - {name: 'Tự cài: SGD, momentum, Adam bằng NumPy trên hàm Rosenbrock, vẽ quỹ đạo trên đồ thị đồng mức; tắt bias correction để thấy bước đầu quá lớn', src: 'Tự cài', url: 'https://arxiv.org/abs/1412.6980', stars: 2, pattern: OP1, core: true}
+    - {name: 'Tự cài: optimizer tự viết khớp torch.optim.Adam trên MLP sau 100 bước (sai lệch tham số < 1e-6)', src: 'Tự cài', url: 'https://docs.pytorch.org/docs/stable/generated/torch.optim.Adam.html', stars: 3, pattern: OP1, core: false}
+    - {name: 'UDL notebook 6.4 Momentum', src: 'UDL', url: 'https://github.com/udlbook/udlbook/blob/main/Notebooks/Chap06/6_4_Momentum.ipynb', stars: 1, pattern: OP1, core: false}
+  implement:
+    - 'Lớp `Optimizer` với `step(params, grads)` cho SGD, Momentum, Adam; quét lr theo log-scale cho MLP xoắn ốc, vẽ loss cuối theo lr của từng optimizer.'
+  checkpoints:
+    - {id: CP1, text: 'Ba optimizer tự cài có đồ thị quỹ đạo; có minh hoạ tác dụng của bias correction (checklist M2.2).', evidence: 'Notebook'}
+    - {id: CP2, text: 'Trả lời bằng văn bản 3 câu Tự kiểm.', evidence: 'Ghi chú'}
+  tips:
+    - 'Khi đổi batch size, learning rate thường phải đổi theo (với SGD, tăng batch k lần thì thử tăng lr khoảng k lần, kèm warmup).'
+  insights:
+    - 'Cách Adam chia cho $\sqrt{v}$ là lý do L2 và weight decay không còn tương đương (`dl-regularization-adamw`, câu 7 đề M2).'
+  refs:
+    - {title: 'UDL ch.6 Fitting models', url: 'https://udlbook.github.io/udlbook/'}
+    - {title: 'Kingma & Ba, Adam: A Method for Stochastic Optimization (2014)', url: 'https://arxiv.org/abs/1412.6980'}
+    - {title: 'CS231n — Neural Networks Part 3: Learning and Evaluation', url: 'https://cs231n.github.io/neural-networks-3/'}
+
+- id: dl-gradients-init
+  title: 'Gradient biến mất, bùng nổ và khởi tạo He (câu 2 đề M2)'
+  title_en: Vanishing and exploding gradients; He initialization
+  stars: 3
+  hours: 7
+  prereq: [dl-optimizers, dl-mlp-numpy]
+  goals:
+    - 'Giải thích vì sao gradient biến mất hoặc bùng nổ trong mạng sâu, và ReLU, khởi tạo, residual connection, normalization giúp ở đâu (câu 2 đề M2, mức L2).'
+    - 'Suy ra khởi tạo He $\operatorname{Var}(W) = 2/n_{in}$ bằng lập luận giữ phương sai qua các lớp (mức L3).'
+    - 'Đo histogram activation và gradient theo lớp để chẩn đoán (checklist M2.3).'
+  knowledge: |
+    **Vì sao gradient biến mất hoặc bùng nổ.** Theo backprop, gradient ở lớp đầu là tích của nhiều ma trận Jacobian, một ma trận cho mỗi lớp:
+    $$\frac{\partial L}{\partial h_1} = \frac{\partial L}{\partial h_K}\prod_{k=K}^{2}\frac{\partial h_k}{\partial h_{k-1}},\qquad \frac{\partial h_k}{\partial h_{k-1}} = \operatorname{diag}\big(a'(z_k)\big)\,\Omega_{k-1}.$$
+    Nếu mỗi thừa số co độ lớn khoảng $c$ lần, sau $K$ lớp gradient nhân $c^K$: $c < 1$ thì biến mất, $c > 1$ thì bùng nổ. Với $K = 50$, $c = 0{,}9$ đã cho $0{,}005$; $c = 1{,}1$ cho $117$. Chiều forward cũng vậy: activation co về 0 hoặc phình ra.
+
+    **Bốn cơ chế giúp (mức L2).**
+    1. **ReLU**: đạo hàm bằng 1 ở vùng dương, không bị bão hoà như sigmoid ($\sigma' \le 1/4$, nên mỗi lớp sigmoid co gradient ít nhất 4 lần) hay tanh ở hai đầu.
+    2. **Khởi tạo**: chọn thang của $\Omega$ sao cho phương sai activation (forward) và gradient (backward) giữ gần không đổi qua các lớp, tức $c \approx 1$ lúc bắt đầu.
+    3. **Residual connection**: $h_k = h_{k-1} + F(h_{k-1})$ nên Jacobian là $I + \partial F/\partial h$; luôn có đường đi với đạo hàm bằng đơn vị qua mọi lớp (`dl-resnet-cifar`).
+    4. **Normalization** (BatchNorm, LayerNorm): đưa pre-activation về trung bình 0, phương sai 1 ở mỗi lớp, nên thang của activation không trôi theo độ sâu bất kể trọng số (`dl-normalization`).
+
+    **Suy ra khởi tạo He (mức L3).** Lớp $z_k = \Omega h_{k-1}$, $h_{k-1} = \mathrm{ReLU}(z_{k-1})$, với $n_{in}$ đầu vào. Giả định các trọng số độc lập, trung bình 0, phương sai $\sigma_\Omega^2$, độc lập với $h$; và $z_{k-1}$ đối xứng quanh 0. Với một thành phần $z_k = \sum_{j=1}^{n_{in}}\Omega_j h_j$:
+    $$\operatorname{Var}(z_k) = n_{in}\operatorname{Var}(\Omega_j h_j) = n_{in}\,\sigma_\Omega^2\,\mathbb{E}[h_j^2]$$
+    (vì $\mathbb{E}[\Omega_j] = 0$ nên $\operatorname{Var}(\Omega_j h_j) = \mathbb{E}[\Omega_j^2]\mathbb{E}[h_j^2]$). Do $z_{k-1}$ đối xứng quanh 0, ReLU giữ đúng một nửa khối lượng: $\mathbb{E}[h_j^2] = \mathbb{E}[\mathrm{ReLU}(z)^2] = \frac12\mathbb{E}[z^2] = \frac12\operatorname{Var}(z_{k-1})$. Vậy
+    $$\operatorname{Var}(z_k) = \frac{n_{in}\,\sigma_\Omega^2}{2}\operatorname{Var}(z_{k-1}).$$
+    Để phương sai không đổi qua lớp cần $\frac{n_{in}\sigma_\Omega^2}{2} = 1$, tức $\sigma_\Omega^2 = 2/n_{in}$. Lập luận tương tự cho chiều backward cho $2/n_{out}$; He chọn theo $n_{in}$ (giữ forward). Xavier/Glorot cho tanh (gần tuyến tính quanh 0, không có thừa số $\frac12$) dùng $2/(n_{in} + n_{out})$, thoả hiệp hai chiều.
+
+    **Chẩn đoán (Karpathy makemore phần 3).**
+    - Loss ở bước 0 phải gần $\log(\text{số lớp})$; ví dụ 27 ký tự cho $\log 27 \approx 3{,}30$. Loss đầu cao hơn nhiều nghĩa là logit ban đầu quá lớn, mạng "tự tin sai": thu nhỏ lớp cuối.
+    - Histogram activation của từng lớp: tanh mà phần lớn giá trị ở $\pm 1$ là bão hoà, gradient bị chặn.
+    - Tỉ lệ $\|\Delta\phi\|/\|\phi\|$ mỗi bước nên khoảng $10^{-3}$; nhỏ hơn nhiều là lr quá nhỏ, lớn hơn nhiều là quá lớn.
+
+    **Tự kiểm (Hiểu)**
+    1. Vì sao gradient biến mất hoặc bùng nổ? Viết gradient như tích các Jacobian.
+    2. ReLU, khởi tạo, residual connection và normalization mỗi cái chữa ở đâu?
+    3. Suy ra $\operatorname{Var}(W) = 2/n_{in}$; thừa số $\frac12$ đến từ đâu, và vì sao Xavier không có nó?
+  patterns:
+    - id: GI1
+      name: Giữ phương sai qua các lớp
+      signs: 'Thiết kế khởi tạo hoặc chẩn đoán mạng sâu không học.'
+      approach: 'Viết Var(z_k) theo Var(z_{k-1}) → hệ số phải bằng 1 → ra thang khởi tạo; đo histogram activation và gradient theo lớp để kiểm.'
+  problems:
+    - {name: 'Tự cài: suy ra khởi tạo He Var(W) = 2/n_in và viết giải thích bốn cơ chế chống gradient biến mất (câu 2 đề M2, mức L3)', src: 'Tự cài', url: 'https://arxiv.org/abs/1502.01852', stars: 3, pattern: GI1, core: true}
+    - {name: 'Tự cài: mạng 50 lớp ReLU, histogram activation và gradient theo lớp với khởi tạo N(0, 1), Xavier, He; thêm bản tanh', src: 'Tự cài', url: 'https://d2l.ai/chapter_multilayer-perceptrons/numerical-stability-and-init.html', stars: 3, pattern: GI1, core: true}
+    - {name: 'Karpathy makemore phần 3: Activations & Gradients, BatchNorm (gõ lại notebook)', src: 'Karpathy', url: 'https://github.com/karpathy/nn-zero-to-hero/blob/master/lectures/makemore/makemore_part3_bn.ipynb', stars: 3, pattern: GI1, core: true}
+    - {name: 'UDL notebook 7.3 Initialization', src: 'UDL', url: 'https://github.com/udlbook/udlbook/blob/main/Notebooks/Chap07/7_3_Initialization.ipynb', stars: 2, pattern: GI1, core: false}
+  implement:
+    - 'Hàm `layer_stats(model, x)` dùng forward hook ghi trung bình, độ lệch chuẩn và tỉ lệ bão hoà của activation mỗi lớp, và norm gradient mỗi lớp sau `backward`; vẽ thành lưới histogram.'
+  checkpoints:
+    - {id: CP1, text: 'Phép suy ra He đúng, nêu đủ giả định (câu 2 đề M2, mức L3; checklist M2.3).', evidence: 'Ghi chú'}
+    - {id: CP2, text: 'Histogram activation/gradient của mạng 50 lớp cho ba cách khởi tạo, có nhận xét.', evidence: 'Notebook'}
+    - {id: CP3, text: 'Trả lời bằng văn bản 3 câu Tự kiểm.', evidence: 'Ghi chú'}
+  tips:
+    - 'Trong PyTorch, `nn.init.kaiming_normal_(w, nonlinearity="relu")` là khởi tạo He; mặc định của `nn.Linear` lại khác (phân phối đều với thang $1/\sqrt{n_{in}}$), nên mạng sâu không normalization cần khởi tạo lại.'
+  insights:
+    - 'Với BatchNorm hoặc LayerNorm, mạng ít nhạy với khởi tạo hơn nhiều; đó là lý do các notebook hiện đại hiếm khi khởi tạo tay, nhưng mạng không normalization vẫn cần.'
+  refs:
+    - {title: 'UDL ch.7 Gradients and initialization', url: 'https://udlbook.github.io/udlbook/'}
+    - {title: 'He et al., Delving Deep into Rectifiers (2015)', url: 'https://arxiv.org/abs/1502.01852'}
+    - {title: 'Karpathy, makemore phần 3 (notebook)', url: 'https://github.com/karpathy/nn-zero-to-hero/blob/master/lectures/makemore/makemore_part3_bn.ipynb'}
+    - {title: 'd2l — Numerical Stability and Initialization', url: 'https://d2l.ai/chapter_multilayer-perceptrons/numerical-stability-and-init.html'}
+
+- id: dl-backprop-manual
+  title: 'Backprop thủ công qua BatchNorm và cross-entropy'
+  title_en: Manual backprop through BatchNorm and cross-entropy
+  stars: 3
+  hours: 7
+  prereq: [dl-gradients-init]
+  goals:
+    - 'Tự tính gradient qua embedding, linear, BatchNorm, tanh, cross-entropy và khớp autograd (makemore phần 4).'
+    - 'Suy ra gradient của cross-entropy theo logit là softmax − one-hot.'
+    - 'Suy ra gradient qua BatchNorm và giải thích ba nhánh của nó.'
+  knowledge: |
+    **Mục đích.** Autograd làm đúng nhưng che mất cơ chế. Karpathy gọi bài này là "Becoming a Backprop Ninja": viết tay từng gradient của mạng makemore MLP rồi so với `.grad` của PyTorch bằng `torch.allclose`. Sau bài này, đọc một stack trace gradient NaN hay một kiến trúc lạ không còn đáng sợ.
+
+    **Cross-entropy theo logit.** Với $p = \mathrm{softmax}(z)$ và nhãn $y$: $L = -z_y + \log\sum_j e^{z_j}$. Đạo hàm:
+    $$\frac{\partial L}{\partial z_k} = -\mathbb{1}[k = y] + \frac{e^{z_k}}{\sum_j e^{z_j}} = p_k - \mathbb{1}[k = y].$$
+    Với loss trung bình trên batch $N$, chia thêm $N$. Gradient dồn vào lớp đúng là $p_y - 1 < 0$ (đẩy logit đó lên), các lớp khác là $p_k > 0$ (đẩy xuống); tổng mỗi dòng bằng 0.
+
+    **BatchNorm (train).** Với một cột (một đặc trưng) trên batch $N$:
+    $$\mu = \frac1N\sum_i x_i,\quad \sigma^2 = \frac1N\sum_i(x_i - \mu)^2,\quad \hat x_i = \frac{x_i - \mu}{\sqrt{\sigma^2 + \epsilon}},\quad y_i = \gamma\hat x_i + \beta.$$
+    Mỗi $x_i$ ảnh hưởng $L$ qua **ba nhánh**: trực tiếp qua $\hat x_i$, qua $\mu$ (ảnh hưởng mọi $\hat x_j$), qua $\sigma^2$ (ảnh hưởng mọi $\hat x_j$). Cộng ba nhánh và rút gọn được
+    $$\frac{\partial L}{\partial x_i} = \frac{\gamma}{N\sqrt{\sigma^2 + \epsilon}}\Big(N g_i - \sum_j g_j - \hat x_i\sum_j g_j\hat x_j\Big),\qquad g_i = \frac{\partial L}{\partial y_i}.$$
+    $\partial L/\partial\gamma = \sum_i g_i\hat x_i$, $\partial L/\partial\beta = \sum_i g_i$. Hai số hạng trừ đi cho thấy gradient đã bị **chiếu bỏ** thành phần trung bình và thành phần cùng hướng $\hat x$: BatchNorm không cho gradient đổi trung bình hay thang của batch, vì đầu ra không phụ thuộc vào chúng. Lưu ý Karpathy dùng phương sai có hiệu chỉnh Bessel ($\frac{1}{N-1}$) trong bài; công thức đổi hệ số tương ứng.
+
+    **Embedding.** `emb = C[X]` là tra bảng; gradient của `C` là **cộng dồn** gradient của từng hàng được tra (một ký tự xuất hiện nhiều lần trong batch thì cộng nhiều lần), dùng `index_add_` hoặc vòng lặp.
+
+    **tanh.** $\partial\tanh(z)/\partial z = 1 - \tanh^2(z)$: tính từ đầu ra, không cần lưu $z$.
+
+    **Tự kiểm (Hiểu)**
+    1. Vì sao gradient của cross-entropy theo logit là softmax − one-hot? Tổng mỗi dòng bằng bao nhiêu và vì sao?
+    2. Gradient qua BatchNorm có ba nhánh nào? Hai số hạng trừ đi trong công thức nói lên điều gì?
+    3. Gradient của bảng embedding tính thế nào khi một token xuất hiện nhiều lần trong batch?
+  patterns:
+    - id: BP1
+      name: Backprop qua một phép toán có thống kê batch
+      signs: 'Phép toán mà đầu ra mỗi mẫu phụ thuộc mọi mẫu (BatchNorm, softmax theo hàng, chuẩn hoá).'
+      approach: 'Vẽ đồ thị tính toán với các nút trung gian (μ, σ², x̂) → backprop từng nút, cộng các nhánh → rút gọn → kiểm bằng torch.allclose.'
+  problems:
+    - {name: 'Karpathy makemore phần 4: Becoming a Backprop Ninja (làm đủ 4 bài tập, mọi so sánh với autograd đều khớp)', src: 'Karpathy', url: 'https://github.com/karpathy/nn-zero-to-hero/blob/master/lectures/makemore/makemore_part4_backprop.ipynb', stars: 3, pattern: BP1, core: true}
+    - {name: 'Tự cài: suy ra gradient BatchNorm dạng rút gọn bằng văn bản và cài thành hàm một dòng, khớp autograd', src: 'Tự cài', url: 'https://arxiv.org/abs/1502.03167', stars: 3, pattern: BP1, core: true}
+    - {name: 'Tự cài: chứng minh gradient softmax cross-entropy theo logit là p − one-hot và kiểm bằng số', src: 'Tự cài', url: 'https://cs231n.github.io/neural-networks-case-study/', stars: 2, pattern: BP1, core: false}
+  implement:
+    - 'Hàm `cmp(name, mine, t)` in "exact / approximate / max diff" như trong notebook; giữ lại bản backward thủ công hoàn chỉnh của MLP makemore để so tốc độ với autograd.'
+  checkpoints:
+    - {id: CP1, text: 'Bốn bài tập của makemore phần 4 khớp autograd (checklist M2.3).', evidence: 'Notebook'}
+    - {id: CP2, text: 'Phép suy ra gradient BatchNorm dạng rút gọn.', evidence: 'Ghi chú'}
+    - {id: CP3, text: 'Trả lời bằng văn bản 3 câu Tự kiểm.', evidence: 'Ghi chú'}
+  tips:
+    - 'Viết kích thước của mọi tensor ở lề mỗi dòng; phần lớn lỗi là thiếu `sum(dim, keepdim=True)` khi một tensor đã được broadcast ở forward.'
+  insights:
+    - 'Quy tắc "broadcast ở forward thì sum ở backward" là đối ngẫu của nhau; nó xuất hiện ở bias, ở BatchNorm, và ở mọi phép chuẩn hoá.'
+  refs:
+    - {title: 'Karpathy, makemore phần 4 (notebook)', url: 'https://github.com/karpathy/nn-zero-to-hero/blob/master/lectures/makemore/makemore_part4_backprop.ipynb'}
+    - {title: 'Ioffe & Szegedy, Batch Normalization (2015)', url: 'https://arxiv.org/abs/1502.03167'}

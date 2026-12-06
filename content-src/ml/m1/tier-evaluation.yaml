@@ -1,0 +1,251 @@
+# M1 · Tầng E — Đánh giá trên dữ liệu mất cân bằng và kiểm tra lại (scikit-learn: metrics, calibration, decision threshold)
+- id: ml-imbalanced-metrics
+  title: 'Thước đo khi mất cân bằng: precision, recall, ROC-AUC, PR-AUC (câu 5 đề M1)'
+  title_en: Metrics for imbalanced classification
+  stars: 2
+  hours: 5
+  prereq: [ml-logistic-regression, ml-resampling]
+  goals:
+    - 'Giải thích vì sao accuracy vô nghĩa khi có 0,5% mẫu dương và chọn giữa ROC-AUC và PR-AUC có lý do (câu 5 đề M1, mức L2).'
+    - 'Tính precision, recall, FPR từ ma trận nhầm lẫn và đọc được đường ROC và PR của cùng một mô hình.'
+    - 'Biết thước đo cho xác suất (log loss, Brier) khác thước đo xếp hạng ở đâu.'
+  knowledge: |
+    **Accuracy vô nghĩa.** Với 0,5% mẫu dương, bộ phân loại "luôn đoán âm" đạt accuracy 99,5% mà không bắt được gian lận nào. Accuracy bị lớp đa số chi phối.
+
+    **Ma trận nhầm lẫn và các tỉ lệ.**
+
+    | | Đoán dương | Đoán âm |
+    |---|---|---|
+    | Thật dương | TP | FN |
+    | Thật âm | FP | TN |
+
+    - Recall = TPR = TP/(TP + FN): bắt được bao nhiêu phần gian lận.
+    - Precision = TP/(TP + FP): trong số bị báo, bao nhiêu là gian lận thật.
+    - FPR = FP/(FP + TN): bao nhiêu phần giao dịch sạch bị báo nhầm.
+    - $F_1$ là trung bình điều hoà của precision và recall; $F_\beta$ coi recall quan trọng gấp $\beta$ lần.
+
+    **ROC và PR.** Quét ngưỡng $t$ trên điểm số:
+    - *ROC*: TPR theo FPR. ROC-AUC bằng xác suất một mẫu dương ngẫu nhiên có điểm cao hơn một mẫu âm ngẫu nhiên. Bộ phân loại ngẫu nhiên: 0,5.
+    - *PR*: precision theo recall. Diện tích thường tính bằng *average precision* (AP). Bộ phân loại ngẫu nhiên có precision bằng **tỉ lệ dương** (0,005), không phải 0,5.
+
+    **Vì sao ROC có thể đẹp khi precision thấp.** TPR và FPR đều là tỉ lệ *trong từng lớp*, nên không phụ thuộc tỉ lệ dương. Precision trộn cả hai lớp, nên phụ thuộc mạnh vào tỉ lệ dương. Ví dụ: 100.000 giao dịch, 500 gian lận. Một ngưỡng cho recall 0,8 và FPR 1%:
+    - TP = 400, FN = 100.
+    - FP = 1% × 99.500 = 995.
+    - Precision = 400/1.395 ≈ 0,29.
+
+    Điểm (FPR 0,01; TPR 0,8) nằm gần góc trên trái của ROC, trông xuất sắc. Nhưng cứ 10 cảnh báo thì 7 là báo nhầm. Đội xử lý cảnh báo quan tâm đúng con số này.
+
+    **Chọn thước đo (mức L2).**
+    - Lớp dương hiếm và quan tâm vào chất lượng của các cảnh báo (số FP tuyệt đối) → **PR-AUC/AP**, hoặc precision tại recall cố định.
+    - So các mô hình trên các tập có tỉ lệ dương khác nhau, hoặc quan tâm khả năng xếp hạng nói chung → ROC-AUC.
+    - Cả hai chỉ đo **xếp hạng**, không đo xác suất có đúng thang không. Nếu cần dùng xác suất (để chọn ngưỡng theo chi phí), đo thêm log loss hoặc Brier score $\frac1n\sum(\hat p_i - y_i)^2$, và hiệu chỉnh (`ml-calibration-threshold`).
+
+    **Chia dữ liệu.** Dùng stratified k-fold; với 0,5% dương và 10.000 mẫu, mỗi fold validation chỉ có khoảng 10 mẫu dương, nên điểm dao động mạnh: luôn báo độ lệch giữa các fold.
+
+    **Tự kiểm (Hiểu)**
+    1. Vì sao ROC-AUC có thể cao khi precision thấp? Dùng ví dụ bằng số để giải thích.
+    2. Đường PR của bộ phân loại ngẫu nhiên nằm ở đâu? Vì sao khác với ROC?
+    3. Khi nào ROC-AUC vẫn là lựa chọn hợp lý?
+  patterns:
+    - id: IM1
+      name: Chọn thước đo theo chi phí của lỗi
+      signs: 'Lớp dương hiếm; hai loại lỗi có hậu quả khác nhau.'
+      approach: 'Hỏi ai xử lý cảnh báo và mỗi loại lỗi tốn gì → PR-AUC hoặc precision@recall cho xếp hạng → log loss/Brier nếu dùng xác suất → báo kèm ma trận nhầm lẫn tại ngưỡng sẽ dùng.'
+  problems:
+    - {name: 'Tự cài: trả lời câu 5 đề M1 mức L2 (accuracy vô nghĩa, chọn PR-AUC hay ROC-AUC) kèm ví dụ bằng số', src: 'Tự cài', url: 'https://scikit-learn.org/stable/modules/model_evaluation.html', stars: 2, pattern: IM1, core: true}
+    - {name: 'Tự cài: dữ liệu tổng hợp 0,5% dương (make_classification, weights), vẽ ROC và PR của logistic và gradient boosting cạnh nhau, đánh dấu cùng một ngưỡng trên hai đồ thị', src: 'Tự cài', url: 'https://scikit-learn.org/stable/modules/model_evaluation.html', stars: 2, pattern: IM1, core: true}
+    - {name: 'Tự cài: cài roc_auc bằng định nghĩa xác suất xếp hạng (Mann–Whitney) và average precision, khớp scikit-learn', src: 'Tự cài', url: 'https://scikit-learn.org/stable/modules/model_evaluation.html', stars: 2, pattern: IM1, core: false}
+  implement:
+    - 'Hàm `confusion_at(y, score, t)`, `roc_points(y, score)`, `pr_points(y, score)` bằng NumPy (sắp điểm giảm dần, cộng dồn TP và FP); `auc_rank(y, score)` bằng hạng; so với `roc_auc_score` và `average_precision_score`.'
+  checkpoints:
+    - {id: CP1, text: 'Câu 5 đề M1 mức L2 có lý do và ví dụ số (checklist M1.7).', evidence: 'Ghi chú'}
+    - {id: CP2, text: 'Đồ thị ROC và PR cạnh nhau với một ngưỡng được đánh dấu; các hàm tự cài khớp scikit-learn.', evidence: 'Notebook'}
+    - {id: CP3, text: 'Trả lời bằng văn bản 3 câu Tự kiểm.', evidence: 'Ghi chú'}
+  tips:
+    - '`average_precision_score` không nội suy tuyến tính đường PR; tính diện tích PR bằng hình thang (`auc(recall, precision)`) thường cho số lạc quan hơn. Dùng AP.'
+  insights:
+    - 'Đánh giá retrieval ở M3 (`llm-retrieval-metrics`: Recall@k, MRR, nDCG) là cùng câu hỏi "đếm cái gì trong danh sách xếp hạng", chỉ khác là quan tâm đầu danh sách.'
+  refs:
+    - {title: 'scikit-learn — Metrics and scoring: quantifying the quality of predictions', url: 'https://scikit-learn.org/stable/modules/model_evaluation.html'}
+    - {title: 'ISLP 4.4.2 (ma trận nhầm lẫn, ROC)', url: 'https://www.statlearning.com/'}
+
+- id: ml-calibration-threshold
+  title: 'Hiệu chỉnh xác suất và chọn ngưỡng theo chi phí'
+  title_en: Probability calibration and cost-sensitive thresholds
+  stars: 3
+  hours: 6
+  prereq: [ml-imbalanced-metrics]
+  goals:
+    - 'Viết công thức chi phí kỳ vọng và suy ra ngưỡng tối ưu $p > 1/101$ trên xác suất đã hiệu chỉnh khi bỏ sót tốn 100 và báo nhầm tốn 1 (câu 5 đề M1, mức L3).'
+    - 'Đo calibration (reliability diagram, Brier) và hiệu chỉnh bằng Platt scaling hoặc isotonic.'
+    - 'Chọn ngưỡng bằng `TunedThresholdClassifierCV` với scorer chi phí và giải thích khi nào hai cách cho cùng kết quả.'
+  knowledge: |
+    **Xác suất đã hiệu chỉnh** (calibrated) nghĩa là trong những giao dịch được cho $\hat p = 0{,}2$, đúng khoảng 20% là gian lận: $P(Y = 1 \mid \hat p = p) = p$. Xếp hạng tốt (AUC cao) không kéo theo hiệu chỉnh tốt. Random forest đẩy xác suất về giữa. Naive Bayes đẩy về 0 và 1. Mô hình train trên dữ liệu đã cân bằng lại (undersample, `class_weight`) cho xác suất bị thổi lên.
+
+    **Ngưỡng theo chi phí (mức L3).** Bỏ sót một gian lận tốn $C_{FN} = 100$, báo nhầm tốn $C_{FP} = 1$, đúng thì tốn 0. Với một giao dịch có xác suất gian lận $p$ (đã hiệu chỉnh):
+    - Báo: chi phí kỳ vọng $C_{FP}(1 - p)$, vì chỉ tốn khi giao dịch sạch.
+    - Không báo: chi phí kỳ vọng $C_{FN}\,p$.
+
+    Báo khi và chỉ khi $C_{FP}(1 - p) < C_{FN}\,p$, tức
+    $$p > t^\ast = \frac{C_{FP}}{C_{FP} + C_{FN}} = \frac{1}{101} \approx 0{,}0099.$$
+    Chi phí kỳ vọng của cả quy tắc "báo khi $\hat p > t$" trên tổng thể:
+    $$\mathbb{E}[\text{cost}](t) = C_{FN}\,P(Y = 1, \hat p \le t) + C_{FP}\,P(Y = 0, \hat p > t),$$
+    ước lượng trên tập test bằng $(100\cdot FN + 1\cdot FP)/n$. Ngưỡng 0,5 mặc định ứng với chi phí hai loại lỗi bằng nhau, sai hẳn ở bài này. Nếu chi phí phụ thuộc từng giao dịch (bỏ sót tốn bằng số tiền), ngưỡng thành $t^\ast_i = C_{FP}/(C_{FP} + \text{amount}_i)$. (T4 `decision-theory`.)
+
+    **Vì sao cần hiệu chỉnh.** Công thức $t^\ast$ dùng $p$ như xác suất thật. Nếu mô hình cho $\hat p$ lệch thang (ví dụ train trên dữ liệu đã cân bằng, $\hat p$ bị thổi lên hàng chục lần), áp $1/101$ sẽ báo quá nhiều.
+
+    **Đo calibration.** Reliability diagram: chia $\hat p$ thành các khoảng, vẽ tỉ lệ dương thật theo $\hat p$ trung bình của mỗi khoảng (`CalibrationDisplay`); đường chéo là hoàn hảo. Brier score và log loss là thước đo số. Với lớp hiếm, dùng các khoảng theo phân vị (`strategy="quantile"`), vì các khoảng đều nhau gần như trống ở phía xác suất cao.
+
+    **Hiệu chỉnh.** Fit một ánh xạ đơn điệu từ điểm số sang xác suất trên dữ liệu **không** dùng để train mô hình (`CalibratedClassifierCV` làm việc này bằng CV):
+    - *Platt (sigmoid)*: $\hat p = \sigma(a\,s + b)$, hai tham số. Ổn với ít dữ liệu; chỉ sửa được méo hình chữ S.
+    - *Isotonic*: hàm bậc thang đơn điệu bất kỳ. Linh hoạt hơn nhưng cần nhiều dữ liệu, và overfit khi ít mẫu (tài liệu scikit-learn lưu ý điều này). Với lớp hiếm, "ít" là tính theo số mẫu **dương**.
+
+    **Sửa xác suất sau undersampling.** Nếu giữ mỗi mẫu âm với xác suất $\beta$, mô hình học $p_s = \frac{p}{p + \beta(1 - p)}$. Đảo lại:
+    $$p = \frac{\beta\,p_s}{1 - p_s + \beta\,p_s}.$$
+
+    **Cách thứ hai: chỉnh ngưỡng trực tiếp.** `TunedThresholdClassifierCV` tìm ngưỡng tối ưu một scorer (ví dụ âm chi phí) bằng CV, không cần xác suất được hiệu chỉnh. Khi mô hình đã hiệu chỉnh tốt và đủ dữ liệu, ngưỡng tìm được phải gần $1/101$. Lệch nhiều là dấu hiệu xác suất chưa hiệu chỉnh.
+
+    **Tự kiểm (Hiểu)**
+    1. Suy ra $t^\ast = C_{FP}/(C_{FP} + C_{FN})$. Vì sao nó chỉ đúng khi xác suất đã hiệu chỉnh?
+    2. Platt scaling và isotonic khác nhau ở đâu? Khi nào isotonic overfit?
+    3. Vì sao chỉnh ngưỡng bằng CV vẫn chạy được với xác suất chưa hiệu chỉnh, và cái giá là gì?
+  patterns:
+    - id: CT1
+      name: Quyết định theo chi phí
+      signs: 'Hai loại lỗi tốn khác nhau, cần một ngưỡng.'
+      approach: 'Viết chi phí kỳ vọng của từng hành động → ngưỡng $C_{FP}/(C_{FP} + C_{FN})$ → kiểm calibration (reliability, Brier) → hiệu chỉnh nếu cần → đối chiếu với ngưỡng tìm bằng CV → báo chi phí kỳ vọng trên test.'
+  problems:
+    - {name: 'Tự cài: suy ra công thức chi phí kỳ vọng và ngưỡng p > 1/101 (câu 5 đề M1, mức L3)', src: 'Tự cài', url: 'https://scikit-learn.org/stable/modules/classification_threshold.html', stars: 3, pattern: CT1, core: true}
+    - {name: 'Tự cài: reliability diagram và Brier của logistic, random forest, naive Bayes; hiệu chỉnh bằng sigmoid và isotonic, so trước và sau', src: 'Tự cài', url: 'https://scikit-learn.org/stable/modules/calibration.html', stars: 3, pattern: CT1, core: true}
+    - {name: 'Tự cài: TunedThresholdClassifierCV với scorer chi phí 100:1, so ngưỡng tìm được với 1/101 trước và sau hiệu chỉnh', src: 'Tự cài', url: 'https://scikit-learn.org/stable/auto_examples/model_selection/plot_cost_sensitive_learning.html', stars: 3, pattern: CT1, core: true}
+    - {name: 'Tự cài: undersample lớp âm với β = 0,1, kiểm công thức sửa xác suất p = βp_s/(1 − p_s + βp_s) bằng reliability diagram', src: 'Tự cài', url: 'https://scikit-learn.org/stable/modules/calibration.html', stars: 3, pattern: CT1, core: false}
+  implement:
+    - 'Hàm `expected_cost(y, p, t, c_fn=100, c_fp=1)` và `best_threshold(y, p)` quét ngưỡng trên validation; `make_scorer` từ âm chi phí để đưa vào `TunedThresholdClassifierCV`.'
+  checkpoints:
+    - {id: CP1, text: 'Công thức chi phí kỳ vọng và ngưỡng 1/101 suy ra đúng, nêu điều kiện hiệu chỉnh (câu 5 đề M1, mức L3).', evidence: 'Ghi chú'}
+    - {id: CP2, text: 'Reliability diagram trước và sau hiệu chỉnh; ngưỡng từ TunedThresholdClassifierCV so với 1/101 có giải thích (checklist M1.7).', evidence: 'Notebook'}
+    - {id: CP3, text: 'Trả lời bằng văn bản 3 câu Tự kiểm.', evidence: 'Ghi chú'}
+  tips:
+    - 'Giữ riêng ba phần dữ liệu: train mô hình, hiệu chỉnh/chọn ngưỡng, test. Hiệu chỉnh trên chính tập train sẽ cho xác suất quá tự tin.'
+  insights:
+    - 'Cùng lập luận "hành động có chi phí kỳ vọng nhỏ nhất" là nền của lý thuyết quyết định Bayes (T4 `decision-theory`) và của việc chọn ngưỡng cảnh báo drift ở S3 (`mls-drift`).'
+  lang:
+    py: |
+      - `TunedThresholdClassifierCV(estimator, scoring=make_scorer(neg_cost), cv=5)`; ngưỡng tìm được ở thuộc tính `best_threshold_`.
+      - `CalibrationDisplay.from_predictions(y, p, n_bins=10, strategy="quantile")` cho reliability diagram.
+  refs:
+    - {title: 'scikit-learn — Probability calibration', url: 'https://scikit-learn.org/stable/modules/calibration.html'}
+    - {title: 'scikit-learn — Tuning the decision threshold for class prediction', url: 'https://scikit-learn.org/stable/modules/classification_threshold.html'}
+    - {title: 'scikit-learn — Post-tuning the decision threshold for cost-sensitive learning (ví dụ)', url: 'https://scikit-learn.org/stable/auto_examples/model_selection/plot_cost_sensitive_learning.html'}
+
+- id: ml-fraud-project
+  title: 'Dự án: phát hiện gian lận trên bộ dữ liệu thật'
+  title_en: 'Project: fraud detection on a real dataset'
+  stars: 3
+  hours: 10
+  prereq: [ml-calibration-threshold, ml-gradient-boosting, ml-leakage-nested-cv]
+  goals:
+    - 'Làm câu 5 đề M1 ở mức L3 trên một bộ dữ liệu gian lận thật (checklist M1.7).'
+    - 'Xây pipeline đầy đủ: chia theo thời gian, hai mô hình, PR-AUC, hiệu chỉnh, ngưỡng theo chi phí, báo cáo chi phí kỳ vọng có khoảng tin cậy.'
+    - 'Viết báo cáo ngắn mà người không làm ML đọc được.'
+  knowledge: |
+    **Dữ liệu.** *Credit Card Fraud Detection* (ULB, Kaggle). Theo trang mô tả: giao dịch thẻ của người châu Âu trong hai ngày của tháng 9/2013, 284.807 giao dịch, 492 gian lận (khoảng 0,17%). Các cột: `Time` (giây kể từ giao dịch đầu), `V1`–`V28` (thành phần PCA, đã ẩn danh), `Amount`, `Class`. Kiểm lại các con số này khi tải về.
+
+    **Tải dữ liệu bằng tài khoản Kaggle.** Hai cách:
+    - `kagglehub` (gọn nhất, chạy được cả trên Colab): `pip install kagglehub`, rồi `path = kagglehub.dataset_download("mlg-ulb/creditcardfraud")` trả về thư mục chứa `creditcard.csv`.
+    - Kaggle CLI: tạo API token ở trang Settings của tài khoản Kaggle (tải về file `kaggle.json`), đặt vào thư mục `.kaggle` trong thư mục người dùng, rồi `kaggle datasets download -d mlg-ulb/creditcardfraud --unzip`.
+
+    Nếu thư viện hỏi đăng nhập, làm theo hướng dẫn xác thực trong tài liệu của nó. `kaggle.json` là khoá bí mật: không đưa vào git, không dán vào notebook chia sẻ (trên Colab dùng mục Secrets). Ngay sau khi tải, in `df.shape` và `df.Class.mean()` để đối chiếu với các con số ở trên.
+
+    **Các bước.**
+    1. **Chia theo thời gian.** Sắp theo `Time`; khoảng 60% đầu để train, 20% tiếp để hiệu chỉnh và chọn ngưỡng, 20% cuối để test. Lý do giống tình huống 2 của `ml-leakage-nested-cv`: khi triển khai, mô hình luôn dự đoán giao dịch tương lai. Kiểm số mẫu dương trong mỗi phần; phần test chỉ có khoảng 100 gian lận.
+    2. **Mô hình.** Logistic regression (chuẩn hoá `Amount`, ví dụ $\log(1 + \text{Amount})$) và `HistGradientBoostingClassifier`. Chọn siêu tham số bằng CV theo thời gian **trên phần train** với scorer là average precision.
+    3. **Đánh giá xếp hạng.** PR-AUC (AP) và ROC-AUC trên test; đường PR của hai mô hình trên cùng hình.
+    4. **Hiệu chỉnh.** Reliability diagram trên phần hiệu chỉnh; hiệu chỉnh bằng sigmoid (ít mẫu dương nên isotonic dễ overfit).
+    5. **Ngưỡng.** (a) $1/101$ trên xác suất đã hiệu chỉnh; (b) ngưỡng tối ưu chi phí trên phần hiệu chỉnh; (c) ngưỡng mặc định 0,5. Biến thể: chi phí bỏ sót bằng `Amount` của giao dịch.
+    6. **Báo cáo trên test.** Ma trận nhầm lẫn, chi phí kỳ vọng mỗi 1.000 giao dịch cho từng ngưỡng, khoảng tin cậy 95% bằng bootstrap các dòng test (`ml-resampling`). Với khoảng 100 gian lận trong test, khoảng tin cậy sẽ rộng: đó là kết quả cần báo, không phải lỗi.
+
+    **Báo cáo 1 trang.** Mục tiêu và chi phí; dữ liệu và cách chia; kết quả (một bảng, một hình); ngưỡng đề xuất và nó có ý nghĩa gì ("mỗi ngày bao nhiêu cảnh báo, bắt được bao nhiêu phần gian lận"); rủi ro (dữ liệu chỉ có hai ngày, drift theo thời gian, ẩn danh PCA không cho phân tích thuộc tính).
+
+    **Tự kiểm (Hiểu)**
+    1. Vì sao chia theo thời gian ở đây chứ không chia ngẫu nhiên? Chia ngẫu nhiên thì con số nào có thể đẹp lên giả tạo?
+    2. Nếu tỉ lệ chi phí đổi từ 100:1 sang 20:1, cái gì phải làm lại, cái gì không?
+    3. Khoảng tin cậy của chi phí kỳ vọng rộng hay hẹp, và điều đó nói gì về mức tin vào việc chọn mô hình?
+  patterns:
+    - id: FP1
+      name: Pipeline phân loại mất cân bằng đầu-cuối
+      signs: 'Dữ liệu thật, lớp dương hiếm, chi phí lỗi không đối xứng, có thứ tự thời gian.'
+      approach: 'Chia theo thời gian (train / hiệu chỉnh / test) → chọn mô hình bằng AP → hiệu chỉnh → ngưỡng theo chi phí → chi phí kỳ vọng trên test kèm bootstrap CI → báo cáo 1 trang.'
+  problems:
+    - {name: 'Tự cài: dự án gian lận đầu-cuối trên Credit Card Fraud Detection (chia theo thời gian, 2 mô hình, hiệu chỉnh, 3 ngưỡng, chi phí kỳ vọng có bootstrap CI)', src: 'Kaggle', url: 'https://www.kaggle.com/datasets/mlg-ulb/creditcardfraud', stars: 3, pattern: FP1, core: true}
+    - {name: 'Tự cài: báo cáo 1 trang cho người không làm ML về dự án gian lận', src: 'Tự cài', url: 'https://www.kaggle.com/datasets/mlg-ulb/creditcardfraud', stars: 2, pattern: FP1, core: true}
+    - {name: 'Tự cài: biến thể chi phí bỏ sót bằng Amount, ngưỡng riêng cho từng giao dịch, so chi phí với ngưỡng cố định', src: 'Tự cài', url: 'https://scikit-learn.org/stable/auto_examples/model_selection/plot_cost_sensitive_learning.html', stars: 3, pattern: FP1, core: false}
+  implement:
+    - 'Notebook có cấu trúc: `load_and_split_by_time()`, `fit_models()`, `calibrate()`, `choose_thresholds()`, `report(test)`; mọi số trong báo cáo sinh từ code, không gõ tay.'
+  checkpoints:
+    - {id: CP1, text: 'Pipeline chạy từ đầu tới cuối; bảng chi phí kỳ vọng mỗi 1.000 giao dịch cho 3 ngưỡng, có bootstrap CI (câu 5 đề M1 mức L3 trên dữ liệu thật; checklist M1.7).', evidence: 'Notebook'}
+    - {id: CP2, text: 'Báo cáo 1 trang.', evidence: 'Tài liệu'}
+    - {id: CP3, text: 'Trả lời bằng văn bản 3 câu Tự kiểm.', evidence: 'Ghi chú'}
+  tips:
+    - 'Đừng dùng SMOTE hay oversampling chỉ vì dữ liệu mất cân bằng: với mô hình cho xác suất và ngưỡng theo chi phí, chúng thường không cần và làm hỏng hiệu chỉnh. Nếu thử, so bằng chi phí kỳ vọng trên test.'
+  insights:
+    - 'Đây là dự án đầu tiên của nhóm ML đi trọn vòng "dữ liệu → mô hình → quyết định → báo cáo"; S3 (`mls-offline-eval`, `mls-drift`) tiếp tục từ chỗ mô hình được triển khai.'
+  refs:
+    - {title: 'Kaggle — Credit Card Fraud Detection (ULB)', url: 'https://www.kaggle.com/datasets/mlg-ulb/creditcardfraud'}
+    - {title: 'kagglehub — tải dataset Kaggle từ Python', url: 'https://github.com/Kaggle/kagglehub'}
+    - {title: 'scikit-learn — HistGradientBoostingClassifier', url: 'https://scikit-learn.org/stable/modules/generated/sklearn.ensemble.HistGradientBoostingClassifier.html'}
+    - {title: 'scikit-learn — Probability calibration', url: 'https://scikit-learn.org/stable/modules/calibration.html'}
+
+- id: ml-retest
+  title: 'Kiểm tra lại M1 (đạt từ 2 trở lên)'
+  title_en: M1 retest
+  stars: 2
+  hours: 4
+  prereq: [ml-fraud-project, ml-regularization-map, ml-bias-variance, ml-clustering, ml-svm-kernels]
+  goals:
+    - 'Làm lại 6 câu đề M1 không xem tài liệu và đạt trung bình ≥ 2 (checklist M1.8).'
+    - 'Đạt L3 ở câu 1 và câu 2 (ω = 2).'
+    - 'Lập danh sách lỗ hổng cụ thể cho các câu dưới L2.'
+  knowledge: |
+    **Cách làm.**
+    1. Làm 6 câu đề M1 trên giấy, không mở tài liệu, giới hạn 2 giờ: logistic (câu 1), bias–variance (câu 2), L1/L2 như MAP (câu 3), leakage và nested CV (câu 4), mất cân bằng và ngưỡng (câu 5), random forest và boosting (câu 6).
+    2. Tự chấm theo L0–L3 của đề, hoặc dán bài vào "Chấm bài". Câu 1 và 2 có ω = 2.
+    3. Bấm "Ra đề" để có thêm một đề mới cùng dạng, kiểm xem bạn chuyển được sang tình huống khác không.
+
+    **Bảng câu → chủ đề để quay lại.**
+
+    | Câu | Chủ đề |
+    |---|---|
+    | 1 | `ml-logistic-regression` |
+    | 2 | `ml-bias-variance` |
+    | 3 | `ml-regularization-map` |
+    | 4 | `ml-leakage-nested-cv` |
+    | 5 | `ml-imbalanced-metrics`, `ml-calibration-threshold` |
+    | 6 | `ml-trees-forests`, `ml-gradient-boosting` |
+
+    **Ngưỡng.** Trung bình có trọng số ≥ 2. Ghi "Câu ở L0–L1 (lỗ hổng cụ thể)" vào bảng kết quả của bộ đề. Ví dụ ghi "không nhớ vì sao tích chéo bằng 0", không ghi chung chung "bias–variance".
+
+    **Tự kiểm (Hiểu)**
+    1. Câu nào bạn chỉ nhớ đáp án mà không suy ra lại được?
+    2. Câu nào trên đề mới (Ra đề) bạn làm kém hơn trên đề cũ, và điều đó nói gì?
+  patterns:
+    - id: RT1
+      name: Kiểm tra lại không tài liệu
+      signs: 'Đã xong mọi chủ đề tầng A–E.'
+      approach: 'Làm đề trong giới hạn giờ → tự chấm theo L0–L3 → đề mới cùng dạng → ghi lỗ hổng cụ thể → quay lại đúng chủ đề.'
+  problems:
+    - {name: 'Tự cài: làm lại 6 câu đề M1 không tài liệu trong 2 giờ, tự chấm theo L0–L3, đạt trung bình ≥ 2', src: 'Tự cài', url: 'https://www.statlearning.com/', stars: 2, pattern: RT1, core: true}
+    - {name: 'Tự cài: làm một đề mới do Ra đề sinh, chấm bằng Chấm bài', src: 'Tự cài', url: 'https://www.statlearning.com/', stars: 2, pattern: RT1, core: false}
+    - {name: 'ISLP: chọn 3 bài Applied cuối chương chưa làm (ch.4, 6, 8) và giải', src: 'ISLP', url: 'https://www.statlearning.com/', stars: 2, pattern: RT1, core: false}
+  implement:
+    - 'Bảng tự chấm: câu, ω, mức đạt, lỗ hổng cụ thể, chủ đề cần quay lại; tính trung bình có trọng số.'
+  checkpoints:
+    - {id: CP1, text: 'Đề M1 làm lại đạt trung bình ≥ 2, câu 1 và 2 ở L3 (checklist M1.8).', evidence: 'Bản chấm'}
+    - {id: CP2, text: 'Bảng lỗ hổng cụ thể cho các câu dưới L2.', evidence: 'Ghi chú'}
+    - {id: CP3, text: 'Trả lời bằng văn bản 2 câu Tự kiểm.', evidence: 'Ghi chú'}
+  tips:
+    - 'Làm lại sau ít nhất một tuần kể từ lần học chủ đề cuối cùng; làm ngay thì chỉ đo trí nhớ ngắn hạn.'
+  insights:
+    - 'M2 dựa trực tiếp vào câu 1 (softmax cross-entropy và gradient) và câu 2 (double descent); nếu hai câu này chưa L3, học lại trước khi sang M2.'
+  refs:
+    - {title: 'ISLP — bài tập cuối chương (Conceptual và Applied)', url: 'https://www.statlearning.com/'}

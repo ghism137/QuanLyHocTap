@@ -15,6 +15,6 @@
 - {id: s1, code: S1, name: 'System design nền tảng', group: 'System Design', status: ready, target: 3, source: sysdesign/s1}
 - {id: s2, code: S2, name: 'Data system design', group: 'System Design', status: planned, target: 3, source: sysdesign/s2}
 - {id: s3, code: S3, name: 'ML/AI system design', group: 'System Design', status: planned, target: 3, source: sysdesign/s3}
-- {id: m1, code: M1, name: 'ML cổ điển', group: 'ML/AI', status: planned, target: 3}
-- {id: m2, code: M2, name: 'Deep learning', group: 'ML/AI', status: planned, target: 3}
-- {id: m3, code: M3, name: 'LLM, RAG & đánh giá', group: 'ML/AI', status: planned, target: 3}
+- {id: m1, code: M1, name: 'ML cổ điển', group: 'ML/AI', status: ready, target: 3, source: ml/m1}
+- {id: m2, code: M2, name: 'Deep learning', group: 'ML/AI', status: ready, target: 3, source: ml/m2}
+- {id: m3, code: M3, name: 'LLM, RAG & đánh giá', group: 'ML/AI', status: planned, target: 3, source: ml/m3}

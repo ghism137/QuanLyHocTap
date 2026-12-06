@@ -1,0 +1,207 @@
+# M1 · Tầng A — Nền: học thống kê và hồi quy tuyến tính (ISLP ch.2–3, ESL 7.3)
+- id: ml-stat-learning
+  title: 'Học thống kê: f, sai số không giảm được, kNN và lời nguyền số chiều'
+  title_en: Statistical learning, kNN and the curse of dimensionality
+  stars: 1
+  hours: 5
+  goals:
+    - 'Phân biệt dự đoán và suy luận, sai số giảm được và không giảm được, mô hình có tham số và phi tham số.'
+    - 'Giải thích hình chữ U của sai số test theo độ linh hoạt của mô hình.'
+    - 'Cài kNN regression bằng NumPy và thấy bằng số vì sao kNN hỏng khi số chiều tăng.'
+  knowledge: |
+    **Bài toán.** Giả định $Y = f(X) + \varepsilon$ với $\mathbb{E}[\varepsilon] = 0$, $\varepsilon$ độc lập với $X$. Ta ước lượng $f$ bằng $\hat f$ từ một tập train. Hai mục đích:
+    - *Dự đoán*: chỉ cần $\hat f(x)$ gần $y$; $\hat f$ có thể là hộp đen.
+    - *Suy luận*: muốn biết $Y$ phụ thuộc $X_j$ thế nào (dấu, độ lớn, có ý nghĩa không); cần mô hình diễn giải được.
+
+    **Hai phần của sai số.** Với $\hat f$ và $x$ cố định:
+    $$\mathbb{E}\big[(Y - \hat f(x))^2 \mid X = x\big] = \underbrace{\big(f(x) - \hat f(x)\big)^2}_{\text{reducible}} + \underbrace{\operatorname{Var}(\varepsilon)}_{\text{irreducible}}.$$
+    Không mô hình nào xuống dưới $\operatorname{Var}(\varepsilon)$: đó là phần của $Y$ không do $X$ quyết định (biến bị thiếu, nhiễu đo).
+
+    **Có tham số và phi tham số.**
+    - *Có tham số*: giả định dạng của $f$ (ví dụ tuyến tính), rồi ước lượng vài tham số. Ít dữ liệu vẫn chạy; sai nếu dạng giả định sai.
+    - *Phi tham số* (kNN, spline, cây): không giả định dạng; linh hoạt, nhưng cần nhiều dữ liệu và dễ overfit.
+
+    **Sai số train và test.** Khi tăng độ linh hoạt (giảm $k$ của kNN, tăng bậc đa thức), MSE train giảm đều, còn MSE test giảm rồi tăng: hình chữ U. Đoạn tăng là overfit, khi mô hình học cả nhiễu của tập train. Chủ đề `ml-bias-variance` giải thích hình chữ U bằng phân rã sai số.
+
+    **kNN.** Dự đoán tại $x_0$ bằng trung bình (hồi quy) hoặc lớp đa số (phân loại) của $k$ điểm train gần nhất:
+    $$\hat f(x_0) = \frac{1}{k}\sum_{x_i \in \mathcal{N}_k(x_0)} y_i.$$
+    $k = 1$: sai số train bằng 0, rất linh hoạt. $k = n$: hằng số, không linh hoạt.
+
+    **Bộ phân loại Bayes.** Gán $x_0$ cho lớp có $P(Y = j \mid X = x_0)$ lớn nhất. Đây là bộ phân loại có tỉ lệ lỗi thấp nhất có thể (Bayes error rate), vai trò như $\operatorname{Var}(\varepsilon)$ ở hồi quy. Ta không biết phân phối có điều kiện, nên kNN, logistic… đều là cách xấp xỉ nó.
+
+    **Lời nguyền số chiều.** Dữ liệu phân phối đều trong khối đơn vị $[0,1]^p$. Muốn một khối con chứa 10% dữ liệu thì cạnh của nó phải là $0{,}1^{1/p}$: với $p = 1$ là 0,1; $p = 10$ là $\approx 0{,}79$; $p = 100$ là $\approx 0{,}98$. "Hàng xóm gần nhất" trong số chiều cao không còn gần, nên kNN mất tính cục bộ. Thêm biến nhiễu làm kNN tệ đi, trong khi hồi quy tuyến tính chịu được tốt hơn vì nó giả định cấu trúc.
+
+    Liên hệ khác môn: kỳ vọng có điều kiện ở T3 (`expectation`, `conditional-expectation`); vector hoá NumPy ở P1 (`py-numpy-vectorization`).
+
+    **Tự kiểm (Hiểu)**
+    1. Vì sao sai số train giảm đều theo độ linh hoạt còn sai số test có hình chữ U?
+    2. Sai số không giảm được đến từ đâu, và vì sao mô hình tốt hơn cũng không làm nó nhỏ đi?
+    3. Vì sao kNN hỏng khi số chiều tăng mà hồi quy tuyến tính thì ít hơn? Dùng phép tính cạnh $0{,}1^{1/p}$ để giải thích.
+  patterns:
+    - id: SL1
+      name: Đo sai số theo độ linh hoạt
+      signs: 'Phải chọn một siêu tham số điều khiển độ phức tạp (k, bậc, độ sâu).'
+      approach: 'Vẽ sai số train và test (hoặc CV) theo siêu tham số; chọn đáy của đường test, không chọn theo train.'
+  problems:
+    - {name: 'ISLP Lab Ch02: Introduction to Python (NumPy, graphics, indexing, loading data)', src: 'ISLP', url: 'https://islp.readthedocs.io/en/latest/labs/Ch02-statlearn-lab.html', stars: 1, pattern: SL1, core: true}
+    - {name: 'Tự cài: kNN regression bằng NumPy (vector hoá, không vòng lặp Python theo điểm), vẽ MSE train và test theo k trên dữ liệu sin có nhiễu', src: 'Tự cài', url: 'https://scikit-learn.org/stable/modules/neighbors.html', stars: 2, pattern: SL1, core: true}
+    - {name: 'Tự cài: kNN trên dữ liệu có 1 biến có ích và p − 1 biến nhiễu, vẽ MSE test theo p = 1…50 so với hồi quy tuyến tính', src: 'Tự cài', url: 'https://www.statlearning.com/', stars: 2, pattern: SL1, core: false}
+  implement:
+    - 'kNN regression: tính ma trận khoảng cách bằng $\|a\|^2 + \|b\|^2 - 2a^\top b$ (broadcasting), lấy $k$ chỉ số nhỏ nhất bằng `np.argpartition`, trung bình nhãn; so kết quả với `KNeighborsRegressor`.'
+  checkpoints:
+    - {id: CP1, text: 'Lab Ch02 chạy xong.', evidence: 'Notebook'}
+    - {id: CP2, text: 'kNN tự cài khớp KNeighborsRegressor (sai lệch < 1e-10), có đồ thị MSE train/test theo k và nhận xét chỗ đáy.', evidence: 'Notebook'}
+    - {id: CP3, text: 'Trả lời bằng văn bản 3 câu Tự kiểm.', evidence: 'Ghi chú'}
+  tips:
+    - 'Đọc ISLP ch.2 trước, rồi làm lab; đừng bỏ qua phần đồ thị, ch.2 dạy trực giác nhiều hơn công thức.'
+  insights:
+    - 'Hình chữ U xuất hiện lại ở mọi chủ đề M1 (λ của ridge, độ sâu cây, số cây của boosting) và có biến thể "double descent" ở M2 (`dl-double-descent`).'
+  lang:
+    py: |
+      - `np.argpartition(D, k, axis=1)[:, :k]` lấy $k$ láng giềng trong $O(n)$ mỗi dòng, không cần sắp xếp cả dòng.
+      - Ma trận khoảng cách theo công thức khai triển có thể ra số âm rất nhỏ do làm tròn: `np.maximum(D, 0)` trước khi lấy căn.
+  refs:
+    - {title: 'ISLP ch.2 Statistical Learning (PDF miễn phí)', url: 'https://www.statlearning.com/'}
+    - {title: 'ISLP Lab Ch02', url: 'https://islp.readthedocs.io/en/latest/labs/Ch02-statlearn-lab.html'}
+    - {title: 'scikit-learn — Nearest Neighbors', url: 'https://scikit-learn.org/stable/modules/neighbors.html'}
+
+- id: ml-bias-variance
+  title: 'Phân rã bias–variance (câu 2 đề M1)'
+  title_en: Bias–variance decomposition
+  stars: 2
+  hours: 6
+  prereq: [ml-stat-learning]
+  goals:
+    - 'Chứng minh $\mathbb{E}[(y - \hat f(x))^2] = \sigma^2 + \text{Bias}^2 + \text{Var}$ và nói rõ kỳ vọng lấy theo cái gì (câu 2 đề M1, mức L2).'
+    - 'Giải thích $k$ của kNN, độ sâu cây và $\lambda$ của ridge đẩy Bias và Var theo chiều nào (mức L3).'
+    - 'Ước lượng Bias² và Var bằng mô phỏng nhiều tập train.'
+  knowledge: |
+    **Thiết lập.** Điểm $x$ cố định. Tập train $D$ ngẫu nhiên, $\hat f = \hat f_D$ phụ thuộc $D$. Điểm mới $y = f(x) + \varepsilon$ với $\mathbb{E}[\varepsilon] = 0$, $\operatorname{Var}(\varepsilon) = \sigma^2$, và $\varepsilon$ **độc lập** với $D$. Đặt $\bar f(x) = \mathbb{E}_D[\hat f_D(x)]$: dự đoán trung bình nếu lặp lại việc lấy tập train vô số lần.
+
+    **Kỳ vọng lấy theo cả hai nguồn ngẫu nhiên**: tập train $D$ và nhiễu $\varepsilon$ của điểm mới. Đây là ý mà câu 2 đề M1 chấm ở mức L2.
+
+    **Chứng minh.** Tách
+    $$y - \hat f(x) = \varepsilon + \big(f(x) - \bar f(x)\big) + \big(\bar f(x) - \hat f(x)\big).$$
+    Bình phương rồi lấy kỳ vọng:
+    - $\mathbb{E}[\varepsilon^2] = \sigma^2$.
+    - $\big(f(x) - \bar f(x)\big)^2$ là hằng số (không phụ thuộc $D$ hay $\varepsilon$): đó là **Bias²**.
+    - $\mathbb{E}_D\big[(\bar f(x) - \hat f(x))^2\big]$ là **Var** của $\hat f(x)$.
+    - Ba tích chéo bằng 0:
+      - $\mathbb{E}[\varepsilon \cdot (\ldots)] = \mathbb{E}[\varepsilon]\,\mathbb{E}[\ldots] = 0$ vì $\varepsilon$ độc lập với $D$.
+      - $2(f - \bar f)\,\mathbb{E}_D[\bar f - \hat f] = 0$ vì $\mathbb{E}_D[\hat f] = \bar f$.
+
+    Vậy $\mathbb{E}_{D,\varepsilon}\big[(y - \hat f(x))^2\big] = \sigma^2 + \text{Bias}^2(\hat f(x)) + \operatorname{Var}(\hat f(x))$. Lấy trung bình thêm theo $x$ (phân phối của điểm test) được sai số test kỳ vọng.
+
+    **Ba núm chỉnh (mức L3).**
+
+    | Núm | Tăng núm thì | Bias | Var |
+    |---|---|---|---|
+    | $k$ của kNN | trung bình trên nhiều điểm hơn, mượt hơn | tăng | giảm |
+    | Độ sâu cây | chia nhỏ hơn, lá ít điểm hơn | giảm | tăng |
+    | $\lambda$ của ridge | hệ số bị co về 0 mạnh hơn | tăng | giảm |
+
+    Với kNN và $x_i$ cố định (ESL 7.3): $\operatorname{Var} = \sigma^2/k$ và $\text{Bias} = f(x) - \frac{1}{k}\sum_{\ell=1}^{k} f(x_{(\ell)})$; $k$ lớn thì láng giềng xa hơn nên bias tăng. Với ridge, khi $\lambda \to \infty$ thì $\hat\beta \to 0$: Var về 0, Bias² tiến tới $f(x)^2$ (nếu không phạt hệ số chặn).
+
+    **Hình chữ U của sai số test** là tổng của một đường Bias² giảm và một đường Var tăng theo độ linh hoạt, cộng thêm sàn $\sigma^2$.
+
+    **Lưu ý.** Phân rã này dành cho squared loss. Với 0–1 loss không có phân rã cộng gọn như vậy. Deep learning có hiện tượng double descent làm hình chữ U không còn đúng hoàn toàn (M2 `dl-double-descent`).
+
+    Liên hệ khác môn: phương sai và tính độc lập ở T3 (`moments-mgf`).
+
+    **Tự kiểm (Hiểu)**
+    1. Trong phân rã, kỳ vọng lấy theo những biến ngẫu nhiên nào? Bỏ giả định $\varepsilon$ độc lập với $D$ thì bước nào hỏng?
+    2. $k$ của kNN, độ sâu cây, $\lambda$ của ridge: mỗi cái đẩy Bias và Var theo chiều nào, và vì sao?
+    3. Có thể đo Bias² trên dữ liệu thật không? Nếu không, mô phỏng giúp gì?
+  patterns:
+    - id: BV1
+      name: Phân rã sai số bằng mô phỏng
+      signs: 'Muốn thấy Bias² và Var của một phương pháp theo siêu tham số.'
+      approach: 'Biết $f$ thật; lặp $R$ lần: lấy tập train mới, fit, dự đoán tại lưới $x$; Bias² = (trung bình dự đoán − f)², Var = phương sai dự đoán qua $R$ lần; kiểm tổng với MSE đo trực tiếp.'
+  problems:
+    - {name: 'Tự cài: chứng minh phân rã bias–variance bằng văn bản, ghi rõ kỳ vọng theo D và ε và lý do từng tích chéo bằng 0 (câu 2 đề M1, mức L2)', src: 'Tự cài', url: 'https://www.statlearning.com/', stars: 2, pattern: BV1, core: true}
+    - {name: 'Tự cài: mô phỏng 200 tập train, ước lượng Bias² và Var của kNN theo k và của ridge theo λ, kiểm Bias² + Var + σ² khớp MSE đo trực tiếp', src: 'Tự cài', url: 'https://mlu-explain.github.io/bias-variance/', stars: 3, pattern: BV1, core: true}
+    - {name: 'Tự cài: cùng mô phỏng cho DecisionTreeRegressor theo max_depth', src: 'Tự cài', url: 'https://scikit-learn.org/stable/modules/tree.html', stars: 2, pattern: BV1, core: false}
+  implement:
+    - 'Mô phỏng: $f(x) = \sin(2\pi x)$, $\sigma = 0{,}3$, $n = 50$ điểm train, $R = 200$ lần lặp, lưới 100 điểm test; trả về bảng Bias², Var, σ², tổng, MSE theo siêu tham số và một đồ thị ba đường.'
+  checkpoints:
+    - {id: CP1, text: 'Chứng minh viết tay đúng, nêu rõ kỳ vọng theo D và ε (câu 2 đề M1, mức L2; checklist M1.1).', evidence: 'Ghi chú'}
+    - {id: CP2, text: 'Mô phỏng có bảng và đồ thị Bias²/Var theo k và λ, tổng khớp MSE trong sai số Monte Carlo; giải thích chiều của từng núm (mức L3).', evidence: 'Notebook'}
+    - {id: CP3, text: 'Trả lời bằng văn bản 3 câu Tự kiểm.', evidence: 'Ghi chú'}
+  tips:
+    - 'Viết ký hiệu $\mathbb{E}_{D,\varepsilon}$ thay cho $\mathbb{E}$ trơn ở mọi dòng của chứng minh; đó là chỗ người chấm nhìn đầu tiên.'
+  insights:
+    - 'Bagging và random forest (`ml-trees-forests`) là cách giảm Var mà gần như không đổi Bias; boosting (`ml-gradient-boosting`) đi theo chiều ngược lại, giảm Bias từng bước.'
+  refs:
+    - {title: 'ISLP 2.2.2 The Bias-Variance Trade-Off', url: 'https://www.statlearning.com/'}
+    - {title: 'MLU-Explain — The Bias Variance Tradeoff (minh hoạ tương tác)', url: 'https://mlu-explain.github.io/bias-variance/'}
+    - {title: 'ESL 7.3 The Bias-Variance Decomposition', url: 'https://hastie.su.domains/ElemStatLearn/'}
+
+- id: ml-linear-regression
+  title: 'Hồi quy tuyến tính: bình phương tối thiểu, suy luận về hệ số, chẩn đoán'
+  title_en: Linear regression
+  stars: 2
+  hours: 7
+  prereq: [ml-stat-learning]
+  goals:
+    - 'Suy ra nghiệm bình phương tối thiểu và giải thích nó là hình chiếu trực giao.'
+    - 'Đọc được bảng hồi quy: sai số chuẩn, t, p-value, $R^2$, F; biết khi nào chúng không đáng tin.'
+    - 'Chẩn đoán phi tuyến, phương sai không đều, điểm ngoại lai, điểm đòn bẩy cao, đa cộng tuyến.'
+  knowledge: |
+    **Mô hình.** $y = X\beta + \varepsilon$, $X$ cỡ $n \times (p+1)$ (cột đầu toàn 1). Bình phương tối thiểu cực tiểu $\mathrm{RSS}(\beta) = \|y - X\beta\|^2$. Đạo hàm bằng 0 cho phương trình chuẩn $X^\top X \hat\beta = X^\top y$, nên khi $X$ có hạng cột đầy đủ:
+    $$\hat\beta = (X^\top X)^{-1} X^\top y, \qquad \hat y = X\hat\beta = Hy,\quad H = X(X^\top X)^{-1}X^\top.$$
+    $H$ là phép chiếu trực giao lên không gian cột của $X$: phần dư $y - \hat y$ vuông góc với mọi cột của $X$ (T1 `la-orthogonality`).
+
+    **Tính bằng QR, không nghịch đảo $X^\top X$.** Với $X = QR$ ($Q$ trực chuẩn, $R$ tam giác trên): $R\hat\beta = Q^\top y$, giải bằng thế ngược. Lý do: số điều kiện của $X^\top X$ bằng **bình phương** số điều kiện của $X$, nên nghịch đảo nó mất gấp đôi số chữ số chính xác.
+
+    **Suy luận về hệ số** (thêm giả định $\varepsilon \sim \mathcal{N}(0, \sigma^2 I)$; xem T4 `regression-inference`):
+    - $\operatorname{Var}(\hat\beta) = \sigma^2 (X^\top X)^{-1}$; ước lượng $\hat\sigma^2 = \mathrm{RSS}/(n - p - 1)$.
+    - $t_j = \hat\beta_j / \mathrm{SE}(\hat\beta_j)$, so với phân phối $t_{n-p-1}$.
+    - $R^2 = 1 - \mathrm{RSS}/\mathrm{TSS}$: tỉ lệ phương sai được giải thích; luôn tăng khi thêm biến.
+    - Kiểm định F cho giả thuyết "mọi hệ số (trừ hệ số chặn) bằng 0". Khi $p$ lớn, xem riêng từng p-value sẽ có khoảng 5% biến "có ý nghĩa" do tình cờ; F không mắc lỗi đó.
+
+    **Mở rộng.** Biến định tính bằng biến giả (dummy); tương tác $X_1 X_2$ (giữ nguyên các hiệu ứng chính khi có tương tác: nguyên tắc phân cấp); phi tuyến bằng $X^2$, $\log X$.
+
+    **Chẩn đoán (ISLP 3.3.3).**
+
+    | Vấn đề | Dấu hiệu | Cách xử lý |
+    |---|---|---|
+    | Phi tuyến | Đồ thị phần dư theo $\hat y$ có hình cong | Biến đổi biến, thêm bậc 2 |
+    | Sai số tương quan | Phần dư theo thời gian có dạng sóng | Mô hình chuỗi thời gian; SE thường quá nhỏ |
+    | Phương sai không đều | Phần dư hình phễu | Biến đổi $\log y$; SE vững (robust) |
+    | Ngoại lai | Phần dư chuẩn hoá lớn (> 3) | Kiểm dữ liệu trước khi bỏ |
+    | Đòn bẩy cao | $h_{ii}$ lớn hơn nhiều $(p+1)/n$ | Kiểm; một điểm có thể kéo cả đường |
+    | Đa cộng tuyến | VIF $= 1/(1 - R_j^2) > 5$–$10$ | Bỏ biến, gộp biến, ridge |
+
+    **Đa cộng tuyến** không làm hỏng dự đoán nhưng làm SE của hệ số phình to; hệ số có thể đổi dấu khi thêm hoặc bớt một biến tương quan mạnh. Vì vậy hệ số của mô hình nhiều biến được đọc là "ảnh hưởng khi giữ các biến khác cố định", không phải ảnh hưởng riêng.
+
+    **Tự kiểm (Hiểu)**
+    1. Vì sao phần dư vuông góc với mọi cột của $X$? Hệ quả: tổng phần dư bằng 0 khi có hệ số chặn.
+    2. Khi nào p-value của hệ số không còn đáng tin (nêu ít nhất 3 tình huống)?
+    3. Vì sao đa cộng tuyến làm SE phình to mà dự đoán vẫn tốt?
+  patterns:
+    - id: LR1
+      name: Đọc và chẩn đoán một mô hình tuyến tính
+      signs: 'Có bảng hồi quy và cần quyết định có tin hệ số không.'
+      approach: 'Vẽ phần dư theo ŷ, theo thời gian, Q-Q plot, leverage; tính VIF; chỉ đọc p-value khi các giả định không bị phá rõ.'
+  problems:
+    - {name: 'ISLP Lab Ch03: Linear Regression (statsmodels, ModelSpec, chẩn đoán)', src: 'ISLP', url: 'https://islp.readthedocs.io/en/latest/labs/Ch03-linreg-lab.html', stars: 2, pattern: LR1, core: true}
+    - {name: 'Tự cài: nghiệm bình phương tối thiểu bằng QR (np.linalg.qr + thế ngược), SE và t của hệ số, khớp statsmodels OLS tới 1e-8', src: 'Tự cài', url: 'https://www.statsmodels.org/stable/regression.html', stars: 3, pattern: LR1, core: true}
+    - {name: 'Tự cài: dựng ví dụ hai biến tương quan 0,99 làm hệ số đổi dấu khi thêm biến; tính VIF', src: 'Tự cài', url: 'https://www.statlearning.com/', stars: 2, pattern: LR1, core: false}
+  implement:
+    - 'Hàm `ols(X, y)` trả về $\hat\beta$, SE, $t$, $R^2$ dùng QR; so với `statsmodels.api.OLS`; so độ chính xác với cách nghịch đảo $X^\top X$ trên ma trận gần suy biến (số điều kiện khoảng $10^8$).'
+  checkpoints:
+    - {id: CP1, text: 'Lab Ch03 chạy xong, có nhận xét về đồ thị phần dư (checklist M1.1).', evidence: 'Notebook'}
+    - {id: CP2, text: 'OLS bằng QR khớp statsmodels; có ví dụ cho thấy nghịch đảo XᵀX mất chính xác.', evidence: 'Notebook'}
+    - {id: CP3, text: 'Trả lời bằng văn bản 3 câu Tự kiểm.', evidence: 'Ghi chú'}
+  tips:
+    - 'ISLP dùng gói `ISLP` (ModelSpec) để tạo ma trận thiết kế; cài đúng phiên bản theo trang lab trước khi chạy.'
+  insights:
+    - 'Ridge ở `ml-regularization-map` là $(X^\top X + \lambda I)^{-1}X^\top y$: thêm $\lambda I$ vừa giảm Var vừa sửa đúng vấn đề số điều kiện ở trên.'
+  lang:
+    py: |
+      - `np.linalg.lstsq(X, y, rcond=None)` dùng SVD, an toàn cả khi $X$ thiếu hạng; `scipy.linalg.solve_triangular` cho bước thế ngược sau QR.
+      - `statsmodels` không tự thêm hệ số chặn: dùng `sm.add_constant(X)` (hoặc ModelSpec của ISLP).
+  refs:
+    - {title: 'ISLP ch.3 Linear Regression', url: 'https://www.statlearning.com/'}
+    - {title: 'ISLP Lab Ch03', url: 'https://islp.readthedocs.io/en/latest/labs/Ch03-linreg-lab.html'}
+    - {title: 'statsmodels — Linear Regression', url: 'https://www.statsmodels.org/stable/regression.html'}

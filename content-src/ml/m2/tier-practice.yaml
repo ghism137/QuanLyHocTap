@@ -1,0 +1,113 @@
+# M2 · Tầng E — Debug huấn luyện và kiểm tra lại (Karpathy, A Recipe for Training Neural Networks; UDL ch.7)
+- id: dl-training-debug
+  title: 'Quy trình debug huấn luyện (câu 6 đề M2)'
+  title_en: A debugging procedure for training
+  stars: 3
+  hours: 7
+  prereq: [dl-transformer-gpt]
+  goals:
+    - 'Liệt kê quy trình kiểm tra có thứ tự khi loss thành NaN sau 1.000 bước và khi loss đứng yên từ đầu (câu 6 đề M2, mức L2).'
+    - 'Dùng phép thử overfit một batch và norm gradient theo từng lớp (mức L3).'
+    - 'Viết checklist debug của riêng bạn từ các lỗi đã cài có chủ đích (checklist M2.7).'
+  knowledge: |
+    **Nguyên tắc.** Mạng nơ-ron hỏng **âm thầm**: code sai vẫn chạy, loss vẫn giảm một chút. Vì vậy quy trình phải đi từ phép thử rẻ, loại trừ nhiều nguyên nhân, tới phép thử đắt (Karpathy, *A Recipe for Training Neural Networks*).
+
+    **Trường hợp A: loss thành NaN sau khoảng 1.000 bước.** Đã học được rồi mới hỏng, nên nghi ngờ số học và độ ổn định trước cấu trúc.
+    1. **Tìm bước đầu tiên có NaN/inf** trong loss, gradient norm, tham số. Log mỗi bước quanh đó; `torch.autograd.set_detect_anomaly(True)` chỉ ra phép toán sinh NaN ở backward.
+    2. **Learning rate**: loss có tăng vọt (spike) trước khi NaN không? Giảm lr, thêm warmup, kiểm lịch lr có nhảy bất thường ở bước đó không.
+    3. **Phép toán nguy hiểm**: $\log 0$, chia cho 0, căn của số âm, $\exp$ tràn. Dùng `log_softmax` hoặc loss nhận logit thay vì `log(softmax)`; thêm $\epsilon$ ở mẫu số và trong căn.
+    4. **Dữ liệu**: một batch hỏng (NaN trong input, nhãn ngoài miền) chỉ xuất hiện ở bước nào đó. `assert torch.isfinite(x).all()` trên batch.
+    5. **Gradient bùng nổ**: norm gradient tăng dần trước khi NaN → **gradient clipping** (`clip_grad_norm_(params, 1.0)`) và kiểm khởi tạo, normalization.
+    6. **Độ chính xác số**: fp16 tràn (giá trị > 65.504) → bf16 hoặc `GradScaler`.
+
+    **Trường hợp B: loss đứng yên từ đầu.** Chưa bao giờ học, nên nghi ngờ cách nối các bộ phận.
+    1. **Loss ở bước 0**: phải xấp xỉ $\log C$ cho phân loại $C$ lớp. Khác hẳn → khởi tạo hoặc loss sai.
+    2. **Dữ liệu và nhãn**: vẽ đúng tensor đi vào mô hình (sau augmentation, sau chuẩn hoá) cùng nhãn của nó; nhãn có khớp với input không (lỗi xáo trộn hai mảng riêng)?
+    3. **Nối dây**: có gọi `opt.step()` không, `zero_grad` đúng chỗ, tham số có trong optimizer không, có `.detach()` hay `torch.no_grad()` nhầm chỗ, mô hình có đang ở `eval()`, có softmax trước `CrossEntropyLoss`.
+    4. **Overfit một batch (mức L3)**: lấy 2–32 mẫu cố định, tắt regularization và augmentation, huấn luyện nhiều bước. Loss phải về gần 0. Không về được thì lỗi nằm ở mô hình, loss hoặc optimizer, **không** phải ở dữ liệu hay siêu tham số: phép thử này cắt đôi không gian tìm lỗi.
+    5. **Norm gradient theo từng lớp (mức L3)**: tất cả bằng 0 → đồ thị bị cắt hoặc mọi ReLU chết; chỉ các lớp đầu gần 0 → gradient biến mất (`dl-gradients-init`); một lớp lớn bất thường → lớp đó hoặc khởi tạo của nó có vấn đề.
+    6. **Learning rate**: quét log-scale trên vài trăm bước.
+
+    **Trước khi debug: chuẩn bị để dễ debug.** Seed cố định; baseline ngu (dự đoán lớp đa số, mô hình tuyến tính) để biết con số "không học gì"; log loss train/val, norm gradient, lr mỗi bước; bắt đầu từ mô hình nhỏ và dữ liệu nhỏ.
+
+    **Tự kiểm (Hiểu)**
+    1. Vì sao overfit một batch là phép thử đầu tiên khi loss đứng yên? Nó loại trừ những nguyên nhân nào?
+    2. Norm gradient theo từng lớp chỉ ra những lỗi gì?
+    3. Với loss NaN sau 1.000 bước, vì sao nghi số học và learning rate trước cấu trúc mô hình?
+  patterns:
+    - id: DB1
+      name: Cắt đôi không gian lỗi
+      signs: 'Huấn luyện không như mong đợi.'
+      approach: 'Loss bước 0 = log C? → nhìn dữ liệu vào mô hình → overfit một batch → norm gradient theo lớp → quét lr → chỉ sau đó mới chỉnh kiến trúc và regularization.'
+  problems:
+    - {name: 'Tự cài: viết quy trình có thứ tự cho hai tình huống của câu 6 đề M2 (NaN sau 1.000 bước, loss đứng yên), mức L3', src: 'Tự cài', url: 'https://karpathy.github.io/2019/04/25/recipe/', stars: 3, pattern: DB1, core: true}
+    - {name: 'Tự cài: cài có chủ đích 8 lỗi vào GPT hoặc ResNet đã có (lr quá lớn, log(0), nhãn lệch, quên zero_grad, quên eval, softmax trước CE, detach nhầm, thiếu opt.step), tìm lại bằng quy trình và ghi dấu hiệu của từng lỗi', src: 'Tự cài', url: 'https://karpathy.github.io/2019/04/25/recipe/', stars: 3, pattern: DB1, core: true}
+    - {name: 'Tự cài: hàm log norm gradient theo lớp mỗi N bước và vẽ heatmap (lớp × bước) cho một lần chạy bình thường và một lần gradient bùng nổ', src: 'Tự cài', url: 'https://docs.pytorch.org/docs/stable/notes/autograd.html', stars: 2, pattern: DB1, core: false}
+  implement:
+    - 'Module `debug_utils.py`: `check_init_loss(model, batch, n_classes)`, `overfit_one_batch(model, batch, steps)`, `grad_norms(model)`, `assert_finite(*tensors)`; dùng lại cho M3.'
+  checkpoints:
+    - {id: CP1, text: 'Bản viết câu 6 đề M2 có đủ ý L2 và L3.', evidence: 'Ghi chú'}
+    - {id: CP2, text: 'Checklist debug riêng của bạn (từ 8 lỗi cài có chủ đích, mỗi lỗi có dấu hiệu nhận biết) (checklist M2.7).', evidence: 'Ghi chú'}
+    - {id: CP3, text: 'Trả lời bằng văn bản 3 câu Tự kiểm.', evidence: 'Ghi chú'}
+  tips:
+    - 'Đọc trọn bài "A Recipe for Training Neural Networks" một lần trước khi làm, và một lần nữa sau khi làm xong: lần hai bạn sẽ nhận ra từng câu từ kinh nghiệm của mình.'
+  insights:
+    - 'Quy trình này dùng lại nguyên vẹn khi fine-tune LLM ở M3; chỉ thêm các lỗi riêng của chuỗi (mask sai, lệch target một vị trí, padding tính vào loss).'
+  refs:
+    - {title: 'Karpathy, A Recipe for Training Neural Networks (2019)', url: 'https://karpathy.github.io/2019/04/25/recipe/'}
+    - {title: 'CS231n — Neural Networks Part 3 (babysitting the learning process)', url: 'https://cs231n.github.io/neural-networks-3/'}
+
+- id: dl-retest
+  title: 'Kiểm tra lại M2 (đạt từ 2,5 trở lên)'
+  title_en: M2 retest
+  stars: 3
+  hours: 5
+  prereq: [dl-training-debug, dl-regularization-adamw, dl-cnn]
+  goals:
+    - 'Làm lại 7 câu đề M2 không xem tài liệu, phần code chạy được, đạt trung bình ≥ 2,5 (checklist M2.8).'
+    - 'Đạt L3 ở câu 1, 2, 3 (ω = 2).'
+    - 'Lập danh sách lỗ hổng cụ thể cho các câu dưới L2.'
+  knowledge: |
+    **Cách làm.**
+    1. Làm 7 câu đề M2 không mở tài liệu. Câu 1 (MLP NumPy) và câu 3 L3 (multi-head attention khớp PyTorch) viết code từ trang trắng, chạy được và qua bước kiểm tra ghi trong tiêu chí; giới hạn 3 giờ cho cả đề.
+    2. Tự chấm theo L0–L3 của đề, hoặc dán bài vào "Chấm bài". Câu 1, 2, 3 có ω = 2.
+    3. Bấm "Ra đề" để có thêm một đề mới cùng dạng.
+
+    **Bảng câu → chủ đề để quay lại.**
+
+    | Câu | Chủ đề |
+    |---|---|
+    | 1 MLP NumPy, gradient check | `dl-mlp-numpy` |
+    | 2 gradient biến mất, khởi tạo He | `dl-gradients-init` |
+    | 3 attention, multi-head | `dl-attention` |
+    | 4 BatchNorm vs LayerNorm | `dl-normalization` |
+    | 5 Conv2D | `dl-cnn` |
+    | 6 debug | `dl-training-debug` |
+    | 7 L2 vs AdamW | `dl-regularization-adamw` |
+
+    **Ngưỡng.** Trung bình có trọng số ≥ 2,5. Ghi lỗ hổng cụ thể ("đổi nhầm chiều softmax", "quên thừa số ½ của ReLU"), không ghi chung chung.
+
+    **Tự kiểm (Hiểu)**
+    1. Câu nào bạn cài được nhưng chưa giải thích được vì sao nó đúng?
+    2. Lỗi code nào bạn mắc lại dù đã gặp trong quá trình học? Nó có trong checklist debug của bạn chưa?
+  patterns:
+    - id: RT1
+      name: Kiểm tra lại không tài liệu, có code
+      signs: 'Đã xong mọi chủ đề tầng A–E của M2.'
+      approach: 'Làm đề trong giới hạn giờ → chạy kiểm tra của từng câu code → tự chấm L0–L3 → đề mới cùng dạng → ghi lỗ hổng cụ thể → quay lại đúng chủ đề.'
+  problems:
+    - {name: 'Tự cài: làm lại 7 câu đề M2 không tài liệu, code chạy được, tự chấm theo L0–L3, đạt trung bình ≥ 2,5', src: 'Tự cài', url: 'https://udlbook.github.io/udlbook/', stars: 3, pattern: RT1, core: true}
+    - {name: 'Tự cài: làm một đề M2 mới do Ra đề sinh, chấm bằng Chấm bài', src: 'Tự cài', url: 'https://udlbook.github.io/udlbook/', stars: 3, pattern: RT1, core: false}
+    - {name: 'UDL: giải 5 bài tập cuối chương (ch.7, 10, 11, 12) chưa làm, đối chiếu answer booklet', src: 'UDL', url: 'https://udlbook.github.io/udlbook/', stars: 3, pattern: RT1, core: false}
+  implement:
+    - 'Bảng tự chấm: câu, ω, mức đạt, lỗ hổng cụ thể, chủ đề quay lại; trung bình có trọng số.'
+  checkpoints:
+    - {id: CP1, text: 'Đề M2 làm lại đạt trung bình ≥ 2,5, câu 1–3 ở L3 (checklist M2.8).', evidence: 'Bản chấm'}
+    - {id: CP2, text: 'Bảng lỗ hổng cụ thể cho các câu dưới L2.', evidence: 'Ghi chú'}
+    - {id: CP3, text: 'Trả lời bằng văn bản 2 câu Tự kiểm.', evidence: 'Ghi chú'}
+  tips:
+    - 'Làm lại sau ít nhất một tuần kể từ chủ đề cuối; viết code từ trang trắng, không mở notebook cũ.'
+  insights:
+    - 'M3 dựa trực tiếp vào câu 3 (attention) và `dl-transformer-gpt`; nếu câu 3 chưa L3, học lại trước khi sang M3.'
+  refs:
+    - {title: 'UDL — sách, notebook và answer booklet', url: 'https://udlbook.github.io/udlbook/'}
