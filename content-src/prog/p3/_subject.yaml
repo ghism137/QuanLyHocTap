@@ -1,0 +1,236 @@
+# Roadmap P3 · Hệ điều hành và mạng (dạng đề cương). Viết ngày 2026-12-06 cùng docs/prog-roadmaps.md; từ nay sửa trực tiếp file này.
+# Mỗi bậc `locked: true` + `topics` là dict: id, title, stars, src, prereq (khác môn: 'P1·py-concurrency-models'), practice (Làm), understand (Hiểu).
+# Khi soạn nội dung chi tiết cho một bậc: bỏ `locked`/`note`/`topics`, thêm `file: <tên>.yaml` và giữ nguyên `id` chủ đề.
+id: 'p3'
+code: 'P3'
+title: 'Hệ điều hành và mạng'
+title_en: 'Operating systems and networking'
+tutor: 'gia sư hệ điều hành và mạng máy tính'
+quiz_format: '1 câu giải thích một cơ chế từ đầu đến cuối (kiểu "chuyện gì xảy ra khi…"), 1 bài thực hành bằng lệnh Linux hoặc chương trình C/Python có đầu ra kiểm chứng được, và 1 tình huống lỗi (race condition, deadlock, thrashing, mất gói…) cần chẩn đoán và đề xuất cách sửa.'
+languages: [cpp, py]
+stars_note: 'Thang ★ của nhóm Lập trình: ★ dùng được, ★★ tự viết và giải thích được, ★★★ giải thích được cơ chế bên dưới, ★★★★ cài lại hoặc đọc mã nguồn cơ chế đó.'
+summary: |
+  Roadmap **mức đích L2** cho tầng chính, học theo phụ thuộc, không gắn lịch. Nội dung chi tiết chưa soạn: mỗi chủ đề mới có nguồn, độ khó, tiên quyết, dòng **Làm** và dòng **Hiểu**.
+
+  Hệ điều hành theo Arpaci-Dusseau, *OSTEP* (bản 1.10, miễn phí): phần Virtualization (CPU, bộ nhớ) và Concurrency ở tầng chính; Persistence và Security ở Chiều sâu. Mạng theo Kurose & Ross, *Computer Networking: A Top-Down Approach* (**bản 9, 2025**: thêm HTTP/3, QUIC, BBR, TLS 1.3) ch.1–3 và phần TLS của ch.8; Grigorik, *High Performance Browser Networking* (miễn phí) cho TCP, TLS, HTTP/2 nhìn từ hiệu năng; Peterson & Davie, *Computer Networks: A Systems Approach* (miễn phí) đọc thay Kurose khi không có sách giấy. Linux và container theo Shotts, *The Linux Command Line* (miễn phí) và trang man `namespaces(7)`, `cgroups(7)`.
+
+  Mức đích L2 nghĩa là giải thích đúng cơ chế; tầng **Chiều sâu** là nơi **cài lại** cơ chế: các lab xv6 của MIT 6.1810 (nhân hệ điều hành bằng C), các checkpoint của Stanford CS144 (tự viết TCP và router bằng C++). Hai khoá này hợp với nền C++ từ thi ICPC.
+
+  **Nguồn chính**
+
+  - OSTEP 1.10 (pages.cs.wisc.edu/~remzi/OSTEP): ch.4–10, 13–23, 26–33; homework mô phỏng kèm sách
+  - Kurose & Ross 9e (2025, trả phí): ch.1–3, TLS ở ch.8
+  - Grigorik, HPBN (hpbn.co, miễn phí): ch.1–4, 9–12
+  - Peterson & Davie, Computer Networks: A Systems Approach 6e (miễn phí)
+  - Shotts, The Linux Command Line (bản Internet thứ 7, miễn phí); MIT Missing Semester 2026
+  - Chiều sâu: MIT 6.1810 Fall 2025 (9 lab xv6), Stanford CS144 Fall 2026 (8 checkpoint)
+tiers:
+- key: 'p3-cpu'
+  name: 'Ảo hoá CPU'
+  rank: 'Tầng A'
+  rating: 'OSTEP ch.4–10'
+  color: 'gray'
+  locked: true
+  note: 'đề cương — chưa soạn nội dung'
+  topics:
+  - id: 'os-processes'
+    title: 'Process, process API và limited direct execution'
+    stars: 2
+    src: 'OSTEP ch.4–6'
+    prereq: []
+    practice: 'Chương trình C dùng `fork`/`exec`/`wait` và chuyển hướng output như shell; giải thích từng dòng output (checklist P3.1); làm homework mô phỏng `process-run.py` ch.4.'
+    understand: 'Vì sao `fork` rồi `exec` tách đôi lại là thiết kế tốt (shell chen chuyển hướng vào giữa)? Hệ điều hành lấy lại CPU từ một process vòng lặp vô hạn bằng cách nào (timer interrupt, trap)?'
+  - id: 'os-scheduling'
+    title: 'Lập lịch CPU: FIFO, SJF, RR, MLFQ, lottery, đa CPU'
+    stars: 2
+    src: 'OSTEP ch.7–10'
+    prereq: ['os-processes']
+    practice: 'Làm homework `scheduler.py` và `mlfq.py`; dựng một workload mà MLFQ không có priority boost làm đói một job, rồi sửa bằng boost.'
+    understand: 'Vì sao không thể vừa tối ưu turnaround time vừa tối ưu response time? MLFQ "học" độ dài job mà không biết trước bằng cách nào, và bị lừa thế nào?'
+- key: 'p3-memory'
+  name: 'Ảo hoá bộ nhớ'
+  rank: 'Tầng B'
+  rating: 'OSTEP ch.13–23'
+  color: 'green'
+  locked: true
+  note: 'đề cương — chưa soạn nội dung'
+  topics:
+  - id: 'os-address-translation'
+    title: 'Không gian địa chỉ, dịch địa chỉ, segmentation, quản lý vùng trống'
+    stars: 2
+    src: 'OSTEP ch.13–17'
+    prereq: ['os-processes']
+    practice: 'Làm homework `relocation.py` và `segmentation.py`; chạy một chương trình C có lỗi bộ nhớ dưới `valgrind` và giải thích từng cảnh báo (ch.14).'
+    understand: 'Vì sao mỗi process thấy địa chỉ giống nhau mà không đè lên nhau? Phân mảnh ngoài sinh ra từ đâu, và phân trang loại bỏ nó bằng cái giá nào?'
+  - id: 'os-paging-tlb'
+    title: 'Phân trang, TLB và bảng trang nhiều cấp'
+    stars: 3
+    src: 'OSTEP ch.18–20'
+    prereq: ['os-address-translation']
+    practice: 'Làm homework `paging-linear-translate.py` và `paging-multilevel-translate.py`; viết chương trình đo TLB (bài tập ch.19) và vẽ thời gian truy cập theo số trang.'
+    understand: 'Tính kích thước bảng trang tuyến tính cho không gian 48 bit, trang 4 KB, mục 8 byte: vì sao phải nhiều cấp? Vì sao duyệt mảng 2 chiều theo cột chậm hơn theo hàng?'
+  - id: 'os-swapping-vm'
+    title: 'Swap, chính sách thay trang, hệ thống VM hoàn chỉnh'
+    stars: 3
+    src: 'OSTEP ch.21–23'
+    prereq: ['os-paging-tlb']
+    practice: 'Đọc file lớn hơn RAM bằng `numpy.memmap` và bằng đọc theo chunk; đo page fault bằng `/usr/bin/time -v` (checklist P3.2; câu 3 đề P3).'
+    understand: 'Vì sao đọc dataset 20 GB trên máy 12 GB RAM có thể chạy (mmap, chunk) hoặc bị thrashing (câu 3 đề P3, mức L3)? LRU xấp xỉ bằng clock thế nào, và vì sao copy-on-write làm `fork` rẻ?'
+- key: 'p3-concurrency'
+  name: 'Đồng thời'
+  rank: 'Tầng C'
+  rating: 'OSTEP ch.26–33'
+  color: 'cyan'
+  locked: true
+  note: 'đề cương — chưa soạn nội dung'
+  topics:
+  - id: 'os-threads-locks'
+    title: 'Thread, lock và cấu trúc dữ liệu có khoá'
+    stars: 3
+    src: 'OSTEP ch.26–29'
+    prereq: ['os-processes']
+    practice: 'Tái hiện race condition với hai thread tăng một bộ đếm 10⁶ lần, sửa bằng mutex; so tốc độ bộ đếm một khoá với bộ đếm xấp xỉ (sloppy counter) theo số thread (câu 2 đề P3).'
+    understand: 'Process khác thread ở bộ nhớ dùng chung và chi phí chuyển ngữ cảnh thế nào (câu 2 đề P3)? Spin lock dựng bằng test-and-set có công bằng không; khi nào spin tốt hơn ngủ?'
+  - id: 'os-condvars-semaphores'
+    title: 'Condition variable, semaphore và producer–consumer'
+    stars: 3
+    src: 'OSTEP ch.30–31'
+    prereq: ['os-threads-locks']
+    practice: 'Cài producer–consumer có bộ đệm giới hạn bằng condition variable và bằng semaphore, nhiều producer và consumer, kiểm bằng test đếm phần tử (checklist P3.3).'
+    understand: 'Vì sao phải kiểm điều kiện trong vòng `while` chứ không phải `if` (Mesa semantics)? Vì sao bản một condition variable cho cả hai phía có thể kẹt?'
+  - id: 'os-concurrency-bugs'
+    title: 'Lỗi đồng thời, deadlock và mô hình hướng sự kiện'
+    stars: 3
+    src: 'OSTEP ch.32–33'
+    prereq: ['os-condvars-semaphores']
+    practice: 'Tạo một deadlock bằng hai khoá lấy ngược thứ tự, quan sát bằng `gdb`/`py-spy dump`, rồi sửa bằng thứ tự khoá toàn cục (checklist P3.3); giải LeetCode The Dining Philosophers.'
+    understand: 'Nêu 4 điều kiện Coffman và cách phá từng điều kiện (câu 2 đề P3, mức L3). Server hướng sự kiện tránh được lỗi nào của thread và gặp vấn đề gì khi có I/O chặn?'
+- key: 'p3-network'
+  name: 'Mạng'
+  rank: 'Tầng D'
+  rating: 'Kurose ch.1–3, 8; HPBN'
+  color: 'blue'
+  locked: true
+  note: 'đề cương — chưa soạn nội dung'
+  topics:
+  - id: 'net-internet-architecture'
+    title: 'Kiến trúc Internet: phân tầng, chuyển mạch gói, độ trễ'
+    stars: 2
+    src: 'Kurose ch.1; HPBN ch.1'
+    prereq: []
+    practice: 'Dùng `traceroute` và `ping` tới ba máy chủ ở ba châu lục; tách độ trễ thành lan truyền, truyền, xếp hàng và đối chiếu với khoảng cách địa lý.'
+    understand: 'Vì sao băng thông tăng mà trang web không nhanh hơn tương ứng (độ trễ là giới hạn)? Mỗi tầng thêm header gì và vì sao phân tầng giúp thay thế công nghệ?'
+  - id: 'net-application-layer'
+    title: 'Tầng ứng dụng: HTTP/1.1, HTTP/2, HTTP/3, DNS, CDN'
+    stars: 2
+    src: 'Kurose ch.2; HPBN ch.9–12'
+    prereq: ['net-internet-architecture']
+    practice: 'Dùng `dig +trace` và `curl -v --http2` theo dõi một request thật, giải thích từng dòng (checklist P3.4).'
+    understand: 'HTTP/2 khác HTTP/1.1 ở đâu (đa luồng trên một kết nối, nén header) và vì sao vẫn còn head-of-line blocking ở tầng TCP? Cache DNS nằm ở những tầng nào?'
+  - id: 'net-transport'
+    title: 'Tầng giao vận: UDP, TCP tin cậy, flow control, congestion control, QUIC'
+    stars: 3
+    src: 'Kurose ch.3; HPBN ch.2–3'
+    prereq: ['net-internet-architecture']
+    practice: 'Bắt gói bắt tay ba bước và đóng kết nối của TCP bằng Wireshark hoặc `tcpdump`, chú thích từng cờ và số thứ tự (checklist P3.5; câu 4 đề P3).'
+    understand: 'Phân biệt flow control (bảo vệ bên nhận) và congestion control (bảo vệ mạng) (câu 4 đề P3). Vì sao QUIC xây trên UDP (câu 4, mức L3)? Slow start ảnh hưởng thế nào đến một request ngắn?'
+  - id: 'net-sockets'
+    title: 'Lập trình socket'
+    stars: 2
+    src: "Beej's Guide to Network Programming; Python docs socket, selectors"
+    prereq: ['net-transport', 'os-threads-locks']
+    practice: 'Viết một HTTP/1.1 server tối giản bằng socket (C++ hoặc Python) phục vụ file tĩnh cho nhiều client: một bản thread-per-connection, một bản `select`/`epoll`; đo bằng `wrk` hoặc `ab`.'
+    understand: 'Vì sao `recv` có thể trả về ít byte hơn đã gửi (TCP là luồng byte, không có ranh giới thông điệp)? Backlog của `listen` và trạng thái TIME_WAIT là gì?'
+  - id: 'net-tls'
+    title: 'TLS 1.3: trao đổi khoá, chứng chỉ, chuỗi tin cậy'
+    stars: 3
+    src: 'Kurose ch.8 (phần TLS); HPBN ch.4'
+    prereq: ['net-transport']
+    practice: 'Dùng `openssl s_client` xem chuỗi chứng chỉ và bộ mã của một trang; mô tả đầy đủ chuyện xảy ra khi gõ https://example.com và nhấn Enter (câu 1 đề P3, ω = 2, mức L3; checklist P3.6).'
+    understand: 'Trao đổi khoá Diffie–Hellman cho bí mật chung mà không truyền bí mật đó thế nào, và forward secrecy nghĩa là gì? TLS 1.3 bớt được một vòng bắt tay so với 1.2 nhờ đâu?'
+- key: 'p3-linux'
+  name: 'Linux và container'
+  rank: 'Tầng E'
+  rating: 'TLCL, namespaces, cgroups'
+  color: 'violet'
+  locked: true
+  note: 'đề cương — chưa soạn nội dung'
+  topics:
+  - id: 'os-linux-shell'
+    title: 'Dòng lệnh Linux: process, tín hiệu, quyền, pipe'
+    stars: 2
+    src: 'The Linux Command Line (phần 1–2); Missing Semester 2026 (Shell, Command-line Environment)'
+    prereq: ['os-processes']
+    practice: 'Lệnh tìm và dừng tiến trình chiếm cổng 8000, tìm 10 file lớn nhất trong một thư mục, giải thích `chmod 640` (câu 5 đề P3); một script shell xử lý log bằng pipe.'
+    understand: '`kill` và `kill -9` khác nhau thế nào (SIGTERM bắt được, SIGKILL thì không) (câu 5, mức L3)? Vì sao process có thể thành zombie?'
+  - id: 'os-containers'
+    title: 'Container: namespaces, cgroups, image theo lớp'
+    stars: 3
+    src: 'man namespaces(7), cgroups(7); tài liệu Docker (Multi-stage builds)'
+    prereq: ['os-linux-shell', 'os-address-translation']
+    practice: 'Dockerfile multi-stage cho một app Python, image dưới 200 MB (checklist P3.7); dùng `unshare` tạo một namespace PID và mount riêng bằng tay.'
+    understand: 'Container khác máy ảo ở đâu (chung nhân) (câu 6 đề P3)? Vì sao đổi thứ tự lệnh trong Dockerfile làm hỏng cache lớp? Namespaces cô lập cái "thấy", cgroups giới hạn cái "dùng" (câu 6, mức L3).'
+- key: 'p3-depth'
+  name: 'Chiều sâu'
+  rank: 'Chiều sâu'
+  rating: '8 chủ đề'
+  color: 'orange'
+  locked: true
+  note: 'đề cương — chưa soạn nội dung'
+  topics:
+  - id: 'os-persistence'
+    title: 'Lưu trữ bền: thiết bị, hệ thống file, journaling, SSD'
+    stars: 3
+    src: 'OSTEP ch.36–45'
+    prereq: ['os-swapping-vm']
+    practice: 'Đo chi phí `fsync` trên SSD của máy; viết chương trình ghi file "an toàn khi mất điện" (ghi file tạm, `fsync`, `rename`, `fsync` thư mục) và giải thích từng bước.'
+    understand: 'Journaling ghi gì trước và vì sao thứ tự đó đảm bảo nhất quán sau crash? Liên hệ trực tiếp với WAL của cơ sở dữ liệu (P4 `db-logging-recovery`).'
+  - id: 'os-memory-hierarchy'
+    title: 'Phân cấp bộ nhớ: cache CPU, locality, false sharing'
+    stars: 4
+    src: 'Drepper, What Every Programmer Should Know About Memory (2007); Bryant & O''Hallaron, CS:APP ch.6 (trả phí)'
+    prereq: ['os-paging-tlb', 'os-threads-locks']
+    practice: 'Ba thí nghiệm: duyệt mảng theo hàng/cột, nhân ma trận chia khối (blocking), và false sharing giữa hai thread (sửa bằng padding); bảng thời gian kèm giải thích.'
+    understand: 'Vì sao hai thread ghi hai biến khác nhau vẫn làm chậm nhau? Liên hệ với lý do NumPy nhanh và lý do column store hợp với truy vấn phân tích.'
+  - id: 'os-xv6-kernel'
+    title: 'xv6 (1): system call và trap'
+    stars: 4
+    src: 'MIT 6.1810 Fall 2025: lab util, syscall, traps; xv6 book rev5'
+    prereq: ['os-processes', 'os-linux-shell']
+    practice: 'Hoàn thành lab util, syscall và traps, `make grade` đạt toàn bộ test.'
+    understand: 'Đi theo một lời gọi `write` từ user space vào nhân và trở ra: thanh ghi nào được lưu, ở đâu, và vì sao?'
+  - id: 'os-xv6-vm'
+    title: 'xv6 (2): bảng trang, copy-on-write, mmap'
+    stars: 4
+    src: 'MIT 6.1810 Fall 2025: lab pgtbl, cow, mmap; xv6 book rev5'
+    prereq: ['os-xv6-kernel', 'os-swapping-vm']
+    practice: 'Hoàn thành lab pgtbl, cow và mmap, `make grade` đạt toàn bộ test.'
+    understand: 'Copy-on-write fork cần đếm tham chiếu trang vật lý ở đâu, và lỗi nào xảy ra nếu đếm sai?'
+  - id: 'os-xv6-concurrency-fs'
+    title: 'xv6 (3): khoá trong nhân, hệ thống file, driver mạng'
+    stars: 4
+    src: 'MIT 6.1810 Fall 2025: lab lock, fs, net; xv6 book rev5'
+    prereq: ['os-xv6-kernel', 'os-concurrency-bugs']
+    practice: 'Hoàn thành lab lock, fs và net, `make grade` đạt toàn bộ test; ghi lại số tranh chấp khoá trước và sau khi sửa ở lab lock.'
+    understand: 'Vì sao nhân phải tắt ngắt khi giữ spinlock? Log của hệ thống file xv6 đảm bảo nguyên tử cho một thao tác ghi nhiều block thế nào?'
+  - id: 'net-cs144-tcp'
+    title: 'CS144 (1): tự cài TCP'
+    stars: 4
+    src: 'Stanford CS144 Fall 2026: checkpoint 0–4'
+    prereq: ['net-transport', 'net-sockets']
+    practice: 'Hoàn thành checkpoint 0–3 (byte stream, ghép đoạn, TCP receiver, TCP sender), qua toàn bộ test; checkpoint 4 đo mạng thật.'
+    understand: 'Vì sao bên nhận phải chịu được đoạn đến trùng lặp, chồng lấn và sai thứ tự? Bộ định thời truyền lại tính RTO và lùi theo cấp số nhân thế nào?'
+  - id: 'net-cs144-ip'
+    title: 'CS144 (2): giao diện mạng, ARP và router IP'
+    stars: 4
+    src: 'Stanford CS144 Fall 2026: checkpoint 5–7; Kurose ch.4–6'
+    prereq: ['net-cs144-tcp']
+    practice: 'Hoàn thành checkpoint 5–7 (network interface với ARP, router khớp tiền tố dài nhất, nối thành một Internet nhỏ), qua toàn bộ test.'
+    understand: 'Vì sao router dùng khớp tiền tố dài nhất? Một gói đi từ máy bạn tới example.com đổi những header nào ở mỗi chặng và giữ nguyên những gì?'
+  - id: 'os-security'
+    title: 'Bảo mật hệ điều hành: xác thực, kiểm soát truy cập, mật mã'
+    stars: 3
+    src: 'OSTEP ch.53–57'
+    prereq: ['os-linux-shell', 'net-tls']
+    practice: 'Cấu hình một user không quyền root chạy dịch vụ, giới hạn bằng quyền file và capability; giải thích vì sao container chạy root vẫn là rủi ro.'
+    understand: 'Nguyên tắc đặc quyền tối thiểu áp dụng vào Docker và CI thế nào? Vì sao lưu mật khẩu phải dùng hàm băm chậm có salt?'

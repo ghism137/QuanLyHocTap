@@ -1,0 +1,327 @@
+# S1 · Tầng A — Nền: yêu cầu, ước lượng, khung làm bài (DDIA 2e phần nền, Xu tập 1)
+- id: sd-nfr-tradeoffs
+  title: 'Yêu cầu phi chức năng: độ tin cậy, khả năng mở rộng, bảo trì; đo bằng percentile'
+  title_en: Non-functional requirements, percentiles and SLOs
+  stars: 2
+  hours: 4
+  prereq: []
+  goals:
+    - 'Viết phần "Yêu cầu" của một design doc đạt 3 điểm tiêu chí 1 của rubric: chức năng, phi chức năng có số, phạm vi loại trừ, giả định.'
+    - 'Đọc và dùng đúng percentile (p50, p95, p99), giải thích tail latency và hiện tượng khuếch đại khi fan-out.'
+    - 'Phân biệt SLI, SLO, SLA và đổi một mức availability thành thời gian chết cho phép.'
+  knowledge: |
+    **Yêu cầu chức năng và phi chức năng.** Yêu cầu chức năng nói hệ thống *làm gì* ("rút gọn URL", "chuyển hướng", "đếm click"). Yêu cầu phi chức năng nói hệ thống làm điều đó *tốt đến mức nào*: độ trễ, availability, độ bền dữ liệu, tính nhất quán, chi phí. Rubric của đề S1 chấm đúng điều này:
+
+    | Điểm tiêu chí 1 | Cần có |
+    |---|---|
+    | 1 | Liệt kê chức năng |
+    | 2 | Thêm phi chức năng **có số** (p99 < 100 ms, availability 99,9%) |
+    | 3 | Thêm **phạm vi loại trừ** và **giả định** nêu rõ |
+
+    Phạm vi loại trừ ("không làm URL tuỳ chỉnh, không làm xoá URL") và giả định ("đọc:ghi 100:1, URL sống 5 năm, người dùng toàn cầu") là thứ khiến mọi con số phía sau có căn cứ.
+
+    **Ba nhóm tính chất (DDIA).**
+    - *Độ tin cậy (reliability)*: hệ thống vẫn chạy đúng khi có sự cố. DDIA phân biệt **fault** (một thành phần lệch khỏi đặc tả: đĩa hỏng, một node chết, bug) với **failure** (cả hệ thống ngừng phục vụ người dùng). Mục tiêu là chịu được fault để không thành failure. Lỗi phần cứng thường độc lập; lỗi phần mềm thì tương quan (một bug làm chết mọi node cùng lúc), nên nguy hiểm hơn.
+    - *Khả năng mở rộng (scalability)*: không phải nhãn "có/không", mà là câu hỏi "nếu tải tăng theo **tham số tải** X thì ta làm gì". Tham số tải phải cụ thể: số request/giây, tỉ lệ đọc:ghi, số người theo dõi trung bình. Ví dụ kinh điển của DDIA là timeline Twitter: tham số quyết định là *phân phối số người theo dõi*, không phải số tweet.
+    - *Khả năng bảo trì*: dễ vận hành (operability), đơn giản (simplicity), dễ thay đổi (evolvability).
+
+    **Đo độ trễ bằng percentile.** Độ trễ là một *phân phối*, không phải một số. Sắp mọi thời gian phản hồi tăng dần: p50 (median) là giá trị ở giữa, p99 là giá trị mà 99% request nhanh hơn. Trung bình che mất đuôi: 99 request 10 ms và 1 request 5 s cho trung bình 60 ms, trông ổn, trong khi 1% người dùng đợi 5 giây.
+
+    *Khuếch đại khi fan-out.* Nếu một request người dùng gọi song song $n$ dịch vụ con và phải chờ tất cả, mỗi dịch vụ chậm (vượt p99 của nó) với xác suất 0,01, thì xác suất request người dùng gặp ít nhất một lời gọi chậm là
+
+    $$1 - 0{,}99^{n}, \qquad n = 100 \Rightarrow 1 - 0{,}99^{100} \approx 0{,}63.$$
+
+    Tức là p99 của dịch vụ con thành gần như *median* của request ngoài. Vì vậy hệ lớn quan tâm p99, p99.9, và dùng hedged request, timeout, hoặc giảm fan-out.
+
+    **SLI, SLO, SLA (SRE book ch.4).**
+    - *SLI*: chỉ số đo được ("tỉ lệ request trả 2xx trong 300 ms").
+    - *SLO*: mục tiêu cho SLI ("≥ 99,9% trong 30 ngày").
+    - *SLA*: hợp đồng có hậu quả (hoàn tiền) khi vi phạm; luôn lỏng hơn SLO nội bộ.
+
+    Đổi availability thành thời gian chết cho phép trong 30 ngày (43.200 phút):
+
+    | Availability | Thời gian chết / 30 ngày |
+    |---|---|
+    | 99% | 432 phút ≈ 7,2 giờ |
+    | 99,9% | 43,2 phút |
+    | 99,99% | 4,32 phút |
+    | 99,999% | 26 giây |
+
+    Mỗi số 9 thêm vào đắt hơn hẳn: 4 số 9 nghĩa là không có thời gian để người trực mở máy tính, nên mọi khôi phục phải tự động.
+
+    **Mẫu phần Yêu cầu cho đề URL shortener.**
+    - Chức năng: tạo URL ngắn từ URL dài; chuyển hướng; thống kê lượt click theo ngày.
+    - Phi chức năng: chuyển hướng p99 < 50 ms tại server; availability chuyển hướng 99,99%, tạo URL 99,9%; URL không đoán được tuần tự; dữ liệu giữ 5 năm.
+    - Loại trừ: URL tuỳ chỉnh, sửa/xoá URL, tài khoản người dùng.
+    - Giả định: 100 triệu URL mới/tháng, đọc:ghi 100:1, thống kê được phép trễ vài phút.
+
+    Để ý: availability của đường *đọc* đặt cao hơn đường *ghi*. Đây đã là một quyết định thiết kế (tách hai đường, cache mạnh cho đường đọc).
+
+    **Tự kiểm (Hiểu)**
+    1. Vì sao đo độ trễ bằng p99 chứ không bằng trung bình? Tính xác suất một request gặp ít nhất một lời gọi chậm khi fan-out tới 100 dịch vụ.
+    2. SLI, SLO, SLA khác nhau thế nào? Vì sao SLA phải lỏng hơn SLO?
+    3. Một lỗi phần mềm tương quan (ví dụ giây nhuận làm treo mọi node) khác lỗi phần cứng độc lập ở chỗ nào đối với replication?
+  patterns:
+    - id: R1
+      name: Yêu cầu có số
+      signs: 'Đề cho quy mô người dùng, tỉ lệ đọc:ghi, thời gian lưu.'
+      approach: 'Viết chức năng, phi chức năng có số (p99, availability theo từng đường), loại trừ, giả định; đặt mức khác nhau cho đường đọc và đường ghi.'
+  problems:
+    - {name: 'Thiết kế: phần Yêu cầu cho đề URL shortener của S1, đạt 3 điểm tiêu chí 1', src: 'Tự cài', url: 'https://github.com/donnemartin/system-design-primer/blob/master/solutions/system_design/pastebin/README.md', stars: 2, pattern: R1, core: true}
+    - {name: 'Tự cài: mô phỏng tail latency khi fan-out tới n dịch vụ, vẽ p50/p99 theo n', src: 'Tự cài', url: 'https://sre.google/sre-book/service-level-objectives/', stars: 2, pattern: R1, core: true}
+    - {name: 'Thiết kế: viết SLI/SLO cho một API bạn từng dùng (ví dụ API thời tiết)', src: 'Tự cài', url: 'https://sre.google/sre-book/service-level-objectives/', stars: 1, pattern: R1, core: false}
+  implement:
+    - 'Script Python mô phỏng: mỗi dịch vụ con có độ trễ log-normal, request ngoài chờ max của n lời gọi; vẽ p50 và p99 của request ngoài với n = 1, 10, 100; so với công thức $1 - 0{,}99^n$.'
+    - 'Bảng availability → thời gian chết cho phép theo tháng và năm, tính bằng code.'
+  checkpoints:
+    - {id: CP1, text: 'Phần Yêu cầu của đề URL shortener có đủ chức năng, phi chức năng có số, loại trừ, giả định (tiêu chí 1 đạt 3 điểm; checklist S1.1).', evidence: 'Đoạn design doc'}
+    - {id: CP2, text: 'Mô phỏng fan-out cho kết quả khớp công thức, kèm giải thích.', evidence: 'Notebook + biểu đồ'}
+    - {id: CP3, text: 'Trả lời bằng văn bản 3 câu Tự kiểm.', evidence: 'Ghi chú'}
+  tips:
+    - 'Viết phi chức năng cho từng đường (đọc, ghi, thống kê) thay vì một con số chung cho cả hệ thống.'
+  insights:
+    - 'Mọi tiêu chí sau của rubric dựa vào tiêu chí 1: không có giả định thì ước lượng không có căn cứ, và không có phi chức năng thì không có lý do để chọn cache hay replication.'
+  refs:
+    - {title: 'Google SRE book — ch.4 Service Level Objectives', url: 'https://sre.google/sre-book/service-level-objectives/'}
+    - {title: 'Google SRE book — ch.3 Embracing Risk', url: 'https://sre.google/sre-book/embracing-risk/'}
+    - {title: 'system-design-primer — Performance vs scalability, Latency vs throughput', url: 'https://github.com/donnemartin/system-design-primer'}
+
+- id: sd-estimation
+  title: 'Ước lượng nhanh: bậc độ lớn độ trễ, QPS, dung lượng, băng thông'
+  title_en: Back-of-the-envelope estimation and latency numbers
+  stars: 2
+  hours: 4
+  prereq: []
+  goals:
+    - 'Thuộc 5 số độ trễ của câu 1 đề S1 (sai không quá 10 lần) và các số lân cận để suy luận.'
+    - 'Ước lượng QPS trung bình và cao điểm, dung lượng lưu trữ, băng thông, kích thước cache từ đề bài, ra đúng bậc độ lớn.'
+    - 'Dùng số ước lượng để ra quyết định thiết kế (3 điểm tiêu chí 2).'
+  knowledge: |
+    **Bảng số độ trễ** (bảng kinh điển của Jeff Dean, được system-design-primer chép lại; số trên phần cứng mới hơn ghi ở cột cuối, mức độ là ước chừng).
+
+    | Thao tác | Bảng kinh điển | Ghi chú |
+    |---|---|---|
+    | Đọc L1 cache | 0,5 ns | ~1 ns |
+    | Branch mispredict | 5 ns | |
+    | Đọc L2 cache | 7 ns | |
+    | Mutex lock/unlock | 25 ns | |
+    | **Đọc RAM** | **100 ns** | |
+    | Nén 1 KB (Snappy) | 10 µs | |
+    | Gửi 1 KB qua mạng 1 Gbps | 10 µs | |
+    | **Đọc ngẫu nhiên 4 KB từ SSD** | **150 µs** | NVMe hiện đại: chục đến trăm µs |
+    | Đọc tuần tự 1 MB từ RAM | 250 µs | |
+    | **Một vòng mạng trong data center** | **500 µs** | thường 0,1–0,5 ms |
+    | Đọc tuần tự 1 MB từ SSD | 1 ms | |
+    | Seek đĩa quay | 10 ms | |
+    | Đọc tuần tự 1 MB từ đĩa quay | 20–30 ms | |
+    | **Một vòng mạng xuyên lục địa** (California ↔ Hà Lan) | **150 ms** | giới hạn bởi tốc độ ánh sáng trong cáp quang |
+
+    Năm số in đậm là câu 1 của đề S1. Mẹo nhớ theo bậc: **ns** cho bộ nhớ trong CPU và RAM, **trăm µs** cho SSD và mạng nội bộ, **trăm ms** cho mạng xuyên lục địa. Mỗi bước từ L1 → RAM → SSD → mạng nội DC → xuyên lục địa là nhảy 2–3 bậc.
+
+    Hệ quả thiết kế đọc được ngay từ bảng:
+    - Đọc từ RAM nhanh hơn đọc SSD ngẫu nhiên khoảng 1.000 lần → cache trong RAM đáng giá.
+    - Một vòng mạng nội DC (500 µs) đắt hơn đọc 1 MB từ RAM → gom lời gọi, tránh N+1 query qua mạng.
+    - Vòng xuyên lục địa 150 ms → replication *đồng bộ* xuyên lục địa cộng ít nhất 150 ms vào mọi lần ghi; người dùng toàn cầu cần dữ liệu đặt gần họ (CDN, region).
+
+    **Các số dùng để tính nhanh.**
+    - 1 ngày ≈ 86.400 s ≈ $10^5$ s; 1 tháng ≈ $2{,}5 \times 10^6$ s; 1 năm ≈ $3 \times 10^7$ s.
+    - 1 triệu request/ngày ≈ 12 request/s.
+    - $2^{10} \approx 10^3$ (KB), $2^{20} \approx 10^6$ (MB), $2^{30} \approx 10^9$ (GB), $2^{40} \approx 10^{12}$ (TB).
+    - Cao điểm thường lấy 2–5 lần trung bình (đề S2 cho 3–5 lần).
+
+    **Ước lượng mẫu: đề URL shortener của S1.**
+
+    $$\text{QPS ghi} = \frac{10^8}{30 \times 86\,400} \approx \frac{10^8}{2{,}6 \times 10^6} \approx 40/\text{s}, \qquad \text{QPS đọc} = 100 \times 40 = 4\,000/\text{s}.$$
+
+    $$\text{Số bản ghi} = 10^8 \times 12 \times 5 = 6 \times 10^9, \qquad \text{Dung lượng} = 6 \times 10^9 \times 500\ \text{B} = 3\ \text{TB}.$$
+
+    Thêm vài số dẫn tới quyết định:
+    - *Băng thông đọc*: $4\,000 \times 500$ B = 2 MB/s, rất nhỏ.
+    - *Cache*: số lượt đọc mỗi ngày $4\,000 \times 86\,400 \approx 3{,}5 \times 10^8$; theo quy tắc 80/20, cache 20% số URL được đọc mỗi ngày tốn $0{,}2 \times 3{,}5 \times 10^8 \times 500\ \text{B} \approx 35$ GB, vừa RAM của một vài máy.
+    - *Độ dài mã*: $62^6 \approx 5{,}7 \times 10^{10} > 6 \times 10^9$, nên 6 ký tự base62 là đủ cho 5 năm; 7 ký tự ($3{,}5 \times 10^{12}$) để dư rất nhiều.
+
+    **Dùng số để quyết định** (cái làm nên 3 điểm tiêu chí 2): 3 TB vừa một cụm nhỏ nên *chưa bắt buộc shard ngay* cho dung lượng, nhưng 6 tỷ khoá và tăng trưởng đều thì nên chọn khoá phân vùng từ đầu. 40 ghi/s thì một bộ sinh ID đơn giản đủ. 4.000 đọc/s với 35 GB dữ liệu nóng thì cache trong RAM hấp thụ phần lớn đường đọc, DB chủ yếu phục vụ cache miss.
+
+    **Tự kiểm (Hiểu)**
+    1. Không nhìn bảng, viết 5 số của câu 1 đề S1.
+    2. Từ các số đó, giải thích vì sao cache trong RAM đáng giá hơn tối ưu một vòng mạng, và vì sao replication đồng bộ xuyên lục địa đắt.
+    3. Với đề URL shortener, con số nào cho thấy chưa cần shard vì dung lượng, và con số nào khiến bạn vẫn chọn khoá phân vùng từ đầu?
+  patterns:
+    - id: E1
+      name: Từ quy mô ra QPS
+      signs: 'Đề cho số sự kiện theo ngày/tháng và tỉ lệ đọc:ghi.'
+      approach: 'Chia cho số giây trong kỳ, nhân hệ số cao điểm; ghi rõ đơn vị và làm tròn tới 1 chữ số có nghĩa.'
+    - id: E2
+      name: Từ số ra quyết định
+      signs: 'Đã có QPS, dung lượng, băng thông.'
+      approach: 'So mỗi số với năng lực một máy (vài nghìn QPS cho DB, vài trăm GB RAM, vài TB SSD) để quyết định có cần cache, shard, replication hay không.'
+  problems:
+    - {name: 'Thiết kế: phần Ước lượng cho đề URL shortener, khớp mốc 40 ghi/s, 4.000 đọc/s, 6 tỷ bản ghi, 3 TB', src: 'Tự cài', url: 'https://github.com/donnemartin/system-design-primer/blob/master/solutions/system_design/pastebin/README.md', stars: 2, pattern: E2, core: true}
+    - {name: 'Tự cài: bộ flashcard 5 số độ trễ của câu 1 đề S1, ôn đến khi viết lại được không sai quá 10 lần', src: 'Tự cài', url: 'https://github.com/donnemartin/system-design-primer#latency-numbers-every-programmer-should-know', stars: 1, pattern: E1, core: true}
+    - {name: 'Thiết kế: ước lượng QPS, dung lượng, băng thông cho Twitter timeline của system-design-primer trước khi đọc lời giải', src: 'system-design-primer', url: 'https://github.com/donnemartin/system-design-primer/blob/master/solutions/system_design/twitter/README.md', stars: 2, pattern: E1, core: false}
+    - {name: 'Tự cài: đo độ trễ thật trên máy mình (đọc RAM, đọc file ngẫu nhiên, ping trong mạng LAN, ping tới server xa) và so với bảng', src: 'Tự cài', url: 'https://github.com/donnemartin/system-design-primer#latency-numbers-every-programmer-should-know', stars: 2, pattern: E1, core: false}
+  implement:
+    - 'Một hàm Python `estimate(events_per_day, read_write, record_bytes, years, peak=3)` in QPS trung bình/cao điểm, dung lượng, băng thông, kích thước cache 20%; chạy cho đề S1 và đề S2 (1 tỷ sự kiện/ngày, 1 KB) và kiểm tra khớp mốc của đề.'
+    - 'Script đo độ trễ: đọc ngẫu nhiên trong mảng lớn hơn cache (RAM), đọc 4 KB ngẫu nhiên trong file 4 GB (SSD, tắt cache bằng file lớn hơn RAM hoặc `O_DIRECT` nếu được), `ping` trong LAN.'
+  checkpoints:
+    - {id: CP1, text: 'Viết lại 5 số của câu 1 đề S1 không nhìn tài liệu, sai không quá 10 lần (mức L2; checklist S1.1).', evidence: 'Ảnh chụp tờ giấy hoặc ghi chú có ngày'}
+    - {id: CP2, text: 'Hàm `estimate` cho ra đúng mốc của đề S1 và đề S2.', evidence: 'File + output'}
+    - {id: CP3, text: 'Phần Ước lượng của đề URL shortener có ít nhất 2 quyết định được suy ra từ số (tiêu chí 2 đạt 3 điểm).', evidence: 'Đoạn design doc'}
+  tips:
+    - 'Làm tròn mạnh tay: $86\,400 \approx 10^5$ là đủ chính xác cho bậc độ lớn, và giúp tính nhẩm trước người phỏng vấn.'
+    - 'Luôn viết đơn vị bên cạnh số; lỗi phổ biến nhất là lẫn bit với byte khi tính băng thông.'
+  insights:
+    - 'Bảng độ trễ giải thích hầu hết quyết định của S1: cache (RAM ≪ SSD), gom lời gọi (mạng ≫ RAM), đặt dữ liệu gần người dùng (xuyên lục địa ≫ nội DC).'
+  refs:
+    - {title: 'system-design-primer — Latency numbers every programmer should know', url: 'https://github.com/donnemartin/system-design-primer#latency-numbers-every-programmer-should-know'}
+    - {title: 'system-design-primer — Powers of two table', url: 'https://github.com/donnemartin/system-design-primer#powers-of-two-table'}
+    - {title: 'Alex Xu, System Design Interview tập 1 — Back-of-the-envelope Estimation (sách trả phí)', url: ''}
+
+- id: sd-framework
+  title: 'Khung làm bài thiết kế và design doc theo rubric 6 tiêu chí'
+  title_en: System design interview framework and design docs
+  stars: 2
+  hours: 4
+  prereq: [sd-nfr-tradeoffs, sd-estimation]
+  goals:
+    - 'Làm một bài thiết kế theo 4 bước của Xu trong 45 phút và quản lý thời gian từng bước.'
+    - 'Có một mẫu design doc 2–3 trang với 6 mục ứng với 6 tiêu chí rubric, dùng lại cho mọi bài ở tầng E.'
+    - 'Tự chấm một design doc theo rubric, hiểu quy tắc làm tròn xuống và chặn L1.'
+  knowledge: |
+    **Bốn bước của Xu** (chương *A Framework for System Design Interviews*, cho buổi phỏng vấn 45 phút):
+
+    | Bước | Thời lượng gợi ý | Việc |
+    |---|---|---|
+    | 1. Hiểu bài và chốt phạm vi | 3–10 phút | Hỏi tính năng, quy mô, ràng buộc; không vội thiết kế |
+    | 2. Thiết kế tổng thể, được đồng ý | 10–15 phút | Sơ đồ khối, API, luồng chính; ước lượng nhanh để kiểm tra |
+    | 3. Đi sâu | 10–25 phút | Chọn 2–3 thành phần quan trọng nhất, nút cổ chai |
+    | 4. Tổng kết | 3–5 phút | Nút cổ chai còn lại, lỗi, mở rộng tiếp, vận hành |
+
+    Lỗi hay gặp: nhảy vào bước 3 ngay (vẽ Kafka, Cassandra) khi chưa biết yêu cầu; hoặc thiết kế "cho Google" khi đề chỉ cần 40 ghi/s.
+
+    **Rubric 6 tiêu chí của đề S1–S3** (mỗi tiêu chí 0–3):
+
+    | Tiêu chí | 1 điểm | 2 điểm | 3 điểm |
+    |---|---|---|---|
+    | 1. Yêu cầu | Liệt kê chức năng | Thêm phi chức năng có số | Thêm loại trừ và giả định |
+    | 2. Ước lượng | Có số nhưng sai bậc | QPS, lưu trữ, băng thông đúng bậc | Dùng số để quyết định thiết kế |
+    | 3. API và mô hình dữ liệu | Chung chung | Endpoint, schema, khoá cụ thể | Giải thích chọn loại DB và khoá phân vùng |
+    | 4. Kiến trúc tổng thể | Có khối, luồng mơ hồ | Luồng đọc và ghi đủ, đúng | Mỗi thành phần có lý do tồn tại |
+    | 5. Mở rộng | Nhắc cache/shard chung chung | Chỉ nút cổ chai cụ thể và cách xử lý | So sánh ≥ 2 phương án và chọn có lý do |
+    | 6. Lỗi và đánh đổi | Nhắc replication | Xử lý lỗi thành phần, monitoring | Nêu đánh đổi nhất quán, trả lời tốt câu hỏi lại |
+
+    Mức của đề thiết kế = **trung bình 6 tiêu chí, làm tròn xuống**; có tiêu chí 0 điểm thì **tối đa L1**. Hệ quả: một bài 3-3-3-3-3-0 chỉ được L1. Đừng bỏ trống mục nào, kể cả khi chỉ viết được mức 1.
+
+    **Mẫu design doc** (2–3 trang + 1 sơ đồ):
+
+    ```text
+    # <Tên hệ thống>
+    1. Yêu cầu
+       - Chức năng / Phi chức năng (có số, theo từng đường) / Loại trừ / Giả định
+    2. Ước lượng
+       - QPS trung bình và cao điểm, lưu trữ theo năm, băng thông, cache
+       - => Quyết định rút ra từ số (ít nhất 2)
+    3. API và mô hình dữ liệu
+       - Endpoint (method, path, request, response, mã lỗi)
+       - Bảng/collection: cột, khoá chính, index; loại DB và lý do; khoá phân vùng và lý do
+    4. Kiến trúc
+       - Sơ đồ; luồng ghi (đánh số bước); luồng đọc (đánh số bước)
+       - Bảng "thành phần → lý do tồn tại"
+    5. Mở rộng
+       - Nút cổ chai khi tải ×10; 2 phương án cho nút cổ chai chính, chọn và lý do
+    6. Lỗi và đánh đổi
+       - Bảng "thành phần chết → hệ thống làm gì"; monitoring và cảnh báo
+       - Đánh đổi nhất quán: chỗ nào chấp nhận eventual, chỗ nào cần mạnh, vì sao
+    ```
+
+    Sau khi nộp, Claude hỏi lại 5 câu (đề S1–S3 quy định); phần trả lời tính vào tiêu chí 6. Nên tự hỏi trước những câu chắc chắn sẽ gặp: "nếu thành phần X chết?", "nếu tải tăng 10 lần?", "nếu một khoá rất nóng?", "người dùng thấy dữ liệu cũ trong bao lâu?".
+
+    **Tự kiểm (Hiểu)**
+    1. Vì sao rubric chặn ở L1 khi có một tiêu chí 0 điểm? Thiết kế mạnh nhưng không có phần Lỗi thì nguy hiểm thế nào trong thực tế?
+    2. "Dùng số ước lượng để quyết định thiết kế" nghĩa là gì trong bài Pastebin? Cho 2 ví dụ.
+    3. Ở bước 1, câu hỏi nào làm thay đổi kiến trúc nhiều nhất cho một bài URL shortener?
+  patterns:
+    - id: F1
+      name: Design doc theo rubric
+      signs: 'Mọi đề thiết kế của nhóm S.'
+      approach: 'Điền đủ 6 mục của mẫu, mỗi mục ít nhất mức 1; ưu tiên nâng mục thấp nhất trước khi đào sâu mục mạnh.'
+  problems:
+    - {name: 'Design Pastebin.com (or Bit.ly)', src: 'system-design-primer', url: 'https://github.com/donnemartin/system-design-primer/blob/master/solutions/system_design/pastebin/README.md', stars: 2, pattern: F1, core: true}
+    - {name: 'Tự cài: mẫu design doc 6 mục dùng lại cho mọi bài tầng E (Markdown + ô sơ đồ Excalidraw)', src: 'Tự cài', url: 'https://excalidraw.com/', stars: 1, pattern: F1, core: true}
+  implement:
+    - 'Viết design doc Pastebin theo mẫu trong đúng 45 phút (bấm giờ từng bước), rồi đọc lời giải của system-design-primer và tự chấm 6 tiêu chí; ghi tiêu chí thấp nhất và vì sao.'
+  checkpoints:
+    - {id: CP1, text: 'Mẫu design doc 6 mục có sẵn trong repo/ghi chú.', evidence: 'File mẫu'}
+    - {id: CP2, text: 'Design doc Pastebin tự chấm theo rubric, trung bình ≥ 1, không tiêu chí nào 0 điểm.', evidence: 'File + bảng điểm tự chấm'}
+    - {id: CP3, text: 'Trả lời bằng văn bản 3 câu Tự kiểm.', evidence: 'Ghi chú'}
+  tips:
+    - 'Bấm giờ thật cho từng bước. Đa số người làm lần đầu dành 20 phút cho bước 1–2 và không còn thời gian cho phần Lỗi.'
+  insights:
+    - 'Rubric này giống cách review design doc ở công ty: một đề xuất thiếu phần "điều gì xảy ra khi hỏng" thường bị trả lại dù phần còn lại tốt.'
+  refs:
+    - {title: 'system-design-primer — How to approach a system design interview question', url: 'https://github.com/donnemartin/system-design-primer#how-to-approach-a-system-design-interview-question'}
+    - {title: 'Alex Xu, System Design Interview tập 1 — A Framework for System Design Interviews (sách trả phí)', url: ''}
+
+- id: sd-scaling-basics
+  title: 'Từ một máy đến hàng triệu người dùng: stateless, load balancer, CDN, hàng đợi'
+  title_en: Scaling from zero to millions of users
+  stars: 2
+  hours: 5
+  prereq: [sd-estimation]
+  goals:
+    - 'Kể lại các bước mở rộng kinh điển (tách DB, load balancer, replication, cache, CDN, stateless, nhiều data center, hàng đợi, sharding) và con số tải khiến mỗi bước trở nên cần.'
+    - 'Giải thích vì sao tầng web phải stateless để mở rộng ngang và trạng thái phiên đi đâu.'
+    - 'Dùng hàng đợi để tách thành phần và làm mượt đột biến tải, biết cái giá của nó.'
+  knowledge: |
+    **Các bước của Xu** (chương *Scale From Zero To Millions Of Users*), mỗi bước giải một nút cổ chai cụ thể:
+
+    1. **Một máy**: web, app, DB chung một server. Đủ cho thử nghiệm.
+    2. **Tách DB ra máy riêng**: web và DB mở rộng độc lập. Chọn SQL hay NoSQL ở đây (mặc định SQL trừ khi cần độ trễ rất thấp, dữ liệu phi cấu trúc, hoặc khối lượng cực lớn).
+    3. **Load balancer + nhiều web server**: mở rộng ngang thay vì mua máy to hơn (mở rộng dọc có trần và là điểm chết đơn). Load balancer có IP công khai, web server chỉ có IP riêng.
+    4. **Replication DB** (một primary nhận ghi, nhiều replica đọc): tăng thông lượng đọc, chịu được mất một máy. Chi tiết ở `sd-replication`.
+    5. **Cache**: giữ kết quả đọc nhiều trong RAM (bảng độ trễ: RAM nhanh hơn SSD ~1.000 lần). Chi tiết ở `sd-caching`.
+    6. **CDN**: nội dung tĩnh (ảnh, JS, video) phục vụ từ máy gần người dùng; giảm vòng mạng xuyên lục địa 150 ms.
+    7. **Tầng web stateless**: phiên người dùng chuyển ra kho chung (Redis, DB); bất kỳ web server nào cũng phục vụ được bất kỳ request nào, nên thêm/bớt máy và autoscaling dễ.
+    8. **Nhiều data center**: định tuyến theo địa lý (GeoDNS); phải giải quyết đồng bộ dữ liệu giữa các DC.
+    9. **Hàng đợi tin nhắn**: tách bên tạo việc và bên làm việc, mỗi bên mở rộng riêng.
+    10. **Log, metric, tự động hoá**: không quan sát được thì không mở rộng được.
+    11. **Sharding DB**: khi một primary không chịu nổi lượng ghi hoặc dữ liệu. Chi tiết ở `sd-sharding`.
+
+    **Stateful và stateless.** Server stateful giữ phiên trong RAM của nó, nên mọi request của một người phải về đúng máy đó (sticky session). Hậu quả: máy chết thì mất phiên, thêm máy thì phân bố lệch, autoscale khó. Server stateless đẩy trạng thái ra kho chung: đổi lấy một vòng mạng mỗi request (~0,5 ms trong DC), được khả năng mở rộng ngang tuỳ ý.
+
+    **Load balancer.** Tầng 4 (theo IP/port, nhanh, không hiểu HTTP) và tầng 7 (hiểu HTTP: định tuyến theo path, header, cookie; kết thúc TLS). Thuật toán: round robin, least connections, hash theo IP hoặc khoá. Load balancer cần health check để rút máy chết ra; bản thân nó cần dự phòng (cặp active–passive hoặc DNS trỏ nhiều LB).
+
+    **Hàng đợi.** Producer đẩy việc vào hàng đợi, consumer lấy ra xử lý. Lợi ích:
+    - *Tách rời*: producer không cần consumer đang chạy.
+    - *Làm mượt đột biến*: tải cao điểm dồn vào hàng đợi, consumer xử lý theo tốc độ của mình.
+    - *Mở rộng riêng*: hàng đợi dài thì thêm consumer.
+
+    Cái giá: kết quả không có ngay (bất đồng bộ), phải theo dõi độ dài hàng đợi, và phải xử lý giao nhận lặp (at-least-once, xem `sd-delivery-idempotency`). Nếu tải *trung bình* vượt năng lực consumer, hàng đợi chỉ trì hoãn sự cố, không cứu được: hàng đợi dài mãi.
+
+    **Tự kiểm (Hiểu)**
+    1. Vì sao tầng web phải stateless thì mới mở rộng ngang được, và trạng thái phiên đi đâu?
+    2. Hàng đợi làm mượt đột biến tải nhưng đổi lấy gì? Khi nào hàng đợi không cứu được hệ thống?
+    3. Mở rộng dọc (máy to hơn) có ưu điểm gì mà mở rộng ngang không có? Vì sao hệ lớn vẫn chọn mở rộng ngang?
+  patterns:
+    - id: S1
+      name: Nút cổ chai → thành phần
+      signs: 'Một thành phần bão hoà khi tải tăng.'
+      approach: 'Xác định tài nguyên bão hoà (CPU web, đọc DB, ghi DB, băng thông) rồi chọn bước tương ứng: thêm web sau LB, replica đọc, cache, CDN, shard.'
+  problems:
+    - {name: 'Scaling AWS to millions of users', src: 'system-design-primer', url: 'https://github.com/donnemartin/system-design-primer/blob/master/solutions/system_design/scaling_aws/README.md', stars: 2, pattern: S1, core: true}
+    - {name: 'Tự cài: Docker Compose gồm Nginx load balancer + 3 bản FastAPI stateless + Redis giữ phiên; tắt một bản, phiên vẫn còn', src: 'Tự cài', url: 'https://nginx.org/en/docs/http/load_balancing.html', stars: 2, pattern: S1, core: true}
+  implement:
+    - 'Bảng cho app ghi chú: mỗi bước trong 11 bước, con số tải (người dùng hoạt động, QPS) khiến bước đó cần, và thành phần nào bão hoà trước.'
+    - 'Compose Nginx + 3 FastAPI + Redis: đo phân bố request theo round robin, tắt một container và quan sát health check rút nó ra.'
+  checkpoints:
+    - {id: CP1, text: 'Sơ đồ 11 bước có con số tải cho từng bước.', evidence: 'Sơ đồ + bảng'}
+    - {id: CP2, text: 'Compose chạy được, tắt một bản FastAPI không mất phiên.', evidence: 'Repo + log'}
+    - {id: CP3, text: 'Trả lời bằng văn bản 3 câu Tự kiểm.', evidence: 'Ghi chú'}
+  tips:
+    - 'Đọc chương của Xu một lần nhanh, rồi tự vẽ lại từ trí nhớ; bước nào không nhớ lý do thì đó là chỗ chưa hiểu.'
+  insights:
+    - 'Cả 11 bước đều là "thêm một tầng gián tiếp để tách hai thứ đang dính nhau": web khỏi DB, đọc khỏi ghi, trạng thái khỏi máy, bên tạo việc khỏi bên làm việc.'
+  refs:
+    - {title: 'system-design-primer — Load balancer, Reverse proxy, CDN, Asynchronism', url: 'https://github.com/donnemartin/system-design-primer#load-balancer'}
+    - {title: 'Nginx — HTTP Load Balancing', url: 'https://nginx.org/en/docs/http/load_balancing.html'}
+    - {title: 'Alex Xu, System Design Interview tập 1 — Scale From Zero To Millions Of Users (sách trả phí)', url: ''}

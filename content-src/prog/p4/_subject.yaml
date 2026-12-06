@@ -1,0 +1,245 @@
+# Roadmap P4 · Cơ sở dữ liệu và SQL (dạng đề cương). Viết ngày 2026-12-06 cùng docs/prog-roadmaps.md; từ nay sửa trực tiếp file này.
+# Mỗi bậc `locked: true` + `topics` là dict: id, title, stars, src, prereq (khác môn: 'P3·os-persistence'), practice (Làm), understand (Hiểu).
+# Khi soạn nội dung chi tiết cho một bậc: bỏ `locked`/`note`/`topics`, thêm `file: <tên>.yaml` và giữ nguyên `id` chủ đề.
+id: 'p4'
+code: 'P4'
+title: 'Cơ sở dữ liệu và SQL'
+title_en: 'Database systems and SQL'
+tutor: 'gia sư cơ sở dữ liệu và SQL'
+quiz_format: '2 câu SQL trên một schema nhỏ cho sẵn (kèm dữ liệu mẫu và bảng kết quả mong đợi để tự đối chiếu, có trường hợp NULL và giá trị bằng nhau; không đưa câu SQL lời giải), 1 câu đọc kế hoạch EXPLAIN hoặc thiết kế index, và 1 câu giải thích cơ chế (lưu trữ, index, transaction hoặc phục hồi).'
+languages: [py]
+stars_note: 'Thang ★ của nhóm Lập trình: ★ dùng được, ★★ tự viết và giải thích được, ★★★ giải thích được cơ chế bên dưới, ★★★★ cài lại hoặc đọc mã nguồn cơ chế đó.'
+summary: |
+  Roadmap **mức đích L3**, học theo phụ thuộc, không gắn lịch. Nội dung chi tiết chưa soạn: mỗi chủ đề mới có nguồn, độ khó, tiên quyết, dòng **Làm** và dòng **Hiểu**.
+
+  Trục là bài giảng CMU 15-445/645 *Intro to Database Systems* (Fall 2026: 23 bài giảng, 6 homework, 5 project), học theo thứ tự của khoá: SQL → lưu trữ → index → thực thi truy vấn → transaction → phục hồi. Thực hành trên **PostgreSQL** (bản 19 ra ngày 19/11/2026): *Use The Index, Luke* cho index nhìn từ phía người viết SQL, tài liệu PostgreSQL cho isolation và `EXPLAIN`, *PostgreSQL Exercises* và LeetCode cho SQL có chấm tự động, repo *Hermitage* (Kleppmann) để tự tái hiện các bất thường isolation.
+
+  Tầng **Chiều sâu** là bốn project BusTub của 15-445 (buffer pool, index, thực thi truy vấn, MVCC) bằng C++, cộng các bài đọc kinh điển. Lưu ý chính sách Fall 2026 của khoá: P1–P2 cấm coding agent, P3–P4 cho phép kèm bản tự đánh giá; khi tự học nên giữ luật "không AI sinh code" cho cả bốn.
+
+  **Nguồn chính**
+
+  - CMU 15-445/645 Fall 2026 (15445.courses.cs.cmu.edu): Trục. Bài giảng #01–#24, homework HW1–HW6
+  - Winand, *Use The Index, Luke* (miễn phí): Index B-tree từ phía SQL, có ví dụ PostgreSQL
+  - Tài liệu PostgreSQL 19: Window functions, `EXPLAIN`, Transaction Isolation
+  - PostgreSQL Exercises (pgexercises.com) và LeetCode Database: Luyện SQL có chấm
+  - Kleppmann, Hermitage (GitHub): Kiểm thử isolation theo định nghĩa Adya
+  - Chiều sâu: BusTub P1–P4; Hellerstein, Stonebraker, Hamilton, *Architecture of a Database System* (2007)
+
+  Phần chuẩn hoá (1NF–3NF) không có bài riêng trong 15-445 bản hiện tại; dùng chương thiết kế quan hệ của Silberschatz, Korth, Sudarshan, *Database System Concepts* (◐, chưa đối chiếu số chương).
+tiers:
+- key: 'p4-sql'
+  name: 'Mô hình quan hệ và SQL'
+  rank: 'Tầng A'
+  rating: '15-445 #01–#02'
+  color: 'gray'
+  locked: true
+  note: 'đề cương — chưa soạn nội dung'
+  topics:
+  - id: 'db-relational-model'
+    title: 'Mô hình quan hệ, đại số quan hệ, khoá và NULL'
+    stars: 2
+    src: '15-445 #01 Relational Model & Algebra'
+    prereq: []
+    practice: 'Viết lại 5 truy vấn SQL thành biểu thức đại số quan hệ và ngược lại; một bảng chân trị logic ba giá trị cho `AND`, `OR`, `NOT` với NULL.'
+    understand: 'Vì sao `WHERE x = NULL` không bao giờ đúng? Đại số quan hệ dùng tập hợp còn SQL dùng bag (multiset): khác biệt này lộ ra ở đâu?'
+  - id: 'db-modern-sql'
+    title: 'SQL hiện đại: join, aggregate, subquery, CTE, window function'
+    stars: 3
+    src: '15-445 #02 Modern SQL, HW1; tài liệu PostgreSQL (Window Functions); pgexercises.com'
+    prereq: ['db-relational-model']
+    practice: 'Câu SQL 1–4 đề P4 khớp output trên dữ liệu mẫu (checklist P4.1): top 3 user mỗi thành phố, doanh thu lũy kế và trung bình trượt 7 ngày, tỉ lệ có đơn thứ hai trong 30 ngày, user chưa đặt đơn bằng 3 cách; làm hết các mục của pgexercises.'
+    understand: 'Vì sao `NOT IN` cho kết quả rỗng khi danh sách con có NULL (câu 4 đề P4)? `ROW_NUMBER`, `RANK`, `DENSE_RANK` khác nhau khi có giá trị bằng nhau, và đề "top 3" nên chọn cái nào?'
+  - id: 'db-schema-design'
+    title: 'Thiết kế schema: phụ thuộc hàm, chuẩn hoá 1NF–3NF/BCNF, phi chuẩn hoá'
+    stars: 3
+    src: 'Silberschatz, Korth, Sudarshan, Database System Concepts (chương thiết kế quan hệ, ◐); 15-445 #01'
+    prereq: ['db-relational-model']
+    practice: 'Thiết kế schema 3NF cho ứng dụng quản lý chi tiêu (dùng lại ở P2), kèm danh sách phụ thuộc hàm và lý do từng bảng (checklist P4.6; câu 7 đề P4).'
+    understand: 'Bất thường cập nhật nào xảy ra với bảng chưa chuẩn hoá? Khi nào nên phi chuẩn hoá, và star schema của kho dữ liệu khác mô hình OLTP ở đâu (câu 7, mức L3)?'
+- key: 'p4-storage'
+  name: 'Lưu trữ'
+  rank: 'Tầng B'
+  rating: '15-445 #03–#06'
+  color: 'green'
+  locked: true
+  note: 'đề cương — chưa soạn nội dung'
+  topics:
+  - id: 'db-storage'
+    title: 'Lưu trữ trên đĩa: page, heap file, slotted page, bản ghi'
+    stars: 3
+    src: '15-445 #03 Database Storage I, #05 Database Storage II, HW2'
+    prereq: ['db-modern-sql']
+    practice: 'Dùng extension `pageinspect` của PostgreSQL xem header và line pointer của một heap page trước và sau `UPDATE`; giải thích vì sao bản ghi cũ vẫn còn đó.'
+    understand: 'Slotted page giải quyết vấn đề gì khi bản ghi có độ dài thay đổi? Lưu trữ kiểu log-structured đổi chi phí đọc lấy chi phí ghi thế nào?'
+  - id: 'db-buffer-pool'
+    title: 'Quản lý bộ nhớ: buffer pool, chính sách thay thế'
+    stars: 3
+    src: '15-445 #04 Memory Management'
+    prereq: ['db-storage', 'P3·os-swapping-vm']
+    practice: 'Mô phỏng LRU, clock và LRU-K trên một trace truy cập có quét tuần tự lớn; bảng tỉ lệ hit cho thấy hiện tượng sequential flooding.'
+    understand: 'Vì sao hệ quản trị CSDL không muốn giao việc quản lý trang cho `mmap` của hệ điều hành? Một trang "bẩn" bị loại thì phải làm gì trước?'
+  - id: 'db-storage-models'
+    title: 'Mô hình lưu trữ: row store, column store, nén'
+    stars: 3
+    src: '15-445 #06 Storage Models & Compression'
+    prereq: ['db-storage']
+    practice: 'Cùng một bảng 10⁷ dòng trong PostgreSQL (row) và DuckDB hoặc Parquet (column): đo một truy vấn OLTP lấy một dòng và một truy vấn phân tích tổng một cột; giải thích vì sao kho dữ liệu dùng column store (checklist P4.2).'
+    understand: 'Vì sao nén hiệu quả hơn nhiều trên column store? Mã hoá từ điển và run-length cho phép truy vấn chạy thẳng trên dữ liệu nén thế nào?'
+- key: 'p4-index'
+  name: 'Index'
+  rank: 'Tầng C'
+  rating: '15-445 #07–#09, Use The Index, Luke'
+  color: 'cyan'
+  locked: true
+  note: 'đề cương — chưa soạn nội dung'
+  topics:
+  - id: 'db-hash-tables'
+    title: 'Bảng băm trong CSDL: băm tĩnh, extendible, linear hashing'
+    stars: 3
+    src: '15-445 #07 Hash Tables'
+    prereq: ['db-storage']
+    practice: 'Cài extendible hashing trên các "page" cố định kích thước (Python), có test tách bucket và tăng độ sâu toàn cục.'
+    understand: 'Vì sao bảng băm của CSDL phải tăng dần từng bucket thay vì rehash toàn bộ như dict của Python? Index băm không hỗ trợ được loại truy vấn nào?'
+  - id: 'db-btree-index'
+    title: 'B+ tree, index kết hợp và bộ lọc'
+    stars: 3
+    src: '15-445 #08–#09 Indexes & Filters, HW3; Use The Index, Luke: Anatomy of an Index, The Where Clause'
+    prereq: ['db-hash-tables']
+    practice: 'Tạo index kết hợp `(a, b)` trên bảng 1 triệu dòng; `EXPLAIN ANALYZE` ba truy vấn: dùng được index, không dùng được, chỉ dùng một phần (checklist P4.3; câu 5 đề P4).'
+    understand: 'Quy tắc tiền tố trái nhất đến từ thứ tự sắp xếp của khoá kết hợp thế nào (câu 5)? Khi nào index bị bỏ qua (hàm trên cột, độ chọn lọc thấp) và vì sao mỗi index làm ghi chậm đi (câu 5, mức L3)?'
+  - id: 'db-indexing-sql'
+    title: 'Index nhìn từ SQL: join, sắp xếp, phân trang, index-only scan'
+    stars: 3
+    src: 'Use The Index, Luke: The Join Operation, Clustering Data, Sorting and Grouping, Partial Results, Execution Plans'
+    prereq: ['db-btree-index']
+    practice: 'Tối ưu một truy vấn phân trang `OFFSET` lớn thành keyset pagination; một covering index biến truy vấn thành index-only scan; số đo trước/sau.'
+    understand: 'Vì sao `OFFSET 100000` chậm dù có index? Clustering factor là gì và vì sao cùng một index có thể nhanh với bảng này, chậm với bảng khác?'
+- key: 'p4-execution'
+  name: 'Thực thi và tối ưu truy vấn'
+  rank: 'Tầng D'
+  rating: '15-445 #11, #13–#17'
+  color: 'blue'
+  locked: true
+  note: 'đề cương — chưa soạn nội dung'
+  topics:
+  - id: 'db-sort-agg'
+    title: 'Sắp xếp ngoài và aggregate'
+    stars: 3
+    src: '15-445 #11 Sorting & Aggregations Algorithms'
+    prereq: ['db-buffer-pool']
+    practice: 'Cài external merge sort với bộ nhớ B trang (Python, mô phỏng page); kiểm số lần đọc/ghi khớp công thức $2N(1 + \lceil \log_{B-1} \lceil N/B \rceil \rceil)$.'
+    understand: 'Vì sao sắp xếp ngoài dùng merge chứ không dùng quicksort? Aggregate bằng băm và bằng sắp xếp: khi nào cái nào thắng?'
+  - id: 'db-joins'
+    title: 'Thuật toán join: nested loop, sort-merge, hash join'
+    stars: 3
+    src: '15-445 #13 Joins Algorithms'
+    prereq: ['db-sort-agg', 'db-btree-index']
+    practice: 'Bảng so sánh chi phí I/O của nested loop (đơn giản, theo khối, có index), sort-merge và hash join theo kích thước hai bảng; ép PostgreSQL chọn từng loại bằng `enable_*` và đo (checklist P4.4).'
+    understand: 'Khi nào planner chọn nested loop dù độ phức tạp tệ nhất? Grace hash join xử lý thế nào khi bảng băm không vừa bộ nhớ?'
+  - id: 'db-query-execution'
+    title: 'Thực thi truy vấn: mô hình iterator, vectorized, song song'
+    stars: 3
+    src: '15-445 #14–#15 Query Execution I–II'
+    prereq: ['db-joins']
+    practice: 'Viết một bộ thực thi kiểu iterator (Volcano) tí hon trong Python cho scan, filter, projection, hash join, aggregate; chạy một truy vấn và in cây toán tử.'
+    understand: 'Mô hình iterator gọi `next()` mỗi bộ tốn chi phí gì, và vectorized execution giảm chi phí đó thế nào? Liên hệ với vector hoá NumPy ở P1.'
+  - id: 'db-query-optimization'
+    title: 'Lập kế hoạch và tối ưu truy vấn: viết lại, ước lượng, chi phí'
+    stars: 4
+    src: '15-445 #16–#17 Query Planning & Optimization I–II, HW4'
+    prereq: ['db-query-execution']
+    practice: 'Đọc `EXPLAIN ANALYZE` của 5 truy vấn có join; tìm một truy vấn mà ước lượng số dòng sai ≥ 10 lần, giải thích vì sao (tương quan giữa cột) và sửa bằng `CREATE STATISTICS`.'
+    understand: 'Vì sao ước lượng cardinality là phần dễ sai nhất của optimizer? Giả thiết độc lập giữa các điều kiện gây sai số theo hướng nào?'
+- key: 'p4-transactions'
+  name: 'Transaction và phục hồi'
+  rank: 'Tầng E'
+  rating: '15-445 #18–#23'
+  color: 'violet'
+  locked: true
+  note: 'đề cương — chưa soạn nội dung'
+  topics:
+  - id: 'db-cc-theory'
+    title: 'Lý thuyết điều khiển đồng thời: ACID, serializability, bất thường'
+    stars: 3
+    src: '15-445 #18 Concurrency Control Theory'
+    prereq: ['db-modern-sql']
+    practice: 'Với 4 lịch thực thi cho sẵn, vẽ đồ thị phụ thuộc và kết luận lịch nào conflict-serializable; giải thích ACID và 4 mức isolation cùng hiện tượng mỗi mức ngăn được (câu 6 đề P4, ω = 2).'
+    understand: 'Conflict serializability khác view serializability ở đâu, và vì sao hệ thống thật chỉ dùng loại thứ nhất? "C" trong ACID là trách nhiệm của ai?'
+  - id: 'db-2pl-to'
+    title: 'Khoá hai pha và timestamp ordering'
+    stars: 3
+    src: '15-445 #19 Two-Phase Locking, #20 Timestamp Ordering'
+    prereq: ['db-cc-theory', 'P3·os-concurrency-bugs']
+    practice: 'Mô phỏng 2PL nghiêm ngặt với phát hiện deadlock bằng đồ thị chờ (Python); chạy một lịch gây deadlock và in nạn nhân bị huỷ.'
+    understand: 'Vì sao 2PL cơ bản có thể gây cascading abort còn strict 2PL thì không? Phantom xuất hiện thế nào dù mọi bộ đã đọc đều bị khoá?'
+  - id: 'db-mvcc-isolation'
+    title: 'MVCC, snapshot isolation và write skew'
+    stars: 4
+    src: '15-445 #21 Multi-Version Concurrency Control, HW5; tài liệu PostgreSQL 19 Transaction Isolation; Hermitage'
+    prereq: ['db-2pl-to']
+    practice: 'Tái hiện non-repeatable read và write skew bằng hai phiên `psql` song song (checklist P4.5); chạy các test G2-item của Hermitage trên PostgreSQL ở Repeatable Read và Serializable.'
+    understand: 'Cho ví dụ write skew và giải thích vì sao snapshot isolation không chặn được (câu 6 đề P4, mức L3). Serializable Snapshot Isolation của PostgreSQL phát hiện nguy cơ bằng gì?'
+  - id: 'db-logging-recovery'
+    title: 'Ghi log và phục hồi: WAL, checkpoint, ARIES'
+    stars: 4
+    src: '15-445 #22 Database Logging, #23 Database Recovery, HW6'
+    prereq: ['db-mvcc-isolation', 'db-buffer-pool']
+    practice: 'Với một log ARIES cho sẵn, chạy tay ba pha Analysis, Redo, Undo và ghi bảng transaction, bảng dirty page sau từng pha (checklist P4.6).'
+    understand: 'Chính sách STEAL/NO-FORCE đòi hỏi những gì ở log (undo và redo)? Vì sao WAL cho phép commit chỉ cần ghi tuần tự log mà không cần ghi trang dữ liệu?'
+- key: 'p4-depth'
+  name: 'Chiều sâu'
+  rank: 'Chiều sâu'
+  rating: '7 chủ đề'
+  color: 'orange'
+  locked: true
+  note: 'đề cương — chưa soạn nội dung'
+  topics:
+  - id: 'db-bustub-buffer-pool'
+    title: 'BusTub P1: buffer pool manager'
+    stars: 4
+    src: '15-445 Fall 2026 Project #1 Buffer Pool Manager (C++)'
+    prereq: ['db-buffer-pool']
+    practice: 'Hoàn thành Project #1 (bộ thay thế, đĩa, buffer pool), qua toàn bộ test cục bộ.'
+    understand: 'Ghim trang (pin) bảo vệ chống điều gì? Latch khác lock ở đâu, và vì sao giữ latch trong lúc chờ I/O là tệ?'
+  - id: 'db-index-concurrency'
+    title: 'Điều khiển đồng thời trong index: latch crabbing'
+    stars: 4
+    src: '15-445 #10 Index Concurrency Control'
+    prereq: ['db-btree-index', 'P3·os-threads-locks']
+    practice: 'Vẽ từng bước latch crabbing cho một lần chèn làm tách nút lá và nút trong; liệt kê latch đang giữ ở mỗi bước.'
+    understand: 'Vì sao có thể nhả latch của nút cha khi nút con "an toàn"? Cách lạc quan (optimistic) đặt cược vào điều gì?'
+  - id: 'db-bustub-index'
+    title: 'BusTub P2: index'
+    stars: 4
+    src: '15-445 Fall 2026 Project #2 Database Index (C++)'
+    prereq: ['db-bustub-buffer-pool', 'db-index-concurrency']
+    practice: 'Hoàn thành Project #2, qua toàn bộ test cục bộ, kể cả test đồng thời.'
+    understand: 'Lỗi đồng thời nào chỉ lộ ra khi chạy nhiều lần, và bạn đã tìm nó bằng cách nào (sanitizer, log, thu nhỏ test)?'
+  - id: 'db-bustub-execution'
+    title: 'BusTub P3: thực thi truy vấn'
+    stars: 4
+    src: '15-445 Fall 2026 Project #3 Query Execution (C++)'
+    prereq: ['db-bustub-index', 'db-query-optimization']
+    practice: 'Hoàn thành Project #3 (các executor và một quy tắc tối ưu), qua toàn bộ test SQLLogicTest cục bộ.'
+    understand: 'Quy tắc tối ưu bạn cài đổi cây kế hoạch thế nào, và vì sao kết quả không đổi?'
+  - id: 'db-bustub-mvcc'
+    title: 'BusTub P4: điều khiển đồng thời MVCC'
+    stars: 4
+    src: '15-445 Fall 2026 Project #4 Concurrency Control (C++)'
+    prereq: ['db-bustub-execution', 'db-mvcc-isolation']
+    practice: 'Hoàn thành Project #4, qua toàn bộ test cục bộ.'
+    understand: 'Version chain lưu theo chiều mới→cũ hay cũ→mới, và lựa chọn đó ảnh hưởng gì đến đọc và dọn rác?'
+  - id: 'db-isolation-anomalies'
+    title: 'Lý thuyết isolation: Adya, Berenson và các bất thường'
+    stars: 4
+    src: 'Berenson và cộng sự, A Critique of ANSI SQL Isolation Levels (SIGMOD 1995); Hermitage README'
+    prereq: ['db-mvcc-isolation']
+    practice: 'Chạy toàn bộ test của Hermitage trên PostgreSQL ở ba mức isolation, so với bảng trong README; viết một trang giải thích G0 đến G2 bằng ví dụ của chính mình.'
+    understand: 'Vì sao định nghĩa ANSI SQL dựa trên "hiện tượng" là mơ hồ, và Berenson sửa bằng gì? Snapshot isolation không khớp với mức ANSI nào?'
+  - id: 'db-architecture-classics'
+    title: 'Kiến trúc hệ quản trị CSDL và CSDL phân tán'
+    stars: 4
+    src: 'Hellerstein, Stonebraker, Hamilton, Architecture of a Database System (2007); 15-445 #24 Distributed Databases'
+    prereq: ['db-logging-recovery', 'db-query-optimization']
+    practice: 'Tóm tắt mỗi chương của bài báo trong một trang, đối chiếu từng phần với PostgreSQL (process model, buffer, optimizer, log).'
+    understand: 'Vì sao PostgreSQL dùng một process cho mỗi kết nối, và hệ quả với connection pool? Commit hai pha (2PC) chặn ở đâu khi coordinator chết? (nối sang S1)'

@@ -8,13 +8,13 @@
 - {id: t4, code: T4, name: 'Thống kê suy diễn', group: Toán, status: planned, target: 3, source: math/t4}
 - {id: t5, code: T5, name: 'Tối ưu', group: Toán, status: planned, target: 3, source: math/t5}
 - {id: a3, code: A3, name: 'Thuật toán cho AI', group: 'Thuật toán', status: ready, target: 2, source: ai-algorithms}
-- {id: p1, code: P1, name: 'Python chuyên sâu', group: 'Lập trình', status: planned, target: 3}
-- {id: p2, code: P2, name: 'Kỹ nghệ phần mềm', group: 'Lập trình', status: planned, target: 3}
-- {id: p3, code: P3, name: 'Hệ điều hành & mạng', group: 'Lập trình', status: planned, target: 2}
-- {id: p4, code: P4, name: 'Cơ sở dữ liệu & SQL', group: 'Lập trình', status: planned, target: 3}
-- {id: s1, code: S1, name: 'System design nền tảng', group: 'System Design', status: planned, target: 3}
-- {id: s2, code: S2, name: 'Data system design', group: 'System Design', status: planned, target: 3}
-- {id: s3, code: S3, name: 'ML/AI system design', group: 'System Design', status: planned, target: 3}
+- {id: p1, code: P1, name: 'Python chuyên sâu', group: 'Lập trình', status: ready, target: 3, source: prog/p1}
+- {id: p2, code: P2, name: 'Kỹ nghệ phần mềm', group: 'Lập trình', status: planned, target: 3, source: prog/p2}
+- {id: p3, code: P3, name: 'Hệ điều hành & mạng', group: 'Lập trình', status: planned, target: 2, source: prog/p3}
+- {id: p4, code: P4, name: 'Cơ sở dữ liệu & SQL', group: 'Lập trình', status: planned, target: 3, source: prog/p4}
+- {id: s1, code: S1, name: 'System design nền tảng', group: 'System Design', status: ready, target: 3, source: sysdesign/s1}
+- {id: s2, code: S2, name: 'Data system design', group: 'System Design', status: planned, target: 3, source: sysdesign/s2}
+- {id: s3, code: S3, name: 'ML/AI system design', group: 'System Design', status: planned, target: 3, source: sysdesign/s3}
 - {id: m1, code: M1, name: 'ML cổ điển', group: 'ML/AI', status: planned, target: 3}
 - {id: m2, code: M2, name: 'Deep learning', group: 'ML/AI', status: planned, target: 3}
 - {id: m3, code: M3, name: 'LLM, RAG & đánh giá', group: 'ML/AI', status: planned, target: 3}

@@ -1,0 +1,116 @@
+# S1 · System design nền tảng. Tầng A–E có nội dung chi tiết (file tier-*.yaml, soạn 2026-12-06); tầng Chiều sâu còn dạng đề cương.
+# Đề cương ban đầu của tầng A–E (dòng Làm/Hiểu) lưu ở docs/sysdesign-roadmaps.md mục 5; câu Hiểu nay nằm ở mục "Tự kiểm" cuối `knowledge` mỗi chủ đề.
+# Bậc đề cương: `locked: true` + `topics` dict (id, title, stars, src, prereq, practice, understand). Không đổi `id` chủ đề.
+# `languages: [go]` ở chủ đề lab MIT 6.5840 ghi đè `languages: [py]` của môn: chủ đề đó có tab Go riêng (giữ khi soạn chi tiết).
+id: 's1'
+code: 'S1'
+title: 'System design nền tảng'
+title_en: 'System design fundamentals'
+tutor: 'người phỏng vấn system design và gia sư hệ phân tán'
+quiz_format: '3 câu khái niệm ngắn (có một câu ước lượng bằng số, nêu rõ giả định) và 1 đề thiết kế mới cỡ bài phỏng vấn 45 phút (khác các bài trong danh sách), cho sẵn quy mô người dùng và tỉ lệ đọc:ghi. Yêu cầu bài làm theo 6 tiêu chí của rubric: yêu cầu, ước lượng, API và mô hình dữ liệu, kiến trúc tổng thể, mở rộng, lỗi và đánh đổi; kèm 3 câu hỏi lại sẽ hỏi sau khi nộp.'
+languages: [py]
+stars_note: 'Thang ★ của nhóm System Design: ★ nhận ra và dùng được thuật ngữ, ★★ áp dụng vào một đề thiết kế có số liệu, ★★★ giải thích cơ chế và đánh đổi, ★★★★ tự cài lại cơ chế hoặc đọc được bài báo gốc.'
+summary: |
+  **Mức đích L3.** 24 chủ đề ở tầng A–E có đầy đủ lý thuyết, bài tập, cài đặt tay và checkpoint; 7 chủ đề tầng Chiều sâu (lab MIT 6.5840, bài báo kinh điển, SRE) còn dạng đề cương. Học theo phụ thuộc, không gắn lịch.
+
+  Đề S1 gồm 5 câu khái niệm và **1 đề thiết kế (ω = 3)** chấm theo rubric 6 tiêu chí (yêu cầu, ước lượng, API và mô hình dữ liệu, kiến trúc tổng thể, mở rộng, lỗi và đánh đổi), mỗi tiêu chí 0–3; mức là trung bình làm tròn xuống, có tiêu chí 0 điểm thì tối đa L1. Mẫu design doc và rubric ở chủ đề `sd-framework`; mọi bài ở tầng E viết design doc **trước khi đọc lời giải** rồi tự chấm theo rubric này.
+
+  Hai trục: Kleppmann & Riccomini, *Designing Data-Intensive Applications* bản 2 (2026) cho cơ chế; Alex Xu, *System Design Interview* tập 1 cho khung làm bài và các đề kinh điển. Cả hai là sách trả phí; mục lục DDIA bản 2 chưa kiểm được nên nội dung dẫn DDIA **theo chủ đề**, không theo số chương. Nguồn miễn phí đi kèm: *system-design-primer* (lời giải mẫu), Google *SRE book*, bài báo Dynamo, Raft, Memcache at Facebook, Jepsen.
+
+  Mỗi chủ đề kết thúc bằng mục **Tự kiểm (Hiểu)**. Năm câu của đề S1 và đầu ra S1.1–S1.7 của checklist đều có checkpoint tương ứng (ghi "câu k đề S1", "checklist S1.k"). Bài tập là design doc, bài "Tự cài" (mô phỏng hoặc cài cơ chế bằng Python, tự tick khi đạt tiêu chí ghi trong tên bài) và vài bài LeetCode thiết kế.
+
+  Phụ thuộc khác môn (ghi trong nội dung, không thành tiên quyết của app): index B-tree, MVCC và WAL từ P4; TCP/HTTP từ P3; Docker từ P3/P2. S1 là nền của S2 và S3.
+
+tiers:
+- key: 's1-foundations'
+  name: 'Nền: yêu cầu, ước lượng, khung làm bài'
+  rank: 'Tầng A'
+  rating: 'DDIA (phần nền), Xu (ước lượng, khung)'
+  color: 'gray'
+  file: 'tier-foundations.yaml'
+- key: 's1-storage'
+  name: 'Lưu trữ và mô hình dữ liệu'
+  rank: 'Tầng B'
+  rating: 'DDIA (mô hình dữ liệu, lưu trữ, encoding)'
+  color: 'green'
+  file: 'tier-storage.yaml'
+- key: 's1-distribution'
+  name: 'Phân tán dữ liệu: replication, sharding, cache'
+  rank: 'Tầng C'
+  rating: 'DDIA (replication, sharding), Xu (consistent hashing)'
+  color: 'cyan'
+  file: 'tier-distribution.yaml'
+- key: 's1-consistency'
+  name: 'Transaction, lỗi và nhất quán'
+  rank: 'Tầng D'
+  rating: 'DDIA (transaction, hệ phân tán, nhất quán và đồng thuận)'
+  color: 'blue'
+  file: 'tier-consistency.yaml'
+- key: 's1-designs'
+  name: 'Bài thiết kế kinh điển'
+  rank: 'Tầng E'
+  rating: 'Xu tập 1 (rate limiter … chat)'
+  color: 'violet'
+  file: 'tier-designs.yaml'
+- key: 's1-depth'
+  name: 'Chiều sâu'
+  rank: 'Chiều sâu'
+  rating: '7 chủ đề'
+  color: 'orange'
+  locked: true
+  note: 'đề cương — chưa soạn nội dung'
+  topics:
+  - id: 'sd-mapreduce-lab'
+    title: 'MapReduce và GFS: bài báo và lab 1 của MIT 6.5840'
+    stars: 4
+    src: 'MIT 6.5840 Lab 1 (MapReduce); Dean & Ghemawat, MapReduce (OSDI 2004); Ghemawat et al., The Google File System (SOSP 2003)'
+    languages: [go]
+    prereq: ['sd-distributed-faults']
+    practice: 'Hoàn thành Lab 1 bằng Go: coordinator, worker, xử lý worker chết, qua toàn bộ test script.'
+    understand: 'Vì sao output của map được ghi file tạm rồi rename nguyên tử? GFS chọn nới lỏng nhất quán ở đâu để đổi lấy thông lượng?'
+  - id: 'sd-raft-lab'
+    title: 'Cài Raft: bầu leader, log, persistence, snapshot (lab 3)'
+    stars: 4
+    src: 'MIT 6.5840 Lab 3 (Raft 3A–3D); Raft extended paper (Ongaro & Ousterhout 2014)'
+    languages: [go]
+    prereq: ['sd-consensus', 'sd-mapreduce-lab']
+    practice: 'Hoàn thành Lab 3A–3D, chạy mỗi test ít nhất vài trăm lần không lỗi; ghi lại các bug gặp phải và test bắt được chúng.'
+    understand: 'Vì sao leader chỉ được commit entry của term hiện tại bằng cách đếm replica (hình 8 của bài báo)? Persistence thiếu một trường nào thì an toàn bị phá?'
+  - id: 'sd-kvraft-lab'
+    title: 'KV store linearizable trên Raft (lab 4)'
+    stars: 4
+    src: 'MIT 6.5840 Lab 2 (Key/Value Server) và Lab 4 (Fault-tolerant KV)'
+    languages: [go]
+    prereq: ['sd-raft-lab', 'sd-delivery-idempotency']
+    practice: 'Hoàn thành Lab 2 và Lab 4A–4C; phát hiện request trùng của client bằng client id + sequence number.'
+    understand: 'Vì sao đọc cũng phải đi qua log (hoặc dùng read index) mới linearizable? Bảng phát hiện trùng phải nằm trong snapshot vì lý do gì?'
+  - id: 'sd-sharded-kv-lab'
+    title: 'KV có shard và di chuyển shard (lab 5)'
+    stars: 4
+    src: 'MIT 6.5840 Lab 5 (Sharded KV 5A–5D)'
+    languages: [go]
+    prereq: ['sd-kvraft-lab', 'sd-sharding']
+    practice: 'Hoàn thành Lab 5: controller cấu hình, chuyển shard giữa các nhóm Raft khi cấu hình đổi, không mất và không trùng thao tác.'
+    understand: 'Trong lúc shard đang chuyển, ai được phục vụ request cho shard đó? Liên hệ với cách Spanner hoặc các DB NewSQL chia và chuyển range.'
+  - id: 'sd-linearizability-testing'
+    title: 'Kiểm chứng tính nhất quán: Jepsen, linearizability checker'
+    stars: 4
+    src: 'Jepsen (jepsen.io/consistency và các phân tích); Herlihy & Wing (1990); porcupine (Go linearizability checker)'
+    languages: [go]
+    prereq: ['sd-consistency-models', 'sd-kvraft-lab']
+    practice: 'Ghi lịch sử thao tác của KV lab 4 dưới lỗi mạng và đưa vào porcupine; đọc một phân tích Jepsen và tóm tắt lỗi tìm được, mức nhất quán hứa và mức thật.'
+    understand: 'Vì sao kiểm linearizability của một lịch sử là bài NP-đầy đủ nhưng vẫn làm được trong thực tế? Snapshot isolation và serializable khác nhau ở loại dị thường nào Jepsen hay tìm thấy?'
+  - id: 'sd-papers-classics'
+    title: 'Bài báo kinh điển: Dynamo, Spanner, Memcache at Facebook, chain replication'
+    stars: 4
+    src: 'Danh sách bài báo MIT 6.5840; DeCandia et al., Dynamo (SOSP 2007); Corbett et al., Spanner (OSDI 2012); van Renesse & Schneider, Chain Replication (OSDI 2004)'
+    prereq: ['sd-consensus', 'sd-kv-store']
+    practice: 'Mỗi bài một trang tóm tắt theo mẫu: vấn đề, ý tưởng chính, đánh đổi nhất quán, điều đã thay đổi trong hệ hiện đại; trả lời câu hỏi bài đọc của 6.5840.'
+    understand: 'TrueTime cho Spanner điều gì mà đồng hồ thường không cho, và commit wait trả giá bằng gì? Chain replication đọc ở đuôi để được linearizable vì sao?'
+  - id: 'sd-sre-reliability'
+    title: 'Độ tin cậy vận hành: SLO, error budget, cân bằng tải, quá tải và lỗi dây chuyền'
+    stars: 3
+    src: 'Google SRE book ch.3 Embracing Risk, ch.4 SLOs, ch.6 Monitoring, ch.19–22 (Load Balancing, Handling Overload, Addressing Cascading Failures)'
+    prereq: ['sd-url-shortener']
+    practice: 'Viết SLO và error budget cho URL shortener của đề S1; thêm vào design doc mục chống quá tải (load shedding, retry có ngân sách, exponential backoff + jitter) và chỉ ra một đường lỗi dây chuyền.'
+    understand: 'Vì sao retry không giới hạn biến một sự cố nhỏ thành sập toàn bộ? Error budget đổi tranh luận "ổn định hay tính năng mới" thành con số ra sao?'

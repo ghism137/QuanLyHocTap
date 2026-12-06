@@ -67,13 +67,12 @@
       }));
   }
 
-  const LANG_NAME = { cpp: 'C++', py: 'Python' };
-  // Ngôn ngữ của môn lấy từ `languages` trong _subject.yaml (mặc định C++ và Python)
-  const langsOf = (sub) => (sub?.languages?.length ? sub.languages : ['cpp', 'py']).filter((l) => LANG_NAME[l]);
-  const langLabel = (sub) => langsOf(sub).map((l) => LANG_NAME[l]).join(' / ');
+  // Ngôn ngữ lấy từ `languages` của chủ đề, nếu không có thì của môn (LT.langsOf, js/util.js)
+  const LANG_NAME = LT.LANGS;
+  const langLabel = (sub, t) => LT.langsOf(sub, t).map((l) => LANG_NAME[l]).join(' / ');
 
   function langTab(t, sub) {
-    const langs = langsOf(sub);
+    const langs = LT.langsOf(sub, t);
     return h('div',
       t.implement?.length ? [h('h2', `Cài đặt tay (${langs.map((l) => LANG_NAME[l]).join(' và ')})`), h('ul.md', t.implement.map((x) => h('li', LT.mdInlineEl(x))))] : null,
       h('div.grid' + (langs.length > 1 ? '.g2' : ''),
@@ -162,7 +161,7 @@
         progBar);
       if (st === 'none' && !P.isUnlocked(t)) root.append(h('p.amber', 'Chưa đủ tiên quyết — vẫn xem và học được, nhưng nên học các chủ đề tiên quyết trước.'));
 
-      const TABS = [['overview', 'Tổng quan'], ['patterns', 'Dạng bài'], ['problems', 'Bài tập'], ['checkpoints', 'Checkpoint'], ['lang', langLabel(sub)], ['notes', 'Ghi chú'], ['ask', 'Hỏi Claude']];
+      const TABS = [['overview', 'Tổng quan'], ['patterns', 'Dạng bài'], ['problems', 'Bài tập'], ['checkpoints', 'Checkpoint'], ['lang', langLabel(sub, t)], ['notes', 'Ghi chú'], ['ask', 'Hỏi Claude']];
       const body = h('div');
       const tabBar = h('div.tabs');
       const show = (key) => {

@@ -8,7 +8,7 @@ Tài liệu phân tích – thiết kế đầy đủ nằm trên claude.ai: *Ph
 |---|---|
 | Người dùng | Duy nhất chủ repo; quay lại code tay sau hơn 1 năm |
 | Lưu dữ liệu | localStorage luôn có; đồng bộ theo tài khoản khi chạy trên claude.ai. Dùng hằng ngày: bản claude.ai hoặc app máy tính cài từ nó (cùng một kho) |
-| Nội dung v1 | Môn Thuật toán, đầy đủ Newbie → Expert (mục tiêu performance 1900); bậc cao hơn chỉ liệt kê. A3 Thuật toán cho AI: 7 chủ đề đầy đủ theo đề A3 (mục tiêu L2, Python), tầng Chiều sâu dạng đề cương |
+| Nội dung v1 | Môn Thuật toán, đầy đủ Newbie → Expert (mục tiêu performance 1900); bậc cao hơn chỉ liệt kê. A3 Thuật toán cho AI: 7 chủ đề đầy đủ theo đề A3 (mục tiêu L2, Python), tầng Chiều sâu dạng đề cương. P1 Python chuyên sâu: 18 chủ đề đầy đủ theo đề P1 (mục tiêu L3), tầng Chiều sâu dạng đề cương |
 | Ngôn ngữ | Nội dung Việt + Anh; code bằng cả C++ và Python |
 | Lịch | Phút mỗi ngày chỉnh được; tuần nhẹ 50% mỗi 4 tuần; kiểm tra không gắn ngày cố định |
 | Bấm giờ | Kiểu Forest: cây lớn theo thời gian, bỏ ngang thì chết; đếm số lần rời tab |
@@ -47,9 +47,11 @@ Khi làm app riêng (host riêng, không phải artifact) thì không có giới
 
 ## Backlog (chưa làm)
 
-- Nội dung T0, T1a, P1 (cần trước GĐ1, 28/12/2026), rồi các môn còn lại theo thứ tự giai đoạn. Nguồn và roadmap chi tiết cho T0–T5: [math-roadmaps.md](math-roadmaps.md); roadmap dạng đề cương (87 chủ đề) đã có trong app ở `content-src/math/`, còn thiếu nội dung chi tiết từng chủ đề.
+- Nội dung T0, T1a (cần trước GĐ1, 28/12/2026), rồi các môn còn lại theo thứ tự giai đoạn. Nguồn và roadmap chi tiết cho T0–T5: [math-roadmaps.md](math-roadmaps.md); roadmap dạng đề cương (87 chủ đề) đã có trong app ở `content-src/math/`, còn thiếu nội dung chi tiết từng chủ đề.
+- Nhóm Lập trình: nguồn và roadmap P1–P4 ở [prog-roadmaps.md](prog-roadmaps.md); đề cương 88 chủ đề ở `content-src/prog/`. **P1 đã có nội dung chi tiết** (18 chủ đề, tầng Chiều sâu còn đề cương); P2–P4 còn đề cương.
+- Nhóm System Design: nguồn và roadmap S1–S3 ở [sysdesign-roadmaps.md](sysdesign-roadmaps.md); đề cương 78 chủ đề ở `content-src/sysdesign/`. **S1 đã có nội dung chi tiết** (24 chủ đề, tầng Chiều sâu còn đề cương); S2, S3 còn đề cương, chờ chọn Track B của GĐ4.
+- Tiên quyết khác môn cho chủ đề chi tiết (hiện chỉ đề cương mới ghi được `P4·…`). (Tab Go cho lab MIT 6.5840 đã làm: `languages` theo chủ đề.)
 - Nối màn Rừng / Thống kê với nhiều môn (hiện cố định `algo`; Focus đã chọn được chủ đề mọi môn).
-- Nút "Ra đề kiểm tra" (Hỏi Claude) luôn ra 2 bài lập trình + 1 câu chứng minh; với A3 nên thêm dạng thí nghiệm đo.
 - Đồ thị tiên quyết dạng sơ đồ trên Roadmap.
 - Tìm kiếm toàn cục (chủ đề, bài, ghi chú).
 - Thông báo trình duyệt khi hết giờ Focus.

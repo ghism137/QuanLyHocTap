@@ -14,8 +14,10 @@ Hiện tại màn Rừng, Focus, Thống kê mới tính tiến độ cho môn `
 
 Trường tuỳ chọn trong `_subject.yaml`:
 
-- `languages`: ngôn ngữ cài đặt của môn, `[cpp, py]` (mặc định) hoặc `[py]`. Tab ngôn ngữ của chủ đề và tiêu đề "Cài đặt tay" theo trường này; A3 chỉ dùng Python.
+- `languages`: ngôn ngữ cài đặt của môn, chọn trong `cpp`, `py`, `go`; mặc định `[cpp, py]`. Tab ngôn ngữ của chủ đề và tiêu đề "Cài đặt tay" theo trường này; A3 chỉ dùng Python. Một chủ đề (chi tiết hoặc đề cương) có thể khai báo `languages` riêng để ghi đè môn, ví dụ lab MIT 6.5840 ở Chiều sâu S1 là `languages: [go]` nên có tab Go. Build báo lỗi nếu gặp ngôn ngữ ngoài danh sách; thêm ngôn ngữ mới thì sửa cả `LANGS` trong `scripts/build_content.py` và `LT.LANGS` trong `js/util.js`.
 - `stars_note`: chú thích thang ★ hiện dưới bảng bài tập (mặc định là thang rating Codeforces của môn Thuật toán).
+- `tutor`: vai trò của Claude trong prompt Hỏi Claude (mặc định "gia sư thuật toán/toán").
+- `quiz_format`: nội dung đề của nút "Ra đề kiểm tra", viết thành một câu liệt kê các câu hỏi (mặc định "2 bài lập trình mới … và 1 câu chứng minh"). Ví dụ P1: 3 câu dự đoán output + 1 bài cài đặt + 1 câu cơ chế.
 
 Bài không có judge (thí nghiệm, cài đặt tự kiểm) ghi `src: 'Tự cài'`, `url` trỏ tới tài liệu để đối chiếu, và tên bài nêu luôn tiêu chí đạt.
 
@@ -44,7 +46,8 @@ Môn chỉ có đề cương giữ `status: planned` nhưng có `source:` trong 
 | `patterns` | không | dạng bài: `id`, `name`, `signs` (dấu hiệu), `approach` (hướng giải) |
 | `problems` | có | `name`, `src`, `url` (https), `stars`, `pattern` (id dạng), `core` (bài cốt lõi tính tiến độ) |
 | `implement` | không | bài cài đặt tay bằng C++ và Python |
-| `lang.cpp`, `lang.py` | không | lưu ý riêng từng ngôn ngữ (Markdown) |
+| `languages` | không | ghi đè ngôn ngữ của môn cho riêng chủ đề này |
+| `lang.cpp`, `lang.py`, `lang.go` | không | lưu ý riêng từng ngôn ngữ (Markdown) |
 | `checkpoints` | có | `id`, `text`, `evidence` — chỉ tick khi có đầu ra kiểm chứng được |
 | `tips`, `insights` | không | gợi ý học; insight và lỗi hay gặp, liên hệ chủ đề khác |
 | `refs` | không | `title`, `url` (để trống nếu là sách in) |

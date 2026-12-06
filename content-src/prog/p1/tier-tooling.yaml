@@ -1,0 +1,234 @@
+# P1 · Tầng E — Hiệu năng, đóng gói và công cụ (NumPy, Packaging User Guide, pytest)
+- id: py-numpy-vectorization
+  title: 'NumPy: bố cục bộ nhớ, view, broadcasting, vector hoá'
+  title_en: 'NumPy: memory layout, views, broadcasting, vectorization'
+  stars: 3
+  hours: 6
+  prereq: [py-sequences]
+  goals:
+    - 'Mô tả một `ndarray` bằng bốn thành phần: vùng nhớ, `dtype`, `shape`, `strides`; dự đoán khi nào phép toán trả view, khi nào trả bản sao.'
+    - 'Áp dụng quy tắc broadcasting để vector hoá vòng lặp, kiểm soát bộ nhớ trung gian.'
+    - 'Viết ma trận khoảng cách Euclid không dùng vòng for theo hai cách và giải thích vì sao NumPy nhanh (câu 6 đề P1).'
+  knowledge: |
+    **Một `ndarray` là** một vùng nhớ liền + `dtype` (kiểu của mỗi phần tử, ví dụ `float64` 8 byte) + `shape` + `strides` (số byte phải nhảy để đi một bước theo mỗi trục). Mảng `float64` hình `(3, 4)` theo thứ tự C có `strides == (32, 8)`. Chuyển vị `a.T` chỉ đổi `shape` và `strides` thành `(8, 32)` — không chép dữ liệu.
+
+    **View và bản sao.**
+    - *View* (dùng chung bộ nhớ): cắt lát cơ bản `a[1:, ::2]`, `reshape` khi được, `.T`, `np.newaxis`. Sửa view là sửa mảng gốc.
+    - *Bản sao*: fancy indexing `a[[0, 2]]`, chỉ số boolean `a[a > 0]`, phép toán số học. `np.shares_memory(a, b)` để kiểm.
+
+    **Broadcasting.** So hai `shape` từ trục **cuối** lên; mỗi cặp trục phải bằng nhau hoặc một bên bằng 1 (bên thiếu trục coi như 1). Trục bằng 1 được "kéo dãn" với stride 0 — không tốn bộ nhớ.
+
+    ```text
+    X[:, None, :]   (n, 1, d)
+    Y[None, :, :]   (1, m, d)
+    hiệu            (n, m, d)
+    ```
+
+    **Câu 6 đề P1: ma trận khoảng cách** giữa $X \in \mathbb{R}^{n \times d}$ và $Y \in \mathbb{R}^{m \times d}$.
+
+    ```python
+    # Cách 1 — broadcasting trực tiếp: mảng trung gian n×m×d
+    D = np.sqrt(((X[:, None, :] - Y[None, :, :]) ** 2).sum(axis=-1))
+
+    # Cách 2 — khai triển ‖x−y‖² = ‖x‖² + ‖y‖² − 2xᵀy: trung gian chỉ n×m
+    sq = (X**2).sum(1)[:, None] + (Y**2).sum(1)[None, :] - 2 * X @ Y.T
+    D = np.sqrt(np.maximum(sq, 0))    # sai số làm tròn có thể cho số âm rất nhỏ
+    ```
+
+    Cách 1 với $n = m = 10^4$, $d = 128$ cần $10^{10}$ số thực — 80 GB. Cách 2 cần $10^8$ số — 800 MB, và `X @ Y.T` chạy bằng BLAS (nhân ma trận tối ưu theo cache, đa luồng). Đánh đổi: cách 2 kém chính xác hơn khi hai điểm rất gần nhau và có chuẩn lớn (trừ hai số lớn gần bằng nhau). `scipy.spatial.distance.cdist` là bản thư viện.
+
+    **Vì sao NumPy nhanh hơn vòng lặp Python** (câu 6, mức L3). Vòng `for` Python với mỗi phần tử phải: lấy object, kiểm kiểu, tra phép cộng của kiểu, cấp phát object kết quả, cập nhật bộ đếm tham chiếu. NumPy làm **một** lần kiểm kiểu cho cả mảng, rồi chạy vòng lặp C trên dữ liệu thô liền nhau: không có object trung gian, CPU nạp trước được dữ liệu vào cache, trình biên dịch dùng được lệnh SIMD. Phép đại số tuyến tính gọi BLAS/LAPACK. Chênh lệch thường 10–100 lần.
+
+    **Bẫy.** Mảng trung gian khổng lồ do broadcasting vô ý; `float32` mất chính xác khi cộng dồn nhiều số; `np.vectorize` **không** vector hoá thật (vẫn là vòng lặp Python); duyệt mảng theo trục không liền nhau chậm hơn vì cache. Dùng `out=` và phép tại chỗ (`a += b`) để bớt cấp phát.
+
+    **Tự kiểm (Hiểu)**
+    1. Vì sao NumPy nhanh hơn vòng lặp Python? Kể ít nhất bốn lý do.
+    2. Khi nào phép cắt trả view và khi nào trả bản sao? `strides` của `a[::2, :]` là gì nếu `a` có `strides == (32, 8)`?
+    3. Hai `shape` `(5, 1, 3)` và `(4, 3)` broadcast thành gì? `(5, 2)` và `(5,)` thì sao?
+  patterns:
+    - id: D1
+      name: Vector hoá vòng lặp đôi
+      signs: 'Hai vòng for lồng nhau tính một đại lượng cho mọi cặp.'
+      approach: 'Thêm trục bằng `None` rồi broadcast; nếu mảng trung gian quá lớn, khai triển đại số để dùng tích ma trận, hoặc chia khối.'
+    - id: D2
+      name: Gom nhóm không vòng lặp
+      signs: 'Tổng/đếm theo nhãn.'
+      approach: '`np.bincount(labels, weights=...)`, `np.add.at`, hoặc sắp theo nhãn rồi `np.add.reduceat`.'
+  problems:
+    - {name: 'Tự cài: ma trận khoảng cách hai cách, kiểm bằng np.allclose với scipy cdist, đo bộ nhớ đỉnh', src: 'Tự cài', url: 'https://numpy.org/doc/stable/user/basics.broadcasting.html', stars: 3, pattern: D1, core: true}
+    - {name: '100 NumPy exercises — làm bài 1–60 không dùng vòng for', src: GitHub, url: 'https://github.com/rougier/numpy-100', stars: 2, core: true}
+    - {name: 'Tự cài: Game of Life vector hoá theo From Python to Numpy, so tốc độ với bản vòng lặp', src: 'Tự cài', url: 'https://www.labri.fr/perso/nrougier/from-python-to-numpy/', stars: 2, pattern: D1, core: false}
+  implement:
+    - 'Ba bản ma trận khoảng cách (vòng lặp Python, broadcasting, khai triển); kiểm bằng `np.allclose` với `scipy.spatial.distance.cdist`; đo thời gian và bộ nhớ đỉnh (`tracemalloc` với NumPy ≥ 1.13 có theo dõi cấp phát) cho $n = m \in \{10^2, 10^3, 5 \cdot 10^3\}$, $d = 64$.'
+    - 'Hàm `strides_demo`: in `shape`, `strides`, `np.shares_memory` cho 8 phép (cắt lát, `.T`, `reshape`, fancy indexing, boolean mask, `ravel`, `flatten`, `np.ascontiguousarray`).'
+  lang:
+    py: |
+      - `X[:, None, :]` và `X[:, np.newaxis, :]` là một.
+      - `np.einsum('ij,kj->ik', X, Y)` viết được tích vô hướng mọi cặp một cách tường minh; `optimize=True` để nó chọn thứ tự tính.
+      - Ví dụ của *From Python to Numpy* viết cho NumPy 1.12; một số API đã đổi ở NumPy 2.x (kiểu vô hướng, quy tắc ép kiểu NEP 50) — chạy lại và sửa khi gặp cảnh báo.
+  checkpoints:
+    - {id: CP1, text: 'Ma trận khoảng cách bằng broadcasting, đúng với cdist (câu 6 đề P1, mức L2).', evidence: 'Notebook'}
+    - {id: CP2, text: 'Bản khai triển $\lVert x\rVert^2 + \lVert y\rVert^2 - 2x^\top y$, bảng bộ nhớ đỉnh hai bản, giải thích vì sao NumPy nhanh (câu 6, mức L3).', evidence: 'Notebook + bảng'}
+    - {id: CP3, text: 'Làm 60 bài đầu của numpy-100 không vòng for.', evidence: 'Notebook'}
+  tips:
+    - 'Đọc chương *Anatomy of an array* của Rougier trước, rồi tới *Code vectorization*; phần *Problem vectorization* để đọc thêm.'
+  insights:
+    - 'Cùng khai triển này được dùng trong k-means và tìm láng giềng gần ở A3 (`kmeans-lloyd`).'
+    - 'Lý do NumPy nhanh trùng với lý do column store nhanh trong truy vấn phân tích (P4 `db-storage-models`) và vectorized execution (P4 `db-query-execution`): dữ liệu cùng kiểu, nằm liền, xử lý theo lô.'
+  refs:
+    - {title: 'Rougier — From Python to Numpy', url: 'https://www.labri.fr/perso/nrougier/from-python-to-numpy/'}
+    - {title: 'NumPy docs — Broadcasting', url: 'https://numpy.org/doc/stable/user/basics.broadcasting.html'}
+    - {title: 'NumPy docs — Copies and views', url: 'https://numpy.org/doc/stable/user/basics.copies.html'}
+
+- id: py-packaging
+  title: 'Import system, môi trường ảo và đóng gói'
+  title_en: Imports, virtual environments, and packaging
+  stars: 2
+  hours: 4
+  prereq: [py-functions-scope]
+  goals:
+    - 'Giải thích cách `import` tìm module (`sys.path`, `sys.modules`) và vì sao `python src/app/main.py` có thể lỗi import còn `python -m app.main` thì không (câu 7 đề P1).'
+    - 'Tạo và dùng môi trường ảo; viết `pyproject.toml` cho một package bố cục `src/`.'
+    - 'Cài package ở chế độ editable (`pip install -e .`) và chạy bằng `python -m` hoặc lệnh console (câu 7, mức L3).'
+  knowledge: |
+    **`import x` làm gì.** (1) Tra `sys.modules`: đã nạp thì trả luôn (module chỉ chạy **một lần** mỗi process). (2) Nếu chưa, hỏi lần lượt các *finder* trong `sys.meta_path`; finder đường dẫn duyệt `sys.path` tìm `x.py` hoặc thư mục package `x/`. (3) *Loader* tạo object module, đặt vào `sys.modules` **trước**, rồi chạy code của module trong namespace của nó — đặt trước để import vòng không lặp vô hạn (nhưng có thể thấy module mới chạy dở).
+
+    **`sys.path[0]` — nguồn gốc của câu 7.**
+    - `python src/app/main.py`: `sys.path[0]` là **thư mục chứa script**, tức `src/app/`. Câu `from app import config` thất bại vì `src/` không nằm trong `sys.path`; còn `import config` lại chạy được — một cách "sửa" sai, vì nó khiến `config` thành module cấp cao nhất, khác với `app.config`.
+    - `cd src && python -m app.main`: `sys.path[0]` là **thư mục hiện hành** (`src/`), và `app.main` được chạy với ngữ cảnh package (`__package__ == 'app'`), nên cả import tuyệt đối `from app import config` lẫn tương đối `from . import config` đều đúng.
+    - Cách đúng lâu dài: cài package vào môi trường (`pip install -e .`), khi đó `app` nằm trong `site-packages` (dưới dạng liên kết), chạy từ thư mục nào cũng được.
+
+    **Môi trường ảo.** `python -m venv .venv` tạo một thư mục có trình thông dịch riêng và `site-packages` riêng; kích hoạt (`.venv\Scripts\activate` trên Windows, `source .venv/bin/activate` trên Linux/macOS) chỉ là đặt `PATH`. Mỗi dự án một venv: tránh xung đột phiên bản giữa các dự án và không làm bẩn Python hệ thống. `uv` là công cụ mới làm cùng việc nhanh hơn nhiều.
+
+    **`pyproject.toml` tối thiểu**, bố cục `src/`:
+
+    ```toml
+    [build-system]
+    requires = ["hatchling"]
+    build-backend = "hatchling.build"
+
+    [project]
+    name = "chitieu"
+    version = "0.1.0"
+    requires-python = ">=3.12"
+    dependencies = ["httpx>=0.27"]
+
+    [project.scripts]
+    chitieu = "chitieu.cli:main"      # tạo lệnh `chitieu` gọi hàm main
+    ```
+
+    ```text
+    chitieu/
+      pyproject.toml
+      src/chitieu/__init__.py
+      src/chitieu/__main__.py      # cho phép `python -m chitieu`
+      src/chitieu/cli.py
+      tests/test_cli.py
+    ```
+
+    **Vì sao bố cục `src/`.** Không có `src/`, chạy `pytest` ở gốc dự án sẽ import package **từ thư mục nguồn** (vì thư mục hiện hành nằm trong `sys.path`), không phải bản đã cài — test pass trên máy bạn nhưng package cài thật có thể thiếu file. `src/` buộc test chạy với bản đã cài.
+
+    **Editable install** (`pip install -e .`, PEP 660): cài một "liên kết" tới mã nguồn, sửa code không cần cài lại. Phụ thuộc phiên bản cố định cho ứng dụng dùng lockfile (`uv lock`, `pip-tools`); thư viện thì chỉ ghi khoảng phiên bản.
+
+    **Tự kiểm (Hiểu)**
+    1. Vì sao `python src/app/main.py` lỗi import còn `python -m app.main` thì không? `sys.path[0]` là gì trong hai trường hợp?
+    2. Bố cục `src/` ngăn lỗi gì khi chạy test?
+    3. Hai module import lẫn nhau ở cấp module: chuyện gì xảy ra, và vì sao không lặp vô hạn?
+  problems:
+    - {name: 'Tự cài: package bố cục src/ có pyproject.toml, pip install -e ., chạy bằng python -m và lệnh console, có test', src: 'Tự cài', url: 'https://packaging.python.org/en/latest/tutorials/packaging-projects/', stars: 2, core: true}
+    - {name: 'Tự cài: tái hiện lỗi import của câu 7 đề P1 và in sys.path[0] trong từng cách chạy', src: 'Tự cài', url: 'https://docs.python.org/3/reference/import.html', stars: 2, core: true}
+  implement:
+    - 'Package `chitieu` (công cụ dòng lệnh cộng chi tiêu từ CSV) theo bố cục trên; `pip install -e .` trong venv; chạy được bằng `python -m chitieu` và `chitieu`; `pytest` pass (checklist P1.7).'
+    - 'Thư mục thí nghiệm có `src/app/main.py` và `src/app/config.py`; chạy bốn cách (`python src/app/main.py`, `python -m app.main` từ `src/`, từ gốc, sau khi cài) và ghi `sys.path[0]`, `__package__`, kết quả import.'
+  lang:
+    py: |
+      - `python -c "import sys; print(sys.path)"` và `python -m site` để xem đường tìm module.
+      - `python -X importtime -c "import pandas"` cho thấy thời gian import từng module.
+      - Windows: kích hoạt venv trong PowerShell có thể bị chặn bởi execution policy; gọi thẳng `.venv\Scripts\python.exe` là đủ.
+  checkpoints:
+    - {id: CP1, text: 'Giải thích đúng về `sys.path` cho câu 7 đề P1 (mức L2), có bảng 4 cách chạy.', evidence: 'Ghi chú + output'}
+    - {id: CP2, text: 'Package nhỏ cài được bằng `pip install -e .` và chạy được bằng `python -m` (câu 7, mức L3; checklist P1.7).', evidence: 'Link repo + output'}
+  tips:
+    - 'Chủ đề không có trong Fluent Python; nguồn chính là Packaging User Guide và trang The import system của tài liệu Python.'
+  insights:
+    - 'Mini project P2 dùng lại đúng bố cục này; CI ở P2 chạy `pip install -e .` rồi `pytest`.'
+    - 'Lỗi hay gặp: đặt tên file trùng thư viện chuẩn (`random.py`, `email.py`) ở thư mục script — module của bạn che module chuẩn vì `sys.path[0]` đứng đầu.'
+  refs:
+    - {title: 'Python Packaging User Guide — Packaging Python Projects', url: 'https://packaging.python.org/en/latest/tutorials/packaging-projects/'}
+    - {title: 'Python docs — The import system', url: 'https://docs.python.org/3/reference/import.html'}
+    - {title: 'Python behind the scenes #11: how the Python import system works', url: 'https://tenthousandmeters.com/blog/python-behind-the-scenes-11-how-the-python-import-system-works/'}
+
+- id: py-testing-profiling
+  title: 'pytest, đo hiệu năng và gỡ lỗi'
+  title_en: Testing with pytest, profiling, and debugging
+  stars: 2
+  hours: 5
+  prereq: [py-decorators]
+  goals:
+    - 'Viết test pytest có fixture, `parametrize`, `tmp_path`, `monkeypatch`, `pytest.raises`; đo coverage.'
+    - 'Tìm điểm nóng bằng profiler và tăng tốc có số đo trước/sau.'
+    - 'Gỡ lỗi bằng `breakpoint()`/pdb và post-mortem.'
+  knowledge: |
+    **pytest.** Test là hàm `test_*` trong file `test_*.py`; dùng `assert` thường — pytest viết lại câu `assert` để in chi tiết hai vế khi sai.
+
+    ```python
+    import pytest
+
+    @pytest.fixture
+    def repo(tmp_path):                    # tmp_path: thư mục tạm riêng cho mỗi test
+        r = SqliteRepo(tmp_path / 'db.sqlite')
+        yield r                            # phần sau yield là dọn dẹp
+        r.close()
+
+    @pytest.mark.parametrize('n, expected', [(0, 1), (1, 1), (5, 120)])
+    def test_fact(n, expected):
+        assert fact(n) == expected
+
+    def test_negative():
+        with pytest.raises(ValueError, match='âm'):
+            fact(-1)
+
+    def test_retry_no_sleep(monkeypatch):
+        monkeypatch.setattr(time, 'sleep', lambda s: None)   # tự trả lại sau test
+        ...
+    ```
+
+    Fixture có `scope` (`function`, `module`, `session`) để dùng chung tài nguyên đắt; `conftest.py` chia sẻ fixture cho cả thư mục. Coverage: `pytest --cov=src` (plugin `pytest-cov`). Coverage đo dòng đã **chạy**, không đo điều đã được **kiểm**.
+
+    **Đo trước khi tối ưu.**
+    - `timeit` cho đoạn nhỏ: chạy nhiều lần, tắt GC, lấy thời gian tốt nhất — đo chi phí "thuần" của code.
+    - `cProfile` (profiler tất định): ghi mọi lời gọi hàm. `python -m cProfile -s cumtime script.py`, hoặc lưu file rồi xem bằng `pstats`/`snakeviz`. Chi phí đo cao làm phóng đại hàm nhỏ gọi nhiều lần.
+    - `py-spy` (profiler lấy mẫu): chụp stack định kỳ từ bên ngoài process, chi phí thấp, gắn được vào process đang chạy (`py-spy top --pid`), xuất flame graph. Có thể bỏ sót hàm rất ngắn.
+    - `tracemalloc` cho bộ nhớ: chụp và so hai snapshot để tìm chỗ cấp phát.
+
+    Quy trình: đo → tìm 1–2 điểm nóng → sửa thuật toán hoặc cấu trúc dữ liệu (thường lợi nhất) → vector hoá hoặc dùng hàm có sẵn → đo lại. Ghi lại môi trường (máy, phiên bản Python) cùng số đo.
+
+    **Gỡ lỗi.** `breakpoint()` dừng tại chỗ và mở pdb: `n` (dòng kế), `s` (vào hàm), `c` (chạy tiếp), `p expr`, `pp`, `l`, `w` (stack), `u`/`d` (lên/xuống frame). `python -m pdb -c continue script.py` hoặc `pytest --pdb` mở debugger tại chỗ lỗi (post-mortem). `logging` thay `print` cho thông tin cần giữ lại.
+
+    **Tự kiểm (Hiểu)**
+    1. Vì sao `timeit` tắt GC và chạy nhiều lần, và vì sao lấy thời gian **nhỏ nhất** chứ không phải trung bình?
+    2. Profiler tất định (cProfile) và profiler lấy mẫu (py-spy) sai lệch theo hai hướng nào?
+    3. Coverage 100% vẫn bỏ sót loại lỗi nào? Cho một ví dụ.
+  problems:
+    - {name: 'Tự cài: bộ test pytest có fixture, parametrize, monkeypatch cho mọi bài cài đặt của P1, coverage ≥ 90%', src: 'Tự cài', url: 'https://docs.pytest.org/en/stable/', stars: 2, core: true}
+    - {name: 'Tự cài: dùng cProfile tìm điểm nóng một script chậm và tăng tốc ≥ 5 lần, có số đo trước/sau', src: 'Tự cài', url: 'https://docs.python.org/3/library/profile.html', stars: 3, core: true}
+  implement:
+    - 'Gom các bài cài đặt của P1 (Vector, cache, retry, batches, Timer…) vào package của `py-packaging`, thêm `conftest.py`, chạy `pytest --cov`.'
+    - 'Script chậm mẫu: đếm từ trong 100 MB văn bản bằng vòng lặp và nối chuỗi; profile, sửa từng bước (Counter, đọc theo khối, `str.split`), bảng thời gian sau mỗi bước.'
+  lang:
+    py: |
+      - `python -m timeit -s "setup" "stmt"` từ dòng lệnh; trong Jupyter dùng `%timeit`, `%prun`, `%lprun` (line_profiler).
+      - `pytest -x --lf` chạy lại các test vừa hỏng và dừng ở lỗi đầu.
+  checkpoints:
+    - {id: CP1, text: 'Bộ test cho mọi bài cài đặt P1, coverage ≥ 90%.', evidence: 'Output pytest --cov'}
+    - {id: CP2, text: 'Báo cáo profile: điểm nóng, cách sửa, tăng tốc ≥ 5 lần có số đo.', evidence: 'Notebook hoặc ghi chú + output profile'}
+    - {id: CP3, text: 'Trả lời 3 câu Tự kiểm bằng văn bản.', evidence: 'Ghi chú'}
+  tips:
+    - 'Làm chủ đề này song song với các chủ đề khác: mỗi bài cài đặt của P1 đều cần test, nên học pytest sớm.'
+  insights:
+    - 'P2 `se-testing` dựa trên chủ đề này để bàn chiến lược: unit hay integration, fake hay mock, test pyramid.'
+    - 'Thói quen "đo trước khi tối ưu" là chung cho cả nhóm Lập trình: `EXPLAIN ANALYZE` ở P4, `perf`/`time -v` ở P3.'
+  refs:
+    - {title: 'pytest documentation', url: 'https://docs.pytest.org/en/stable/'}
+    - {title: 'Python docs — The Python Profilers', url: 'https://docs.python.org/3/library/profile.html'}
+    - {title: 'MIT Missing Semester 2026 — Debugging and Profiling', url: 'https://missing.csail.mit.edu/2026/debugging-profiling/'}

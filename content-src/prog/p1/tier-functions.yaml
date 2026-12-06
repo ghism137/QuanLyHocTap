@@ -1,0 +1,264 @@
+# P1 · Tầng B — Hàm là object (Fluent Python 2e, ch.7–10, ch.15)
+- id: py-functions-scope
+  title: 'Hàm first-class, phạm vi LEGB và closure'
+  title_en: First-class functions, scope, and closures
+  stars: 3
+  hours: 5
+  prereq: [py-references]
+  goals:
+    - 'Dùng hàm như object: truyền, trả về, lưu trong cấu trúc dữ liệu; đọc được `__defaults__`, `__code__`, `__closure__`.'
+    - 'Áp dụng quy tắc LEGB và quy tắc "gán ở đâu trong thân hàm thì tên là cục bộ cho cả hàm" để dự đoán `UnboundLocalError`.'
+    - 'Giải thích late binding của closure (câu 1 đề P1, mức L3) và ba cách sửa.'
+  knowledge: |
+    **Hàm là object** kiểu `function`: gán vào biến, truyền làm đối số (`sorted(xs, key=len)`), trả về từ hàm khác. Hàm bậc cao kinh điển `map`, `filter`, `reduce` phần lớn đã được thay bằng comprehension; `reduce` còn ở `functools`, và `sum`, `any`, `all` là các `reduce` có sẵn. Module `operator` (`itemgetter`, `attrgetter`, `methodcaller`) và `functools.partial` thay cho nhiều `lambda`.
+
+    **Tham số.** `def f(a, b, /, c, *args, d, e=1, **kwargs)`: `a, b` chỉ truyền theo vị trí; `c` theo vị trí hoặc tên; `d, e` chỉ theo tên (đứng sau `*args` hoặc `*`). Có chín loại callable (FP ch.7): hàm do người dùng định nghĩa, hàm và method có sẵn, method, class, instance có `__call__`, generator function, native coroutine function, async generator function.
+
+    **Phạm vi — quyết định lúc biên dịch.** Python xác định tên nào là cục bộ khi **biên dịch** thân hàm: tên được gán (ở bất cứ dòng nào, kể cả sau chỗ dùng) là cục bộ cho cả hàm.
+
+    ```python
+    b = 6
+    def f(a):
+        print(a)
+        print(b)     # UnboundLocalError
+        b = 9        # dòng này làm b thành biến cục bộ cho cả f
+    ```
+
+    Thứ tự tra: **L**ocal → **E**nclosing (hàm bao) → **G**lobal (module) → **B**uilt-in. `global b` và `nonlocal b` đổi quyết định đó.
+
+    **Closure** là hàm giữ tham chiếu tới biến của hàm bao sau khi hàm bao đã trả về. Biến tự do được lưu trong *cell* (`fn.__closure__[i].cell_contents`), và closure giữ **cell** — tức giữ biến, không chụp giá trị.
+
+    ```python
+    def make_averager():
+        total, count = 0, 0
+        def averager(x):
+            nonlocal total, count        # thiếu dòng này: UnboundLocalError
+            total += x; count += 1
+            return total / count
+        return averager
+    ```
+
+    **Late binding (câu 1 đề P1, mức L3).**
+
+    ```python
+    fs = [lambda: i for i in range(3)]
+    print([g() for g in fs])    # [2, 2, 2]
+    ```
+
+    Ba lambda cùng đóng trên **một** biến `i` của phạm vi comprehension; chúng chỉ đọc `i` khi được gọi, lúc đó vòng lặp đã xong và `i == 2`. Ba cách sửa:
+    1. Tham số mặc định chụp giá trị lúc định nghĩa: `lambda i=i: i` (nhược điểm: lộ một tham số thừa).
+    2. `functools.partial(lambda i: i, i)`.
+    3. Factory tạo một phạm vi mới cho mỗi giá trị: `def make(i): return lambda: i` rồi `[make(i) for i in range(3)]`.
+
+    **Tự kiểm (Hiểu)**
+    1. Vì sao gán vào một tên trong hàm làm tên đó thành cục bộ cho **cả** hàm?
+    2. Closure giữ biến hay giữ giá trị? Kiểm bằng `__closure__` và `cell_contents`.
+    3. Vòng `for i in range(3): fs.append(lambda: i)` ở cấp module có cùng hiện tượng không? Khác gì về phạm vi so với comprehension?
+  patterns:
+    - id: D1
+      name: Closure giữ trạng thái
+      signs: 'Cần một hàm "nhớ" dữ liệu giữa các lần gọi mà không muốn viết class.'
+      approach: 'Hàm bao khởi tạo trạng thái, hàm trong dùng `nonlocal`; hoặc class có `__call__` khi trạng thái phức tạp.'
+    - id: D2
+      name: Hàm bậc cao
+      signs: 'Cùng khung xử lý, khác bước "áp dụng".'
+      approach: 'Truyền hàm làm đối số; `foldl`/`foldr` tự viết bằng vòng lặp.'
+  problems:
+    - {name: 'List Ops', src: Exercism, url: 'https://exercism.org/tracks/python/exercises/list-ops', stars: 2, pattern: D2, core: true}
+    - {name: 'Tự cài: late binding — dự đoán, giải thích bằng __closure__, sửa 3 cách, mỗi cách một test', src: 'Tự cài', url: 'https://docs.python.org/3/reference/executionmodel.html', stars: 3, pattern: D1, core: true}
+    - {name: 'Tự cài: make_averager bằng closure và bằng class __call__, so sánh', src: 'Tự cài', url: 'https://github.com/fluentpython/example-code-2e/tree/master/09-closure-deco', stars: 2, pattern: D1, core: false}
+  implement:
+    - 'Ba cách sửa late binding, mỗi cách một test; in `fs[0].__closure__` trước và sau khi sửa (cách 1 không còn closure).'
+    - '`make_averager` bằng closure, rồi bằng class có `__call__`; so sánh `__closure__` với `__dict__`.'
+  lang:
+    py: |
+      - `dis.dis(f)` cho thấy `LOAD_FAST` (cục bộ), `LOAD_DEREF` (biến cell), `LOAD_GLOBAL` — xác nhận trực tiếp quyết định của trình biên dịch.
+      - `f.__code__.co_varnames`, `co_freevars`, `co_cellvars` liệt kê biến cục bộ, biến tự do và biến được closure bên trong dùng.
+  checkpoints:
+    - {id: CP1, text: 'Giải thích output của `[g() for g in [lambda: i for i in range(3)]]` và ba cách sửa (câu 1 đề P1, mức L3).', evidence: 'Ghi chú + file test'}
+    - {id: CP2, text: 'Dự đoán đúng 5 ví dụ `UnboundLocalError`/`global`/`nonlocal` do Claude ra, không chạy code.', evidence: 'Bài làm + chấm'}
+    - {id: CP3, text: 'Exercism List Ops pass toàn bộ test.', evidence: 'Link bài nộp'}
+  tips:
+    - 'Đọc ch.7 nhanh; phần closure nằm ở nửa đầu ch.9, đọc ngay sau ch.7 trước khi sang decorator.'
+  insights:
+    - 'Late binding và tham số mặc định khả biến là hai mặt của cùng một câu hỏi: "giá trị được tính lúc định nghĩa hay lúc gọi?" Mặc định: lúc định nghĩa; thân hàm và biến tự do: lúc gọi.'
+    - 'JavaScript có cùng bẫy với `var` trong vòng lặp; `let` tạo binding mới mỗi vòng — tương đương cách sửa số 3.'
+  refs:
+    - {title: 'Fluent Python 2e, ch.7 Functions as First-Class Objects', url: 'https://github.com/fluentpython/example-code-2e/tree/master/07-1class-func'}
+    - {title: 'Python docs — Execution model (Naming and binding)', url: 'https://docs.python.org/3/reference/executionmodel.html'}
+
+- id: py-decorators
+  title: 'Decorator: functools.wraps, decorator có tham số, cache, singledispatch'
+  title_en: Decorators
+  stars: 3
+  hours: 6
+  prereq: [py-functions-scope]
+  goals:
+    - 'Giải thích decorator là gì và nó chạy lúc nào (lúc import).'
+    - 'Viết decorator có tham số (ba tầng hàm) giữ nguyên siêu dữ liệu hàm gốc bằng `functools.wraps` (câu 5 đề P1).'
+    - 'Dùng đúng `functools.cache`/`lru_cache` và `singledispatch`; viết lại Strategy pattern bằng hàm.'
+  knowledge: |
+    **Decorator** là callable nhận một hàm và trả về một callable. Cú pháp `@deco` trên `def f` tương đương `f = deco(f)` ngay sau khi định nghĩa `f`. Vì thế decorator chạy **lúc import module**, còn hàm được bọc chạy lúc gọi; decorator kiểu "đăng ký" (thêm `f` vào một registry rồi trả `f` nguyên vẹn) dựa vào đúng điều này.
+
+    **Mẫu chuẩn.**
+
+    ```python
+    import functools, time
+
+    def timed(func):
+        @functools.wraps(func)               # chép __name__, __doc__, __wrapped__...
+        def wrapper(*args, **kwargs):
+            t0 = time.perf_counter()
+            try:
+                return func(*args, **kwargs)
+            finally:
+                print(f'{func.__name__}: {time.perf_counter() - t0:.4f}s')
+        return wrapper
+    ```
+
+    Thiếu `wraps`, hàm sau khi bọc tên là `wrapper`, mất docstring, `help()` và stack trace khó đọc, pytest và các framework đọc siêu dữ liệu sẽ nhầm.
+
+    **Decorator có tham số = factory trả về decorator** (ba tầng):
+
+    ```python
+    def retry(n, delay, exceptions=(Exception,)):
+        def decorate(func):
+            @functools.wraps(func)
+            def wrapper(*args, **kwargs):
+                for attempt in range(1, n + 1):
+                    try:
+                        return func(*args, **kwargs)
+                    except exceptions:
+                        if attempt == n:
+                            raise                 # hết lượt: ném lại lỗi cuối
+                        time.sleep(delay)
+            return wrapper
+        return decorate
+
+    @retry(3, 0.1)          # retry(3, 0.1) chạy trước, trả về decorate
+    def fetch(url): ...
+    ```
+
+    Chồng decorator: `@a` trên `@b` trên `def f` là `f = a(b(f))` — decorator gần `def` nhất được áp trước.
+
+    **Thư viện chuẩn.**
+    - `functools.cache` (không giới hạn) và `lru_cache(maxsize=128)`: nhớ kết quả theo đối số; đối số phải hashable; `.cache_info()`, `.cache_clear()`. Cài bằng dict + danh sách liên kết đôi để loại phần tử dùng lâu nhất trong O(1).
+    - `functools.singledispatch`: hàm "nạp chồng" theo kiểu của đối số đầu tiên; đăng ký bằng `@fn.register` với type hint.
+    - `property`, `classmethod`, `staticmethod` cũng là decorator (cài bằng descriptor, `py-descriptors`).
+
+    **Design pattern với hàm first-class (FP ch.10).** Strategy kinh điển (một interface + nhiều class cài đặt một method) rút gọn thành một danh sách hàm; decorator đăng ký giúp không quên thêm strategy mới vào danh sách. Command pattern rút gọn thành callable.
+
+    **Tự kiểm (Hiểu)**
+    1. Decorator chạy lúc nào: lúc import hay lúc gọi? Viết một ví dụ in ra để chứng minh.
+    2. Vì sao `@retry(3, 0.1)` cần ba tầng hàm còn `@timed` chỉ cần hai? Viết decorator dùng được cả `@retry` lẫn `@retry(n=5)`.
+    3. `lru_cache` trên một method của class giữ `self` trong cache: hệ quả bộ nhớ là gì?
+  patterns:
+    - id: D1
+      name: Bọc hành vi quanh lời gọi
+      signs: 'Đo giờ, log, thử lại, kiểm quyền — lặp lại ở nhiều hàm.'
+      approach: 'Decorator với `wraps`; tham số thì thêm một tầng factory.'
+    - id: D2
+      name: Cache có giới hạn
+      signs: 'Kết quả tốn kém, đối số lặp lại, bộ nhớ có hạn.'
+      approach: 'Dict + thứ tự truy cập (OrderedDict hoặc danh sách liên kết đôi) để loại LRU trong O(1).'
+  problems:
+    - {name: 'LRU Cache', src: LeetCode, url: 'https://leetcode.com/problems/lru-cache/', stars: 2, pattern: D2, core: true}
+    - {name: 'Tự cài: @retry(n, delay) giữ tên và docstring, test số lần gọi và lỗi cuối được ném lại', src: 'Tự cài', url: 'https://docs.python.org/3/library/functools.html#functools.wraps', stars: 2, pattern: D1, core: true}
+    - {name: 'Tự cài: @cache(maxsize) LRU tự viết, test thứ tự loại bỏ và cache_info', src: 'Tự cài', url: 'https://docs.python.org/3/library/functools.html#functools.lru_cache', stars: 3, pattern: D2, core: true}
+    - {name: 'LFU Cache', src: LeetCode, url: 'https://leetcode.com/problems/lfu-cache/', stars: 4, pattern: D2, core: false}
+  implement:
+    - '`@retry(n, delay)` như trên; test bằng một hàm giả thất bại k lần rồi thành công, đếm số lần gọi; `monkeypatch` `time.sleep` để test chạy tức thì; kiểm `__name__` và `__doc__`.'
+    - '`@cache(maxsize)` tự viết bằng `OrderedDict` (`move_to_end`, `popitem(last=False)`), có `cache_info()`; đối chiếu hành vi với `functools.lru_cache` trên cùng chuỗi lời gọi.'
+    - 'Strategy pattern của FP ch.10 (khuyến mãi đơn hàng) bằng class và bằng hàm + decorator đăng ký.'
+  lang:
+    py: |
+      - Khoá cache cho `*args, **kwargs`: `args + tuple(sorted(kwargs.items()))`; `functools.lru_cache` xem `f(1, 2)` và `f(1, b=2)` là hai khoá khác nhau.
+      - `inspect.signature(wrapper)` đọc theo `__wrapped__`, nên `wraps` cũng giữ được chữ ký cho IDE và `help`.
+  checkpoints:
+    - {id: CP1, text: '`@retry(n, delay)` và `@cache` tự viết, có test (câu 5 đề P1; checklist P1.3).', evidence: 'File test + output pytest'}
+    - {id: CP2, text: 'Chứng minh decorator chạy lúc import bằng một ví dụ in ra, và giải thích ba tầng của decorator có tham số.', evidence: 'Ghi chú + output'}
+    - {id: CP3, text: 'LeetCode LRU Cache AC với O(1) mỗi thao tác, không dùng `OrderedDict`.', evidence: 'Link submission'}
+  tips:
+    - 'Viết `@retry` trước khi đọc phần decorator có tham số của sách; so lại sau khi đọc.'
+  insights:
+    - 'Decorator là ứng dụng trực tiếp của closure: `wrapper` đóng trên `func`, và `decorate` đóng trên `n`, `delay`.'
+    - 'Lỗi hay gặp: `@retry` nuốt `KeyboardInterrupt` nếu bắt `BaseException`; chỉ bắt `Exception` hoặc danh sách lỗi cụ thể.'
+    - 'Cache trên method nên dùng `functools.cached_property` (theo instance) hoặc cache ở cấp module với khoá rõ ràng, để tránh giữ `self` sống mãi.'
+  refs:
+    - {title: 'Fluent Python 2e, ch.9 Decorators and Closures', url: 'https://github.com/fluentpython/example-code-2e/tree/master/09-closure-deco'}
+    - {title: 'Fluent Python 2e, ch.10 Design Patterns with First-Class Functions', url: 'https://github.com/fluentpython/example-code-2e/tree/master/10-dp-1class-func'}
+    - {title: 'Python docs — functools', url: 'https://docs.python.org/3/library/functools.html'}
+
+- id: py-type-hints
+  title: 'Type hint, gradual typing và mypy'
+  title_en: Type hints and gradual typing
+  stars: 3
+  hours: 6
+  prereq: [py-functions-scope]
+  goals:
+    - 'Viết type hint cho hàm và class, chạy `mypy --strict` về 0 lỗi trên một module thật.'
+    - 'Dùng đúng `TypeVar` (có bound/ràng buộc), `Protocol`, `Callable`, `overload`, cú pháp generic mới (3.12+).'
+    - 'Giải thích variance: vì sao `list[int]` không là kiểu con của `list[float]` còn `Sequence[int]` thì là.'
+  knowledge: |
+    **Gradual typing.** Type hint là tuỳ chọn, **không được kiểm lúc chạy**, và không làm code nhanh hơn. Công cụ kiểm tĩnh (mypy, pyright) đọc hint để bắt lỗi trước khi chạy. Phần chưa có hint mang kiểu `Any`, tương thích với mọi kiểu theo cả hai chiều — đó là "cửa thoát" cho phép thêm hint dần dần.
+
+    **Kiểu hay dùng.**
+    - `int | None` (thay `Optional[int]`), `str | bytes`.
+    - Collection: `list[str]`, `dict[str, int]`, `tuple[int, str]`, `tuple[int, ...]`.
+    - Nhận vào rộng, trả ra hẹp: tham số nên là `Iterable[T]`, `Sequence[T]`, `Mapping[K, V]` (từ `collections.abc`); giá trị trả về nên là kiểu cụ thể.
+    - `Callable[[int, str], bool]`; `NoReturn`/`Never` cho hàm không bao giờ trả về.
+
+    **Generic.**
+
+    ```python
+    from collections.abc import Sequence
+    def first[T](xs: Sequence[T]) -> T:          # cú pháp PEP 695, Python 3.12+
+        return xs[0]
+
+    from typing import TypeVar
+    from decimal import Decimal
+    N = TypeVar('N', bound=float | Decimal)      # bound: mọi kiểu con của float | Decimal
+    def total(xs: list[N]) -> N: ...
+    ```
+
+    TypeVar *ràng buộc* (`TypeVar('S', str, bytes)`) chỉ nhận đúng một trong các kiểu liệt kê; TypeVar có *bound* nhận mọi kiểu con của bound.
+
+    **Static duck typing với `Protocol`.** Một class thoả Protocol nếu có đủ method với chữ ký phù hợp — không cần kế thừa (chi tiết ở `py-protocols-abc`).
+
+    **Variance (FP ch.15).** Xét `A` là kiểu con của `B` (ví dụ `int` và `float` theo quy ước của type checker).
+    - *Bất biến* (invariant): `list[A]` không liên quan gì tới `list[B]`. Nếu `list[int]` được xem là `list[float]`, hàm nhận `list[float]` có thể `append(1.5)` vào list số nguyên của bạn.
+    - *Hiệp biến* (covariant): `Sequence[A]` là kiểu con của `Sequence[B]` — an toàn vì `Sequence` chỉ đọc. Tuple, `frozenset`, `Iterator` cũng hiệp biến.
+    - *Phản biến* (contravariant): tham số của `Callable`. `Callable[[B], R]` là kiểu con của `Callable[[A], R]`: hàm nhận `float` dùng được ở chỗ cần hàm nhận `int`.
+    Quy tắc nhớ: kiểu chỉ xuất ra (producer) thì hiệp biến; chỉ nhận vào (consumer) thì phản biến; vừa nhận vừa xuất thì bất biến.
+
+    **Khác.** `@overload` cho hàm có kiểu trả về phụ thuộc kiểu đối số; `TypedDict` cho dict dạng bản ghi (JSON); `cast()` để nói với type checker "tin tôi" (không làm gì lúc chạy). Từ Python 3.14, annotation được đánh giá trễ (PEP 649), nên tham chiếu tới class chưa định nghĩa không còn cần chuỗi.
+
+    **Tự kiểm (Hiểu)**
+    1. Type hint có ảnh hưởng gì lúc chạy không? Chứng minh bằng một lời gọi sai kiểu vẫn chạy.
+    2. Vì sao `list[int]` không phải kiểu con của `list[float]` còn `Sequence[int]` thì là? Viết đoạn code mà mypy sẽ chặn nếu list hiệp biến.
+    3. Vì sao tham số của `Callable` là phản biến?
+  problems:
+    - {name: 'Tự cài: thêm type hint cho một module ≥ 200 dòng của P1, mypy --strict về 0 lỗi', src: 'Tự cài', url: 'https://mypy.readthedocs.io/en/stable/', stars: 2, core: true}
+    - {name: 'Tự cài: 3 đoạn code minh hoạ invariant/covariant/contravariant, mỗi đoạn có lỗi mypy mong đợi', src: 'Tự cài', url: 'https://typing.python.org/en/latest/reference/generics.html', stars: 3, core: true}
+  implement:
+    - 'Chọn module lớn nhất bạn đã viết ở P1 (ví dụ bộ cache + retry), thêm hint, chạy `mypy --strict`, ghi số lỗi ban đầu và từng loại lỗi đã sửa.'
+    - 'Hàm generic `top_k[T](xs: Iterable[T], k: int, key: Callable[[T], float]) -> list[T]`; test với mypy rằng kiểu trả về được suy đúng (`reveal_type`).'
+  lang:
+    py: |
+      - `reveal_type(x)` trong file được mypy kiểm in ra kiểu suy được — công cụ học tốt nhất cho chương này.
+      - `from __future__ import annotations` không còn cần từ 3.14; trên 3.12–3.13 vẫn hữu ích cho tham chiếu tới trước.
+      - Thứ tự tra tài liệu: mypy docs cho cách dùng, typing.python.org (Typing spec) cho định nghĩa chính xác.
+  checkpoints:
+    - {id: CP1, text: 'Module ≥ 200 dòng pass `mypy --strict`.', evidence: 'Output mypy + link file'}
+    - {id: CP2, text: 'Ba ví dụ variance kèm lỗi mypy và giải thích (mức L3).', evidence: 'File + output mypy'}
+    - {id: CP3, text: 'Trả lời 3 câu Tự kiểm bằng văn bản.', evidence: 'Ghi chú'}
+  tips:
+    - 'Đọc ch.8 trước, để ch.15 (variance, overload, TypedDict) sau khi xong `py-protocols-abc`.'
+    - 'Đừng chạy theo 100% hint ở mọi nơi; mục tiêu là hiểu hệ kiểu đủ để đọc lỗi của mypy/pyright và thiết kế API rõ ràng.'
+  insights:
+    - 'Variance là cùng một ý với nguyên lý thay thế Liskov: kiểu con phải dùng được ở mọi chỗ kiểu cha được dùng; "dùng" gồm cả đọc và ghi.'
+    - 'FastAPI và Pydantic (P2) đọc type hint **lúc chạy** để validate và sinh tài liệu API — một cách dùng hint khác hẳn mypy.'
+  refs:
+    - {title: 'Fluent Python 2e, ch.8 Type Hints in Functions', url: 'https://github.com/fluentpython/example-code-2e/tree/master/08-def-type-hints'}
+    - {title: 'Fluent Python 2e, ch.15 More About Type Hints', url: 'https://github.com/fluentpython/example-code-2e/tree/master/15-more-types'}
+    - {title: 'mypy documentation', url: 'https://mypy.readthedocs.io/en/stable/'}

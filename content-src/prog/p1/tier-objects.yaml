@@ -1,0 +1,492 @@
+# P1 · Tầng A — Mô hình dữ liệu và object (Fluent Python 2e, ch.1–6)
+- id: py-data-model
+  title: 'Data model: special method và giao thức ngầm'
+  title_en: The Python data model
+  stars: 2
+  hours: 5
+  goals:
+    - 'Viết một class tương thích với hàm và cú pháp có sẵn (`len`, `[]`, `in`, `for`, `+`, `abs`, `bool`, `repr`) chỉ bằng special method.'
+    - 'Giải thích vì sao Python gọi special method qua **kiểu** của object, và hệ quả của việc đó.'
+    - 'Phân biệt `__repr__` với `__str__`, và nêu thứ tự Python dùng để quyết định truthiness.'
+  knowledge: |
+    **Data model** là tập giao thức mà trình thông dịch dùng để làm việc với object: viết `len(x)` thì Python gọi `type(x).__len__(x)`; viết `x[i]` thì gọi `type(x).__getitem__(x, i)`; viết `a + b` thì gọi `type(a).__add__(a, b)`. Ta không gọi special method trực tiếp (trừ `super().__init__`), ta cài chúng để object "hoà" vào ngôn ngữ.
+
+    Ví dụ ch.1 của Fluent Python: chỉ với `__len__` và `__getitem__`, một bộ bài `FrenchDeck` có ngay `len`, chỉ số, cắt lát, `random.choice`, `for`, `in`, `reversed`, `sorted` — vì các hàm đó chỉ cần hai giao thức này.
+
+    ```python
+    class FrenchDeck:
+        ranks = [str(n) for n in range(2, 11)] + list('JQKA')
+        suits = 'spades diamonds clubs hearts'.split()
+        def __init__(self):
+            self._cards = [(r, s) for s in self.suits for r in self.ranks]
+        def __len__(self):
+            return len(self._cards)
+        def __getitem__(self, i):
+            return self._cards[i]
+    ```
+
+    **Tra theo kiểu, không theo instance.** Lời gọi ngầm bỏ qua `__dict__` của instance:
+
+    ```python
+    d = FrenchDeck()
+    d.__len__ = lambda: 0
+    len(d)          # 52 — len() tra type(d).__len__
+    d.__len__()     # 0  — lời gọi tường minh tra instance trước
+    ```
+
+    Lý do: nhanh hơn (CPython lưu sẵn con trỏ hàm trong các slot của kiểu, như `tp_as_sequence->sq_length`) và tránh mơ hồ (một *class* cũng là object; `len(SomeClass)` phải hỏi metaclass, không hỏi chính class).
+
+    **Bảng giao thức hay dùng**
+
+    | Cú pháp / hàm | Special method |
+    |---|---|
+    | `repr(x)`, REPL, debugger | `__repr__` (rõ ràng, nên eval lại được) |
+    | `str(x)`, `print(x)` | `__str__` (đọc được; thiếu thì dùng `__repr__`) |
+    | `bool(x)`, `if x:` | `__bool__`; thiếu thì `__len__() != 0`; thiếu cả hai thì luôn `True` |
+    | `len(x)` | `__len__` |
+    | `x[k]`, `x[k] = v` | `__getitem__`, `__setitem__` |
+    | `for v in x` | `__iter__`; thiếu thì gọi `__getitem__(0)`, `(1)`, … tới `IndexError` |
+    | `v in x` | `__contains__`; thiếu thì duyệt tuần tự |
+    | `a + b`, `a * k`, `abs(a)` | `__add__`, `__mul__`, `__abs__` |
+    | `a == b` | `__eq__`; thiếu thì so `is` |
+
+    Vector hai chiều của ch.1:
+
+    ```python
+    import math
+    class Vector:
+        def __init__(self, x=0, y=0):
+            self.x, self.y = x, y
+        def __repr__(self):
+            return f'Vector({self.x!r}, {self.y!r})'
+        def __abs__(self):
+            return math.hypot(self.x, self.y)
+        def __bool__(self):
+            return bool(self.x or self.y)
+        def __add__(self, other):
+            return Vector(self.x + other.x, self.y + other.y)
+        def __mul__(self, k):
+            return Vector(self.x * k, self.y * k)
+    ```
+
+    `__mul__` ở đây chỉ hỗ trợ `v * 3`; `3 * v` cần `__rmul__` (chủ đề `py-pythonic-object`). Với kiểu có sẵn, `len` không gọi hàm Python nào: CPython đọc thẳng trường `ob_size` của struct C, nên `len` là hàm chứ không phải method — một ngoại lệ có chủ đích vì tốc độ.
+
+    **Tự kiểm (Hiểu)**
+    1. Vì sao `len(x)` gọi `__len__` qua kiểu chứ không qua instance? Viết ví dụ cho thấy khác biệt.
+    2. `__bool__` vắng mặt thì Python dùng gì để quyết định truthiness? Một class rỗng thì sao?
+    3. Vì sao `FrenchDeck` dùng được `in` và `for` dù không cài `__contains__` hay `__iter__`?
+  patterns:
+    - id: D1
+      name: Giả lập collection
+      signs: 'Object "là một dãy" hoặc "là một tập".'
+      approach: 'Cài `__len__` + `__getitem__` (uỷ quyền cho list bên trong) để có ngay chỉ số, cắt lát, `for`, `in`.'
+    - id: D2
+      name: Kiểu giá trị có toán tử
+      signs: 'Object là "một con số": vector, phân số, giờ, tiền.'
+      approach: '`__repr__`, `__eq__`, toán tử số học trả về object mới, không sửa `self`.'
+  problems:
+    - {name: 'Tự cài: FrenchDeck và Vector 2D theo FP ch.1, mỗi giao thức có test', src: 'Tự cài', url: 'https://docs.python.org/3/reference/datamodel.html', stars: 1, pattern: D1, core: true}
+    - {name: 'Clock', src: Exercism, url: 'https://exercism.org/tracks/python/exercises/clock', stars: 2, pattern: D2, core: true}
+    - {name: 'Tự cài: chứng minh len() bỏ qua __len__ gán trên instance', src: 'Tự cài', url: 'https://docs.python.org/3/reference/datamodel.html#special-method-lookup', stars: 1, core: false}
+  implement:
+    - '`FrenchDeck` như trên; kiểm `len`, `deck[-1]`, `deck[12::13]`, `random.choice`, `sorted` theo thứ hạng tự định nghĩa.'
+    - '`Vector` hỗ trợ `len` (luôn 2), chỉ số `v[0]`, `+`, `*` vô hướng, `==`, `abs`, `bool`, `repr`; một test pytest cho mỗi phép (checklist P1.1).'
+  lang:
+    py: |
+      - `repr` dùng `!r` trong f-string để chuỗi con có dấu nháy: `f'Vector({self.x!r}, {self.y!r})'`.
+      - Không cài `__eq__` thì `Vector(1, 2) == Vector(1, 2)` là `False` (so `is`).
+      - Cài `__eq__` mà không cài `__hash__` thì class thành **unhashable** (`__hash__ = None`); xem `py-dict-set`.
+  checkpoints:
+    - {id: CP1, text: 'Class `Vector` hỗ trợ `len`, chỉ số, `+`, `*`, `==`, `abs`, `bool`, `repr`, có test pass (checklist P1.1).', evidence: 'Link repo hoặc file test + output pytest'}
+    - {id: CP2, text: 'Trả lời bằng văn bản 3 câu Tự kiểm, không chạy code trước.', evidence: 'Ghi chú'}
+    - {id: CP3, text: 'Exercism Clock pass toàn bộ test.', evidence: 'Link bài nộp Exercism'}
+  tips:
+    - 'Đọc ch.1 với REPL mở bên cạnh: gõ lại FrenchDeck và thử mọi phép trước khi đọc giải thích.'
+    - 'Mỗi lần gặp một cú pháp mới trong sách, hỏi: "special method nào đứng sau nó?"'
+  insights:
+    - 'Data model là lý do code Python "đọc như tiếng Anh": collection tự viết dùng chung `len`, `in`, `for` với kiểu có sẵn. Ngôn ngữ khác đạt điều này bằng interface tường minh; Python dùng giao thức ngầm (duck typing).'
+    - 'Tra special method qua kiểu là nền của metaclass (`py-metaprogramming`): `len(cls)` hỏi `type(cls).__len__`.'
+  refs:
+    - {title: 'Fluent Python 2e, ch.1 The Python Data Model — Ramalho', url: 'https://github.com/fluentpython/example-code-2e/tree/master/01-data-model'}
+    - {title: 'Python docs — Data model (§3.3 Special method names)', url: 'https://docs.python.org/3/reference/datamodel.html'}
+
+- id: py-sequences
+  title: 'Sequence: list, tuple, slicing, array, memoryview'
+  title_en: Sequences
+  stars: 2
+  hours: 5
+  prereq: [py-data-model]
+  goals:
+    - 'Phân loại sequence theo hai trục: container/phẳng và khả biến/bất biến, và chọn đúng kiểu cho bài toán (list, tuple, `array`, `deque`, `memoryview`, NumPy).'
+    - 'Viết class hỗ trợ cắt lát đúng (xử lý `slice` trong `__getitem__`).'
+    - 'Giải thích hai câu đố: `t[1] += [3]` với tuple, và `[[0]*3]*3`.'
+  knowledge: |
+    **Hai trục phân loại.** *Container sequence* (`list`, `tuple`, `collections.deque`) chứa **tham chiếu** tới object bất kỳ; *flat sequence* (`str`, `bytes`, `array.array`, `memoryview`) chứa **giá trị** thô trong một vùng nhớ liền. Trục thứ hai: khả biến (`list`, `bytearray`, `array`, `deque`) và bất biến (`tuple`, `str`, `bytes`). Flat sequence nhỏ gọn hơn nhiều: một `list` 10⁶ số thực tốn khoảng 8 MB con trỏ **cộng** 24 MB object `float`, còn `array('d')` tốn 8 MB.
+
+    **Comprehension và generator expression.** `[f(x) for x in xs if p(x)]` tạo list; `(f(x) for x in xs)` tạo generator, lười, dùng khi chỉ duyệt một lần. Biến vòng lặp của comprehension có phạm vi riêng (không rò ra ngoài từ Python 3).
+
+    **Tuple** vừa là bản ghi (vị trí mang nghĩa: `lat, lon = city`) vừa là list bất biến. Unpacking: `a, *rest, z = range(5)`; `match` trên sequence: `case [x, y, *_]:`.
+
+    **Slicing.** `s[a:b:c]` gọi `s.__getitem__(slice(a, b, c))`. `slice.indices(len)` chuẩn hoá chỉ số âm và vượt biên. Gán vào lát cắt thay được cả độ dài: `l[2:5] = [20, 30]`. Lát cắt của `list` là **bản sao nông**; lát cắt của `memoryview` và NumPy là **view**.
+
+    ```python
+    class MySeq:
+        def __init__(self, items): self._items = list(items)
+        def __len__(self): return len(self._items)
+        def __getitem__(self, key):
+            if isinstance(key, slice):
+                return type(self)(self._items[key])   # trả về cùng kiểu
+            return self._items[operator.index(key)]
+    ```
+
+    **`+=` trên sequence.** Nếu kiểu có `__iadd__` (list) thì sửa tại chỗ; nếu không (tuple) thì `a = a + b` tạo object mới. Câu đố của FP ch.2:
+
+    ```python
+    t = (1, 2, [30, 40])
+    t[2] += [50, 60]
+    ```
+
+    Kết quả: **cả hai** — ném `TypeError` *và* `t` thành `(1, 2, [30, 40, 50, 60])`. `dis` cho thấy ba bước: lấy `t[2]`, gọi `list.__iadd__` (thành công, list đã sửa), rồi `STORE_SUBSCR` gán lại vào `t[2]` (thất bại vì tuple bất biến). Bài học: không đặt object khả biến trong tuple; phép gán tăng cường không nguyên tử.
+
+    **Sắp xếp.** `list.sort()` sửa tại chỗ và trả `None` (quy ước: hàm sửa tại chỗ trả `None`); `sorted()` trả list mới. Cả hai **ổn định** (Timsort), nhận `key=`. Dãy đã sắp thì tìm bằng `bisect`.
+
+    **Khi list không phải lựa chọn đúng.** Thêm/bớt ở hai đầu: `deque` (O(1), `maxlen` cho bộ đệm vòng). Mảng số lớn: `array` hoặc NumPy. Truy cập dữ liệu nhị phân không sao chép: `memoryview` (cắt lát không copy, đổi cách diễn giải bằng `cast`).
+
+    **Tự kiểm (Hiểu)**
+    1. Vì sao `t = (1, [2]); t[1] += [3]` vừa ném lỗi vừa sửa được list? Kiểm bằng `dis.dis`.
+    2. Tuple bất biến nghĩa là gì khi phần tử của nó khả biến? Tuple như vậy có hashable không?
+    3. Vì sao `list.sort` trả `None`? Quy ước này giúp tránh lỗi gì?
+  patterns:
+    - id: D1
+      name: Cửa sổ trượt / bộ đệm vòng
+      signs: 'Chỉ giữ k phần tử gần nhất, thêm một đầu bỏ một đầu.'
+      approach: '`deque(maxlen=k)`; hoặc mảng cố định với hai chỉ số đầu/cuối modulo k.'
+    - id: D2
+      name: Tìm trên dãy đã sắp
+      signs: 'Tra cứu theo khoá có thứ tự (thời gian, điểm).'
+      approach: '`bisect_left`/`bisect_right` trên list khoá đã sắp; `insort` để chèn giữ thứ tự.'
+  problems:
+    - {name: 'Circular Buffer', src: Exercism, url: 'https://exercism.org/tracks/python/exercises/circular-buffer', stars: 2, pattern: D1, core: true}
+    - {name: 'Time Based Key-Value Store', src: LeetCode, url: 'https://leetcode.com/problems/time-based-key-value-store/', stars: 2, pattern: D2, core: true}
+    - {name: 'Design Circular Queue', src: LeetCode, url: 'https://leetcode.com/problems/design-circular-queue/', stars: 2, pattern: D1, core: false}
+    - {name: 'Tự cài: đo bộ nhớ và thời gian list vs array vs NumPy cho 10^7 số thực', src: 'Tự cài', url: 'https://docs.python.org/3/library/array.html', stars: 2, core: false}
+  implement:
+    - 'Class `MySeq` như trên, cắt lát trả về `MySeq`, chỉ số âm đúng, `TypeError` khi chỉ số là `float`.'
+    - 'So bộ nhớ (`tracemalloc`) và thời gian tính tổng của `list`, `array("d")`, `numpy.ndarray` với 10⁷ phần tử; bảng kết quả.'
+  lang:
+    py: |
+      - `operator.index(k)` nhận mọi kiểu "giống số nguyên" (có `__index__`) và từ chối `float` — dùng thay `int(k)`.
+      - `sys.getsizeof(lst)` chỉ đo mảng con trỏ, không đo các phần tử; dùng `tracemalloc` để đo tổng.
+      - `bisect` có tham số `key=` từ Python 3.10.
+  checkpoints:
+    - {id: CP1, text: 'Giải thích câu đố `t[2] += [50, 60]` bằng output của `dis.dis`, viết trước khi chạy.', evidence: 'Ghi chú + ảnh output dis'}
+    - {id: CP2, text: 'Class hỗ trợ cắt lát trả về chính kiểu đó, có test.', evidence: 'File test + output pytest'}
+    - {id: CP3, text: 'Bảng bộ nhớ và thời gian của list / array / NumPy, kèm một câu giải thích chênh lệch.', evidence: 'Notebook'}
+    - {id: CP4, text: 'Pass 2 bài cốt lõi.', evidence: 'Link bài nộp'}
+  tips:
+    - 'Đọc nhanh phần comprehension và unpacking nếu đã quen; dồn thời gian vào slicing, `+=` và phần "khi list không phải lựa chọn đúng".'
+  insights:
+    - 'Phân biệt container/flat chính là lý do NumPy tồn tại: phép toán trên flat sequence chạy được bằng vòng lặp C không cần mở hộp từng object (`py-numpy-vectorization`).'
+    - 'Lỗi hay gặp: `sorted(xs).reverse()` trả `None`; dùng `sorted(xs, reverse=True)`.'
+  refs:
+    - {title: 'Fluent Python 2e, ch.2 An Array of Sequences', url: 'https://github.com/fluentpython/example-code-2e/tree/master/02-array-seq'}
+    - {title: 'Fluent Python extra — Managing Ordered Sequences with Bisect', url: 'https://www.fluentpython.com/extra/ordered-sequences-with-bisect/'}
+
+- id: py-dict-set
+  title: 'dict và set: bảng băm, hashable, view'
+  title_en: Dictionaries and sets
+  stars: 3
+  hours: 6
+  prereq: [py-data-model]
+  goals:
+    - 'Phát biểu hợp đồng hashable và viết một class hashable đúng hợp đồng.'
+    - 'Giải thích bố cục bảng băm của `dict` (bảng chỉ số + mảng entry) và vì sao nó vừa giữ thứ tự chèn vừa tra cứu O(1) trung bình.'
+    - 'Dùng đúng `defaultdict`, `__missing__`, `Counter`, `ChainMap`, view của dict và phép toán tập hợp.'
+  knowledge: |
+    **Hợp đồng hashable.** Object là hashable nếu có `__hash__` trả giá trị **không đổi suốt đời object** và có `__eq__`, với điều kiện: `a == b` ⟹ `hash(a) == hash(b)` (chiều ngược lại không bắt buộc: va chạm được phép). Kiểu có sẵn khả biến (`list`, `dict`, `set`) không hashable; `tuple` hashable khi mọi phần tử hashable. Class tự viết mặc định hashable theo `id`; nếu cài `__eq__` thì Python đặt `__hash__ = None` — phải tự cài `__hash__` dựa trên đúng các trường dùng trong `__eq__`, và các trường đó nên bất biến.
+
+    **Bảng băm của `dict` (CPython ≥ 3.6).** Hai mảng:
+    - *entries*: mảng dày các bộ `(hash, key, value)` theo **thứ tự chèn**;
+    - *indices*: bảng thưa kích thước $2^k$, mỗi ô chứa chỉ số vào *entries* (hoặc trống/đã xoá).
+
+    Tra `d[k]`: tính `h = hash(k)`, thử ô `h mod 2^k` của *indices*; nếu ô có entry thì so `hash` rồi `is` rồi `==`; khác thì dò ô kế theo một dãy giả ngẫu nhiên phụ thuộc các bit cao của `h` (perturbation), tới khi gặp ô trống. Khi số entry vượt 2/3 kích thước, bảng được dựng lại lớn hơn — chi phí O(n) nhưng khấu hao O(1) mỗi lần chèn. Vì *entries* dày và theo thứ tự chèn, duyệt dict ra đúng thứ tự chèn (được ngôn ngữ đảm bảo từ 3.7) và tốn ít bộ nhớ hơn bảng thưa cũ.
+
+    Tra cứu là O(1) **trung bình**. Nếu mọi khoá cùng hash, mỗi lần tra phải dò qua mọi khoá đã chèn: O(n), và chèn n khoá thành O(n²). Vì vậy hash của `str`/`bytes` được ngẫu nhiên hoá theo tiến trình (`PYTHONHASHSEED`) để kẻ tấn công không dựng được hàng loạt khoá va chạm.
+
+    **`set`** cũng là bảng băm dò mở nhưng chỉ có khoá, không có mảng entry riêng, nên **không** giữ thứ tự. Phép toán: `|`, `&`, `-`, `^`, so sánh tập con `<=`. `frozenset` là bản bất biến, hashable.
+
+    **API nên dùng**
+
+    | Nhu cầu | Cách |
+    |---|---|
+    | Gom nhóm | `defaultdict(list)` hoặc `d.setdefault(k, []).append(v)` |
+    | Đếm | `Counter(xs)`, `.most_common(k)` |
+    | Khoá thiếu thì tự tính | class con của `dict` cài `__missing__` (chỉ `d[k]` gọi nó, `d.get(k)` thì không) |
+    | Tra nhiều tầng (biến cục bộ → toàn cục) | `ChainMap` |
+    | Dict chỉ đọc | `types.MappingProxyType(d)` |
+    | Giao/hiệu khoá của hai dict | `d1.keys() & d2.keys()` — view của khoá hành xử như set |
+
+    Muốn tự viết mapping, kế thừa `collections.UserDict` hoặc `collections.abc.MutableMapping` thay vì `dict`: các method C của `dict` (`update`, `get`) không gọi `__setitem__`/`__getitem__` mà bạn ghi đè.
+
+    **Tự kiểm (Hiểu)**
+    1. Vì sao object khả biến không nên hashable? Dựng ví dụ: đổi trường dùng trong hash sau khi đã làm khoá, rồi `k in d` trả gì?
+    2. Vì sao từ 3.7 dict giữ thứ tự chèn mà vẫn tra O(1)?
+    3. Chèn 10⁴ khoá có cùng hash tốn bao lâu so với khoá thường? Giải thích bằng thuật toán dò.
+  patterns:
+    - id: D1
+      name: Bảng băm tự cài
+      signs: 'Đề cấm dùng dict/set có sẵn, hoặc cần hiểu va chạm.'
+      approach: 'Mảng bucket + chaining, hoặc dò mở; resize khi hệ số tải vượt ngưỡng.'
+    - id: D2
+      name: Dict + mảng cho O(1) cả hai chiều
+      signs: 'Cần chèn, xoá và lấy ngẫu nhiên đều O(1).'
+      approach: 'Mảng giữ phần tử, dict giữ vị trí; xoá bằng cách đổi chỗ với phần tử cuối.'
+  problems:
+    - {name: 'Design HashMap', src: LeetCode, url: 'https://leetcode.com/problems/design-hashmap/', stars: 2, pattern: D1, core: true}
+    - {name: 'Insert Delete GetRandom O(1)', src: LeetCode, url: 'https://leetcode.com/problems/insert-delete-getrandom-o1/', stars: 2, pattern: D2, core: true}
+    - {name: 'Custom Set', src: Exercism, url: 'https://exercism.org/tracks/python/exercises/custom-set', stars: 2, pattern: D1, core: false}
+    - {name: 'Tự cài: đo thời gian chèn 10^4 khoá cùng hash so với khoá thường', src: 'Tự cài', url: 'https://www.fluentpython.com/extra/internals-of-sets-and-dicts/', stars: 2, core: true}
+  implement:
+    - 'Class `Point(x, y)` bất biến (thuộc tính chỉ đọc), `__eq__` và `__hash__` dựa trên `(x, y)`; test rằng hai điểm bằng nhau là một khoá.'
+    - 'Phản ví dụ: class khả biến có `__hash__` theo trường; đổi trường sau khi làm khoá rồi cho thấy `k in d` là `False` dù `k` vẫn nằm trong `d.keys()` khi duyệt.'
+    - 'Class `BadHash` có `__hash__` luôn trả 42; đo thời gian chèn 10⁴ object so với class bình thường, vẽ theo n.'
+  lang:
+    py: |
+      - Hash tổ hợp: `hash((self.x, self.y))` — để tuple lo việc trộn bit.
+      - `d.get(k, default)` không gọi `__missing__`; `defaultdict` cũng chỉ gọi factory ở `d[k]`.
+      - `dict | other` (3.9+) tạo dict mới; `d |= other` cập nhật tại chỗ.
+  checkpoints:
+    - {id: CP1, text: 'Class hashable đúng hợp đồng và phản ví dụ phá dict, có test.', evidence: 'File test + output pytest'}
+    - {id: CP2, text: 'Đồ thị thời gian chèn khoá cùng hash theo n, có giải thích O(n²).', evidence: 'Notebook + hình'}
+    - {id: CP3, text: 'Vẽ tay bảng indices/entries sau khi chèn 5 khoá và xoá 1 khoá (hash giả định), giải thích vì sao ô đã xoá không được để trống.', evidence: 'Ảnh ghi chú'}
+    - {id: CP4, text: 'Pass 3 bài cốt lõi.', evidence: 'Link bài nộp'}
+  tips:
+    - 'Đọc bài *Internals of sets and dicts* trên fluentpython.com sau khi đọc ch.3: chương sách bản 2 đã chuyển phần bên trong ra đó.'
+  insights:
+    - 'Dò mở cần đánh dấu "đã xoá" (tombstone) thay vì làm trống ô, nếu không chuỗi dò của khoá khác bị cắt đứt; cùng lý do với bảng băm trong CSDL (P4 `db-hash-tables`).'
+    - 'Instance của class dùng chung bảng khoá (key-sharing dictionary), nên khởi tạo mọi thuộc tính trong `__init__` giúp tiết kiệm bộ nhớ; `__slots__` bỏ hẳn `__dict__` (`py-pythonic-object`).'
+  refs:
+    - {title: 'Fluent Python 2e, ch.3 Dictionaries and Sets', url: 'https://github.com/fluentpython/example-code-2e/tree/master/03-dict-set'}
+    - {title: 'Fluent Python extra — Internals of sets and dicts', url: 'https://www.fluentpython.com/extra/internals-of-sets-and-dicts/'}
+    - {title: 'Python behind the scenes #10: how Python dictionaries work', url: 'https://tenthousandmeters.com/blog/python-behind-the-scenes-10-how-python-dictionaries-work/'}
+
+- id: py-text-bytes
+  title: 'Unicode, str và bytes'
+  title_en: Unicode text versus bytes
+  stars: 2
+  hours: 4
+  prereq: [py-sequences]
+  goals:
+    - 'Phân biệt code point, ký tự hiển thị (grapheme) và byte; giải thích encode/decode.'
+    - 'Áp dụng "Unicode sandwich": decode ở biên vào, xử lý `str`, encode ở biên ra, luôn ghi rõ `encoding`.'
+    - 'Chuẩn hoá và so sánh chuỗi tiếng Việt có dấu đúng (NFC, casefold).'
+  knowledge: |
+    **Ba tầng.** *Code point* là số nguyên 0…0x10FFFF gán cho một "ký tự" Unicode (`U+1EC7` là "ệ"). `str` của Python là dãy code point. *Encoding* là quy tắc đổi code point thành byte: UTF-8 dùng 1–4 byte mỗi code point. `bytes` là dãy số nguyên 0–255.
+
+    ```python
+    s = 'ệ'
+    s.encode('utf-8')        # b'\xe1\xbb\x87' — 3 byte
+    b'\xe1\xbb\x87'.decode('utf-8')   # 'ệ'
+    ```
+
+    **Chuẩn hoá.** Cùng một chữ hiển thị có thể ứng với nhiều dãy code point. "ệ" có thể là:
+    - `U+1EC7` (dạng dựng sẵn, NFC) — `len` = 1;
+    - `ê` + dấu nặng tổ hợp `U+0323` — `len` = 2;
+    - `e` + `U+0323` + `U+0302` (dạng phân rã, NFD) — `len` = 3.
+
+    Hai chuỗi trông giống nhau nhưng `==` trả `False`. Luôn chuẩn hoá trước khi so sánh, lưu hoặc làm khoá: `unicodedata.normalize('NFC', s)`. So sánh không phân biệt hoa thường dùng `casefold()` (mạnh hơn `lower()`). Bỏ dấu: chuẩn hoá NFD rồi lọc các code point có `unicodedata.combining(c) != 0` (riêng "đ" không phân rã, phải đổi tay).
+
+    **Unicode sandwich.** Decode `bytes` → `str` càng sớm càng tốt khi đọc vào, xử lý toàn bộ bằng `str`, encode khi ghi ra. Luôn truyền `encoding='utf-8'` cho `open()`: mặc định phụ thuộc hệ điều hành (trên Windows thường là cp1252 hoặc code page của locale, trừ khi bật UTF-8 mode).
+
+    **Lỗi mã hoá.** `UnicodeDecodeError` khi byte không hợp lệ với encoding đã chọn; `errors='replace'` thay bằng `U+FFFD`, `'surrogateescape'` giữ byte lạ để ghi lại nguyên vẹn. Đoán encoding chỉ là heuristic (thư viện `charset-normalizer`): UTF-8 có cấu trúc chặt nên dễ nhận ra, còn các bảng mã một byte (cp1252, cp1258, Latin-1) thì decode "thành công" với hầu như mọi chuỗi byte — sai mà không báo lỗi (mojibake).
+
+    **Sắp xếp và regex.** `sorted` so theo code point nên "Ánh" đứng sau "Zebra"; sắp theo tiếng Việt cần khoá riêng hoặc thư viện collation (`pyuca`). Regex trên `str` hiểu `\w` theo Unicode; trên `bytes` chỉ theo ASCII.
+
+    **Tự kiểm (Hiểu)**
+    1. Vì sao `len("ệ")` có thể là 1, 2 hoặc 3? Chuỗi nào trong ba dạng là NFC?
+    2. "Unicode sandwich" là gì và vì sao chỉ decode/encode ở biên I/O?
+    3. Vì sao decode nhầm một file UTF-8 bằng Latin-1 không báo lỗi, còn decode nhầm file Latin-1 bằng UTF-8 thường báo lỗi?
+  problems:
+    - {name: 'Tự cài: đọc CSV trộn UTF-8 và cp1258, phát hiện dòng lỗi, chuẩn hoá NFC và so khớp tên có dấu', src: 'Tự cài', url: 'https://docs.python.org/3/howto/unicode.html', stars: 2, core: true}
+    - {name: 'Tự cài: hàm bỏ dấu tiếng Việt (kể cả đ/Đ) có test 20 trường hợp', src: 'Tự cài', url: 'https://docs.python.org/3/library/unicodedata.html', stars: 2, core: true}
+    - {name: 'Reverse String', src: Exercism, url: 'https://exercism.org/tracks/python/exercises/reverse-string', stars: 1, core: false}
+  implement:
+    - 'Sinh một CSV có cả dòng UTF-8 và dòng cp1258; đọc ở chế độ `bytes`, thử decode từng dòng, báo số dòng lỗi; xuất lại toàn bộ là UTF-8 NFC.'
+    - 'Hàm `bo_dau(s)` và `so_sanh(a, b)` (bỏ qua hoa thường và dạng chuẩn hoá); test với các dạng NFC/NFD của cùng một từ.'
+    - 'Đảo ngược chuỗi "Việt Nam" ở dạng NFD bằng `s[::-1]`: dấu rơi sang chữ khác. Giải thích, và đảo đúng theo grapheme bằng cách gom ký tự gốc với các dấu tổ hợp theo sau.'
+  lang:
+    py: |
+      - `open(path, encoding='utf-8', newline='')` cho CSV; `newline=''` để module `csv` tự xử lý xuống dòng.
+      - `print(ascii(s))` hoặc `[hex(ord(c)) for c in s]` để xem code point thật sự.
+      - Bật UTF-8 mode trên Windows: biến môi trường `PYTHONUTF8=1` (từ Python 3.15 UTF-8 mode là mặc định theo PEP 686 — kiểm lại với bản bạn cài).
+  checkpoints:
+    - {id: CP1, text: 'Script xử lý CSV trộn encoding chạy đúng, báo đúng số dòng lỗi.', evidence: 'Script + output'}
+    - {id: CP2, text: 'Hàm bỏ dấu và so sánh pass 20 test, có trường hợp NFD và đ/Đ.', evidence: 'Output pytest'}
+    - {id: CP3, text: 'Trả lời 3 câu Tự kiểm bằng văn bản.', evidence: 'Ghi chú'}
+  tips:
+    - 'Chương này ngắn với người đã quen; trọng tâm là chuẩn hoá và sandwich, vì dữ liệu tiếng Việt gặp hai lỗi này thường xuyên.'
+  insights:
+    - 'Khi làm NLP/RAG tiếng Việt, chuẩn hoá NFC trước khi tách từ và trước khi tính embedding: cùng một từ ở hai dạng sẽ thành hai token khác nhau.'
+    - 'Tên file trên macOS (HFS+) từng lưu dạng NFD, trên Windows/Linux thường NFC: so tên file giữa hai máy cần chuẩn hoá.'
+  refs:
+    - {title: 'Fluent Python 2e, ch.4 Unicode Text versus Bytes', url: 'https://github.com/fluentpython/example-code-2e/tree/master/04-text-byte'}
+    - {title: 'Python docs — Unicode HOWTO', url: 'https://docs.python.org/3/howto/unicode.html'}
+
+- id: py-data-classes
+  title: 'Data class builder: namedtuple, NamedTuple, dataclass'
+  title_en: Data class builders
+  stars: 2
+  hours: 3
+  prereq: [py-data-model]
+  goals:
+    - 'Viết cùng một bản ghi bằng `collections.namedtuple`, `typing.NamedTuple` và `@dataclass`; so sánh bất biến, so sánh bằng, hashable, bộ nhớ.'
+    - 'Dùng đúng `field(default_factory=...)`, `__post_init__`, `frozen`, `slots`, `kw_only`.'
+    - 'Nhận ra khi nào data class là dấu hiệu thiết kế kém (dữ liệu tách khỏi hành vi).'
+  knowledge: |
+    Ba cách sinh class "chỉ chứa dữ liệu", không phải tự viết `__init__`, `__repr__`, `__eq__`:
+
+    | | `namedtuple` | `typing.NamedTuple` | `@dataclass` |
+    |---|---|---|---|
+    | Là tuple con | có | có | không |
+    | Khả biến | không | không | có (trừ `frozen=True`) |
+    | Type hint | không | bắt buộc | bắt buộc |
+    | `__hash__` | theo giá trị | theo giá trị | `None` nếu `eq=True, frozen=False` |
+    | Unpacking, chỉ số | có | có | không |
+
+    ```python
+    from dataclasses import dataclass, field
+
+    @dataclass(frozen=True, slots=True)
+    class Txn:
+        amount: int                    # đơn vị: đồng
+        category: str
+        tags: tuple[str, ...] = ()
+
+    @dataclass
+    class Budget:
+        limit: int
+        txns: list[Txn] = field(default_factory=list)
+        def __post_init__(self):
+            if self.limit < 0:
+                raise ValueError('limit < 0')
+    ```
+
+    **Vì sao `default_factory`.** Giá trị mặc định của field được đánh giá **một lần** lúc định nghĩa class; nếu là list, mọi instance dùng chung một list (cùng lỗi với tham số mặc định khả biến của hàm, `py-references`). `@dataclass` chủ động báo `ValueError` khi mặc định là object không hashable (`list`, `dict`, `set`…; từ 3.11 kiểm theo `__hash__ is None`) để chặn lỗi này.
+
+    **Type hint không được kiểm lúc chạy.** `Txn(amount='abc', category=1)` chạy bình thường; chỉ mypy (`py-type-hints`) hoặc thư viện như Pydantic mới bắt lỗi kiểu. Muốn kiểm lúc chạy thì viết trong `__post_init__`.
+
+    **Các tuỳ chọn hay dùng:** `frozen=True` (bất biến, hashable), `order=True` (sinh `<` theo thứ tự field), `slots=True` (3.10+, tiết kiệm bộ nhớ, cấm thêm thuộc tính lạ), `kw_only=True` (bắt gọi bằng tên), `field(repr=False, compare=False)`, `InitVar` (tham số chỉ đi vào `__post_init__`), `ClassVar` (không thành field).
+
+    **Pattern matching.** Data class và NamedTuple có sẵn `__match_args__`, nên viết được `case Txn(amount, 'food'):`.
+
+    **Code smell.** Ramalho nhắc lại Fowler: một data class chỉ có dữ liệu mà mọi hành vi liên quan nằm rải rác nơi khác là dấu hiệu nên đưa hành vi vào class. Ngoại lệ hợp lý: bản ghi trung gian (DTO, kết quả truy vấn), giai đoạn đầu của thiết kế.
+
+    **Tự kiểm (Hiểu)**
+    1. Vì sao `@dataclass` không cho mặc định là list mà bắt dùng `default_factory`?
+    2. Vì sao data class mặc định (`eq=True`) lại không hashable? Hai cách làm nó hashable và rủi ro của mỗi cách.
+    3. Khi nào chọn `NamedTuple` thay vì dataclass `frozen`?
+  problems:
+    - {name: 'Tự cài: bản ghi Txn bằng 3 cách, bảng so sánh có test cho từng dòng', src: 'Tự cài', url: 'https://docs.python.org/3/library/dataclasses.html', stars: 1, core: true}
+    - {name: 'Robot Simulator', src: Exercism, url: 'https://exercism.org/tracks/python/exercises/robot-simulator', stars: 1, core: false}
+  implement:
+    - 'Viết `Txn` bằng `namedtuple`, `NamedTuple`, `@dataclass(frozen=True)`; với mỗi cách test: sửa thuộc tính, `==`, dùng làm khoá dict, unpacking, `sys.getsizeof`/`tracemalloc`.'
+    - 'Tái hiện lỗi mặc định khả biến bằng một class thường (không phải dataclass) có thuộc tính class `txns = []`, rồi sửa bằng `default_factory`.'
+  lang:
+    py: |
+      - `dataclasses.asdict(x)` đệ quy thành dict (tiện để ghi JSON); `dataclasses.replace(x, amount=0)` tạo bản sao đã đổi — cách "sửa" object frozen.
+      - `typing.NamedTuple` lấy type hint làm field, nên một thuộc tính không có hint sẽ là thuộc tính class, không phải field.
+  checkpoints:
+    - {id: CP1, text: 'Bảng so sánh 3 cách viết, mỗi ô có một test chứng minh.', evidence: 'File test + output pytest'}
+    - {id: CP2, text: 'Trả lời 3 câu Tự kiểm bằng văn bản.', evidence: 'Ghi chú'}
+  tips:
+    - 'Chủ đề nhẹ; dùng nó để ôn lại `py-references` (mặc định khả biến) và chuẩn bị cho `py-dict-set` (hashable).'
+  insights:
+    - 'Ở P2, domain model của Cosmic Python dùng `@dataclass(frozen=True)` cho *value object* và class thường cho *entity* — đúng ranh giới "bằng nhau theo giá trị" và "bằng nhau theo định danh".'
+  refs:
+    - {title: 'Fluent Python 2e, ch.5 Data Class Builders', url: 'https://github.com/fluentpython/example-code-2e/tree/master/05-data-classes'}
+    - {title: 'Python docs — dataclasses', url: 'https://docs.python.org/3/library/dataclasses.html'}
+
+- id: py-references
+  title: 'Tham chiếu object, mutability, copy và thu hồi bộ nhớ'
+  title_en: Object references, mutability, and recycling
+  stars: 3
+  hours: 5
+  prereq: [py-data-model]
+  goals:
+    - 'Giải thích mọi câu đố về aliasing bằng mô hình "tên trỏ tới object" (câu 1 và câu 2 đề P1).'
+    - 'Phân biệt `is` với `==`, bản sao nông với bản sao sâu, và cơ chế truyền tham số "call by sharing".'
+    - 'Giải thích đếm tham chiếu và vì sao CPython vẫn cần GC phát hiện vòng.'
+  knowledge: |
+    **Biến là nhãn, không phải hộp.** `a = [1, 2]` tạo một object list rồi gắn nhãn `a` vào nó; `b = a` gắn thêm nhãn `b` vào **cùng** object. Mỗi object có *định danh* (`id`, không đổi suốt đời), *kiểu* và *giá trị*. `a is b` so định danh; `a == b` gọi `__eq__` so giá trị. Dùng `is` gần như chỉ với `None` (và các singleton sentinel).
+
+    **Câu 1 đề P1 (ω = 2).**
+
+    ```python
+    def f(x, acc=[]):
+        acc.append(x)
+        return acc
+    print(f(1), f(2))
+    ```
+
+    Output: `[1, 2] [1, 2]`. Giá trị mặc định được tạo **một lần** khi câu lệnh `def` chạy và lưu trong `f.__defaults__`; mọi lời gọi không truyền `acc` dùng chung list đó. Cả hai đối số của `print` được tính trước khi in, và cả hai là **cùng một** list, nên in hai lần trạng thái cuối. Sửa: `acc=None` rồi `if acc is None: acc = []`.
+
+    **Câu 2 đề P1 (ω = 2).**
+
+    ```python
+    a = [[0] * 3] * 3
+    a[0][0] = 1
+    print(a)        # [[1, 0, 0], [1, 0, 0], [1, 0, 0]]
+    ```
+
+    `[0] * 3` tạo một list; `* 3` bên ngoài tạo list chứa **ba tham chiếu tới cùng list đó**. Cách đúng: `[[0] * 3 for _ in range(3)]` tạo ba list khác nhau. (Trong `[0] * 3` cũng là ba tham chiếu tới cùng object `0`, nhưng `int` bất biến nên không sao.)
+
+    **Copy.** `list(l)`, `l[:]`, `l.copy()`, `copy.copy(l)` là **bản sao nông**: container mới, phần tử dùng chung. `copy.deepcopy` sao đệ quy, xử lý được vòng tham chiếu nhờ một dict `memo` ghi các object đã sao. Tuple chứa list: "bất biến" chỉ là bất biến của các tham chiếu, không phải của object được trỏ tới.
+
+    **Truyền tham số: call by sharing.** Tham số là một nhãn mới gắn vào cùng object với đối số. Hàm sửa được object khả biến được truyền vào (`lst.append`) nhưng gán lại tham số (`lst = [...]`) không ảnh hưởng bên gọi. Lớp nhận một list rồi lưu thẳng vào `self` sẽ chia sẻ list đó với bên gọi; muốn tránh thì sao chép phòng thủ: `self.items = list(items)`.
+
+    **`del` xoá nhãn, không xoá object.** Object bị thu hồi khi không còn tham chiếu nào.
+
+    **Thu hồi bộ nhớ trong CPython.**
+    1. *Đếm tham chiếu*: mỗi object có bộ đếm; về 0 thì bị giải phóng **ngay** (gọi `__del__` nếu có). Rẻ và tất định.
+    2. *GC phát hiện vòng*: `a.self = a`, hay hai object trỏ nhau, có bộ đếm không bao giờ về 0 dù không còn tham chiếu từ ngoài. Module `gc` định kỳ duyệt các object container (list, dict, instance…), trừ đi các tham chiếu **nội bộ** giữa chúng; object nào còn bộ đếm dương là còn được tham chiếu từ ngoài, phần còn lại (cùng những gì chỉ chúng trỏ tới) là rác vòng. GC chia object theo thế hệ (giả thuyết: object mới thường chết sớm); cách chia thế hệ đã thay đổi qua các bản 3.12–3.14 nên đọc `InternalDocs/garbage_collector.md` của đúng bản đang dùng.
+
+    `weakref.ref(obj)` và `weakref.finalize(obj, cb)` theo dõi object mà không giữ nó sống: hữu ích cho cache (`WeakValueDictionary`) và để quan sát lúc object bị thu hồi.
+
+    **Bẫy của "tối ưu" trong CPython.** Số nguyên nhỏ (−5…256) và nhiều chuỗi ngắn được dùng chung (interning), nên `a is b` đôi khi đúng với số và chuỗi bằng nhau. Không được dựa vào điều này.
+
+    **Tự kiểm (Hiểu)**
+    1. Vì sao `a = [[0]*3]*3` chia sẻ hàng còn `[[0]*3 for _ in range(3)]` thì không?
+    2. Vì sao chỉ đếm tham chiếu là không đủ và Python cần thêm GC phát hiện vòng (câu 2 đề P1, mức L3)?
+    3. Hàm `def g(lst): lst += [1]; lst = [9]` làm gì với list của bên gọi? Giải thích từng câu lệnh.
+  patterns:
+    - id: D1
+      name: Dự đoán output có aliasing
+      signs: 'Có `*` trên list lồng, tham số mặc định khả biến, gán `b = a`, object khả biến trong tuple.'
+      approach: 'Vẽ sơ đồ nhãn → object (như Python Tutor) trước khi trả lời; đánh dấu object nào được tạo lúc nào.'
+  problems:
+    - {name: 'Tự cài: câu 1 và 2 đề P1 giải thích bằng sơ đồ, viết trước khi chạy', src: 'Tự cài', url: 'https://pythontutor.com/', stars: 2, pattern: D1, core: true}
+    - {name: 'Tự cài: tạo vòng tham chiếu, quan sát gc.collect() thu hồi qua weakref.finalize', src: 'Tự cài', url: 'https://docs.python.org/3/library/gc.html', stars: 3, core: true}
+    - {name: 'Tự cài: 10 câu đố aliasing do Claude ra, đạt ≥ 9/10 không chạy code', src: 'Tự cài', url: 'https://docs.python.org/3/library/copy.html', stars: 2, pattern: D1, core: false}
+  implement:
+    - 'Viết cho mỗi câu đố một test pytest khẳng định output đúng như bạn đã dự đoán (dự đoán viết trong comment trước khi chạy).'
+    - 'Hai object `A` và `B` trỏ nhau; `weakref.finalize` in thông báo khi bị thu hồi. Xoá mọi tên: thông báo chưa in; gọi `gc.collect()`: thông báo in ra. Lặp lại với `gc.disable()` để thấy vòng tồn tại mãi.'
+    - 'Hàm `deepcopy` tự viết cho list/dict lồng nhau có vòng (dùng memo theo `id`), so kết quả với `copy.deepcopy`.'
+  lang:
+    py: |
+      - `sys.getrefcount(x)` luôn lớn hơn 1 đơn vị so với bạn nghĩ: chính lời gọi giữ một tham chiếu.
+      - Tham số mặc định "đúng cách": `def f(x, acc=None): acc = [] if acc is None else acc`.
+      - Trên bản free-threaded, đếm tham chiếu dùng kỹ thuật khác (biased reference counting) — xem `py-gil-free-threading`.
+  checkpoints:
+    - {id: CP1, text: 'Câu 1 và câu 2 đề P1 giải thích được không cần chạy code, có sơ đồ nhãn → object (checklist P1.2; mức L2).', evidence: 'Ảnh ghi chú/sơ đồ'}
+    - {id: CP2, text: 'Giải thích đếm tham chiếu, vòng tham chiếu và vì sao cần GC; có thí nghiệm weakref.finalize (câu 2 đề P1, mức L3).', evidence: 'Notebook + ghi chú'}
+    - {id: CP3, text: '10 câu đố aliasing do Claude ra, đúng ≥ 9 câu không chạy code.', evidence: 'Bài làm + chấm của Claude'}
+  tips:
+    - 'Dán các ví dụ vào Python Tutor để xem sơ đồ, nhưng chỉ **sau khi** đã tự vẽ.'
+    - 'Đây là chủ đề có hai câu ω = 2 của đề P1: không qua được thì các chủ đề sau sẽ hổng theo.'
+  insights:
+    - 'Late binding của closure (`py-functions-scope`) là cùng một hiện tượng nhìn từ phía hàm: closure giữ **biến**, không giữ giá trị.'
+    - 'NumPy đảo ngược trực giác: phép cắt lát trả **view** dùng chung bộ nhớ, nên sửa lát cắt sửa luôn mảng gốc (`py-numpy-vectorization`).'
+  refs:
+    - {title: 'Fluent Python 2e, ch.6 Object References, Mutability, and Recycling', url: 'https://github.com/fluentpython/example-code-2e/tree/master/06-obj-ref'}
+    - {title: 'Fluent Python extra — Weak References', url: 'https://www.fluentpython.com/extra/weak-references/'}
+    - {title: 'CPython InternalDocs — Garbage collector design', url: 'https://github.com/python/cpython/blob/main/InternalDocs/garbage_collector.md'}

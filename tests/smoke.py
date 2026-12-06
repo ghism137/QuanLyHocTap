@@ -70,6 +70,58 @@ try:
         lang_txt = pg.inner_text("#view")
         if pg.locator(".tabs button[data-k=lang]").inner_text().strip() != "Python" or "C++" in lang_txt:
             errors.append("chủ đề A3 không được hiện C++ (môn chỉ dùng Python)")
+        # Nhóm Lập trình: P1 có 18 chủ đề chi tiết + 7 đề cương; P2–P4 chỉ đề cương
+        for sid, n in [("p1", 7), ("p2", 16), ("p3", 23), ("p4", 24)]:
+            pg.goto(base + "#module-" + sid); pg.wait_for_timeout(300)
+            got = pg.locator("details.outline").count()
+            if got != n: errors.append(f"module-{sid}: {got} chủ đề đề cương, cần {n}")
+            check(pg, "module-" + sid)
+        pg.screenshot(path=str(OUT / "module-p4.png"), full_page=True)
+        pg.goto(base + "#module-p1"); pg.wait_for_timeout(300)
+        pg.screenshot(path=str(OUT / "module-p1.png"), full_page=True)
+        p1_ids = pg.evaluate("LT.data.content.p1.topics.map(t => t.id)")
+        if len(p1_ids) != 18: errors.append(f"P1 cần 18 chủ đề chi tiết, có {len(p1_ids)}")
+        for tid in p1_ids:
+            pg.goto(base + "#topic-" + tid); pg.wait_for_timeout(250); check(pg, "topic-" + tid)
+        pg.goto(base + "#topic-py-asyncio"); pg.wait_for_timeout(300)
+        pg.screenshot(path=str(OUT / "topic-py-asyncio.png"), full_page=True)
+        pg.click(".tabs button[data-k=lang]"); pg.wait_for_timeout(200)
+        if pg.locator(".tabs button[data-k=lang]").inner_text().strip() != "Python":
+            errors.append("chủ đề P1 chỉ có tab Python")
+        # "Ra đề" theo môn: P1 dùng quiz_format riêng, Thuật toán giữ mẫu mặc định
+        q_p1 = pg.evaluate("LT.claude.prompt('quiz', LT.progress.topicById('py-asyncio'))")
+        q_algo = pg.evaluate("LT.claude.prompt('quiz', LT.progress.topicById('greedy'))")
+        if "dự đoán output" not in q_p1 or "gia sư Python" not in q_p1: errors.append("prompt Ra đề của P1 không theo quiz_format/tutor của môn")
+        if "câu chứng minh" not in q_algo or "gia sư thuật toán/toán" not in q_algo: errors.append("prompt Ra đề của Thuật toán mất mẫu mặc định")
+        # Nhóm System Design: S1 có 24 chủ đề chi tiết + 7 đề cương; S2, S3 chỉ đề cương
+        for sid, n in [("s1", 7), ("s2", 24), ("s3", 23)]:
+            pg.goto(base + "#module-" + sid); pg.wait_for_timeout(300)
+            got = pg.locator("details.outline").count()
+            if got != n: errors.append(f"module-{sid}: {got} chủ đề đề cương, cần {n}")
+            check(pg, "module-" + sid)
+        pg.goto(base + "#module-s1"); pg.wait_for_timeout(300)
+        pg.screenshot(path=str(OUT / "module-s1.png"), full_page=True)
+        s1_ids = pg.evaluate("LT.data.content.s1.topics.map(t => t.id)")
+        if len(s1_ids) != 24: errors.append(f"S1 cần 24 chủ đề chi tiết, có {len(s1_ids)}")
+        for tid in s1_ids:
+            pg.goto(base + "#topic-" + tid); pg.wait_for_timeout(250); check(pg, "topic-" + tid)
+        pg.goto(base + "#topic-sd-consistent-hashing"); pg.wait_for_timeout(300)
+        pg.screenshot(path=str(OUT / "topic-sd-consistent-hashing.png"), full_page=True)
+        q_s1 = pg.evaluate("LT.claude.prompt('quiz', LT.progress.topicById('sd-url-shortener'))")
+        # Ngôn ngữ theo chủ đề: lab MIT 6.5840 (Chiều sâu S1) khai báo Go, ghi đè `[py]` của môn
+        langs = pg.evaluate("[LT.langsOf(LT.data.content.s1, {languages: ['go']}), LT.langsOf(LT.data.content.s1, {}), LT.langsOf({}, {})]")
+        if langs != [["go"], ["py"], ["cpp", "py"]]: errors.append(f"LT.langsOf sai: {langs}")
+        pg.goto(base + "#module-s1"); pg.wait_for_timeout(300)
+        if "Go" not in pg.locator("#ol-s1-sd-raft-lab").text_content(): errors.append("đề cương sd-raft-lab không hiện ngôn ngữ Go")
+        # Chủ đề chi tiết có languages: [go] phải có tab "Go" (gắn tạm vào một chủ đề S1 trong trang, không đổi dữ liệu)
+        pg.evaluate("LT.progress.topicById('sd-retest').languages = ['go']")
+        pg.goto(base + "#topic-sd-retest"); pg.wait_for_timeout(300)
+        if pg.locator(".tabs button[data-k=lang]").inner_text().strip() != "Go": errors.append("chủ đề có languages: [go] không hiện tab Go")
+        pg.click(".tabs button[data-k=lang]"); pg.wait_for_timeout(200)
+        pg.screenshot(path=str(OUT / "topic-lang-go.png"), full_page=True)
+        if "Go" not in pg.evaluate("LT.claude.prompt('quiz', LT.progress.topicById('sd-retest'))"): errors.append("prompt không nêu ngôn ngữ Go của chủ đề")
+        pg.evaluate("delete LT.progress.topicById('sd-retest').languages")
+        if "6 tiêu chí của rubric" not in q_s1 or "phỏng vấn system design" not in q_s1: errors.append("prompt Ra đề của S1 không theo quiz_format/tutor của môn")
         pg.goto(base + "#focus"); pg.wait_for_timeout(300)
         if not pg.locator("option[value='hmm-viterbi']").count(): errors.append("Focus không chọn được chủ đề của A3")
         # Rừng theo tuần / tháng

@@ -1,0 +1,192 @@
+# P1 · Tầng C — Thành ngữ hướng đối tượng (Fluent Python 2e, ch.11–14, ch.16)
+- id: py-pythonic-object
+  title: 'Pythonic object: repr/format, hashable, slicing, nạp chồng toán tử'
+  title_en: Pythonic objects and operator overloading
+  stars: 3
+  hours: 7
+  prereq: [py-data-model, py-dict-set]
+  goals:
+    - 'Viết một kiểu giá trị đầy đủ: `__repr__`, `__str__`, `__format__`, `__bytes__`, hàm khởi tạo thay thế, thuộc tính chỉ đọc, `__hash__`, `__slots__`.'
+    - 'Cài sequence n chiều có cắt lát trả về đúng kiểu và truy cập thuộc tính động (`v.x`) bằng `__getattr__`.'
+    - 'Nạp chồng toán tử đúng giao thức: `NotImplemented`, toán tử ngược, toán tử tại chỗ, so sánh.'
+  knowledge: |
+    **Kiểu giá trị Pythonic (ch.11).** `Vector2d` của Fluent Python có:
+    - `__repr__` trả chuỗi eval lại được, `__str__` cho người đọc, `__bytes__` cho dạng nhị phân, và `@classmethod frombytes` làm hàm khởi tạo thay thế (classmethod nhận class, nên lớp con dùng lại được).
+    - `__format__(self, spec)` để `f'{v:.2f}'` và định dạng riêng (`'p'` cho toạ độ cực).
+    - Thuộc tính chỉ đọc: lưu trong `self.__x`, lộ ra bằng `@property`. Tên `__x` bị *name mangling* thành `_Vector2d__x` để lớp con không vô tình đè, không phải để "bảo mật".
+    - `__hash__` dùng đúng các trường của `__eq__`: `hash((self.x, self.y))`.
+    - `__match_args__ = ('x', 'y')` cho pattern matching theo vị trí.
+    - `__slots__ = ('__x', '__y')`: bỏ `__dict__` của instance, tiết kiệm nhiều bộ nhớ khi có hàng triệu object; đổi lại không thêm thuộc tính mới được, và lớp con phải tự khai `__slots__`.
+
+    **Sequence n chiều (ch.12).** `Vector` chứa `array('d')`:
+    ```python
+    def __getitem__(self, key):
+        if isinstance(key, slice):
+            return type(self)(self._components[key])
+        index = operator.index(key)
+        return self._components[index]
+
+    __match_args__ = ('x', 'y', 'z', 't')
+    def __getattr__(self, name):          # chỉ được gọi khi tra thuộc tính bình thường thất bại
+        try:
+            return self[self.__match_args__.index(name)]
+        except ValueError:
+            raise AttributeError(f'{type(self).__name__!r} has no attribute {name!r}')
+
+    def __eq__(self, other):
+        return len(self) == len(other) and all(a == b for a, b in zip(self, other))
+    def __hash__(self):
+        return functools.reduce(operator.xor, (hash(x) for x in self), 0)
+    ```
+    Có `__getattr__` thì phải cài `__setattr__` chặn gán `v.x = 10`, nếu không phép gán tạo thuộc tính thật trên instance và `v.x` không còn khớp `v[0]`.
+
+    **Nạp chồng toán tử (ch.16).** Quy tắc: không đổi toán hạng, trả object mới (trừ toán tử tại chỗ), không nạp chồng cho kiểu có sẵn.
+
+    Khi gặp `a + b`:
+    1. Nếu `type(b)` là lớp con của `type(a)` và ghi đè `__radd__` thì thử `b.__radd__(a)` trước.
+    2. Thử `a.__add__(b)`; trả `NotImplemented` nghĩa là "tôi không biết cộng với kiểu này".
+    3. Thử `b.__radd__(a)`.
+    4. Cả hai `NotImplemented` → `TypeError`.
+
+    Vì vậy method toán tử trả `NotImplemented` (một giá trị) chứ **không** ném `NotImplementedError`, để Python còn cơ hội thử phía bên kia.
+
+    ```python
+    def __mul__(self, scalar):
+        try:
+            factor = float(scalar)
+        except TypeError:
+            return NotImplemented
+        return Vector(n * factor for n in self)
+    def __rmul__(self, scalar):
+        return self * scalar
+    def __matmul__(self, other):           # tích vô hướng: v @ w
+        try:
+            return sum(a * b for a, b in zip(self, other, strict=True))
+        except TypeError:
+            return NotImplemented
+    ```
+
+    **So sánh.** `==` không có `__eq__` phù hợp thì rơi về so `is`; `!=` tự lấy phủ định của `__eq__`. `a < b` thất bại thì thử `b > a`.
+
+    **Toán tử tại chỗ.** `a += b` gọi `a.__iadd__(b)` nếu có (kiểu khả biến sửa `self` và **trả `self`**); nếu không có thì thành `a = a + b`. `list.__iadd__` nhận mọi iterable (như `extend`) còn `list.__add__` chỉ nhận list — chủ ý: `+` nên đối xứng về kiểu, `+=` thì bên trái đã quyết định kiểu kết quả.
+
+    **Tự kiểm (Hiểu)**
+    1. Khi `a + b` mà `a.__add__` trả `NotImplemented`, Python làm gì tiếp? Nếu `__add__` ném `NotImplementedError` thì sao?
+    2. Vì sao `__iadd__` của list khác `+`? Thử `lst += (1, 2)` và `lst + (1, 2)`; với tuple thì `t += (3,)` làm gì với định danh của `t`?
+    3. `__hash__` bằng XOR của các thành phần có điểm yếu gì (gợi ý: `Vector([1, 1])` và `Vector([2, 2])`)? Vì sao vẫn chấp nhận được?
+  patterns:
+    - id: D1
+      name: Kiểu số tự định nghĩa
+      signs: 'Phân số, số phức, đại lượng có đơn vị, tiền tệ.'
+      approach: 'Bất biến, chuẩn hoá trong `__init__`, toán tử trả object mới, `NotImplemented` cho kiểu lạ, `__rop__` cho phía phải.'
+  problems:
+    - {name: 'Rational Numbers', src: Exercism, url: 'https://exercism.org/tracks/python/exercises/rational-numbers', stars: 2, pattern: D1, core: true}
+    - {name: 'Complex Numbers', src: Exercism, url: 'https://exercism.org/tracks/python/exercises/complex-numbers', stars: 2, pattern: D1, core: true}
+    - {name: 'Tự cài: Vector n chiều theo FP ch.12 và ch.16, có test cho từng toán tử và NotImplemented', src: 'Tự cài', url: 'https://github.com/fluentpython/example-code-2e/tree/master/16-op-overloading', stars: 3, pattern: D1, core: true}
+  implement:
+    - '`Vector` n chiều: `__repr__` rút gọn khi dài, `__format__` (cả toạ độ cầu `h`), cắt lát trả `Vector`, `v.x … v.t`, `__setattr__` chặn gán, `__eq__`, `__hash__`, `__abs__`, `__neg__`, `__add__`/`__radd__` (cho phép cộng với iterable khác độ dài bằng `zip_longest`), `__mul__`/`__rmul__`, `__matmul__`.'
+    - 'Test: `Vector([1, 2]) + (3, 4)`, `(3, 4) + Vector([1, 2])`, `2 * v`, `v * "x"` ném `TypeError` có thông điệp chuẩn, `v1 @ v2`; so bộ nhớ `Vector2d` có và không có `__slots__` với 10⁶ object.'
+  lang:
+    py: |
+      - `numbers.Real` để kiểm "là số thực" thay vì `isinstance(x, (int, float))` — nhận cả `Fraction`, `Decimal` thì không (Decimal không đăng ký là Real).
+      - `reprlib.repr(self._components)` để rút gọn repr của vector dài.
+      - `zip(..., strict=True)` (3.10+) ném lỗi khi độ dài khác nhau thay vì cắt im lặng.
+  checkpoints:
+    - {id: CP1, text: '`Vector` n chiều đầy đủ các phép ở mục Cài đặt, test pass.', evidence: 'File test + output pytest'}
+    - {id: CP2, text: 'Trình bày thuật toán chọn `__add__`/`__radd__` cho 3 ví dụ do Claude ra, đúng cả 3.', evidence: 'Bài làm + chấm'}
+    - {id: CP3, text: 'Đo bộ nhớ 10⁶ object có và không có `__slots__`.', evidence: 'Notebook'}
+    - {id: CP4, text: 'Pass 2 bài Exercism cốt lõi.', evidence: 'Link bài nộp'}
+  tips:
+    - 'Ba chương 11, 12, 16 dùng chung một ví dụ Vector; gõ lại từng bước thay vì chép bản cuối.'
+  insights:
+    - '`NotImplemented` là ví dụ thiết kế giao thức hai phía: mỗi kiểu chỉ cần biết về chính nó, và kiểu mới (ví dụ `Fraction`) cộng được với kiểu cũ (`int`) mà không sửa kiểu cũ.'
+    - 'NumPy dùng đúng cơ chế này (`__array_ufunc__`, `__radd__`) để `3 * ndarray` hoạt động.'
+  refs:
+    - {title: 'Fluent Python 2e, ch.11 A Pythonic Object', url: 'https://github.com/fluentpython/example-code-2e/tree/master/11-pythonic-obj'}
+    - {title: 'Fluent Python 2e, ch.12 Special Methods for Sequences', url: 'https://github.com/fluentpython/example-code-2e/tree/master/12-seq-hacking'}
+    - {title: 'Fluent Python 2e, ch.16 Operator Overloading', url: 'https://github.com/fluentpython/example-code-2e/tree/master/16-op-overloading'}
+
+- id: py-protocols-abc
+  title: 'Interface: protocol, ABC, kế thừa và MRO'
+  title_en: Interfaces, protocols, ABCs, and inheritance
+  stars: 3
+  hours: 7
+  prereq: [py-pythonic-object, py-type-hints]
+  goals:
+    - 'Phân biệt bốn cách định nghĩa interface: duck typing, goose typing (ABC), static duck typing (`Protocol`), static typing danh nghĩa — và thời điểm mỗi cách được kiểm.'
+    - 'Viết một ABC và một `Protocol`, kiểm bằng `isinstance` và mypy.'
+    - 'Đọc `__mro__`, giải thích `super()` trong đa kế thừa và bẫy kế thừa từ kiểu có sẵn.'
+  knowledge: |
+    **Bốn cách định kiểu** (FP ch.13 vẽ thành bản đồ hai trục: kiểm lúc chạy hay tĩnh; theo cấu trúc hay theo tên):
+
+    | | Lúc chạy | Tĩnh (mypy) |
+    |---|---|---|
+    | **Cấu trúc** (có method là đủ) | duck typing | static duck typing — `typing.Protocol` |
+    | **Danh nghĩa** (phải khai báo) | goose typing — ABC + `isinstance` | kiểu danh nghĩa thường |
+
+    **Duck typing.** Không kiểm kiểu, cứ gọi; lỗi thì `AttributeError`/`TypeError`. Giao thức có thể "một phần": chỉ có `__getitem__` đã đủ để duyệt. Monkey patching (gắn method vào class lúc chạy) cho phép một class thoả giao thức sau khi đã định nghĩa.
+
+    **Goose typing với ABC.** `collections.abc` định nghĩa các ABC chuẩn (`Iterable`, `Sized`, `Sequence`, `MutableMapping`…). Ba cách một class được xem là lớp con của ABC:
+    1. Kế thừa thật — nhận luôn các method mixin (kế thừa `Sequence` và cài `__getitem__`, `__len__` thì có sẵn `__contains__`, `__iter__`, `index`, `count`).
+    2. `ABC.register(Cls)` — lớp con ảo: `isinstance` đúng nhưng không nhận method nào, và không ai kiểm Cls có đủ method.
+    3. `__subclasshook__` — ABC tự nhận diện theo cấu trúc: `isinstance(x, Sized)` đúng với mọi object có `__len__`.
+
+    Viết ABC riêng: kế thừa `abc.ABC`, đánh dấu `@abstractmethod`; lớp con chưa cài đủ thì **không khởi tạo được**. Ramalho khuyên: hiếm khi nên tự viết ABC; dùng ABC có sẵn để kiểm `isinstance`.
+
+    **Static duck typing với `Protocol`.**
+
+    ```python
+    from typing import Protocol, runtime_checkable
+
+    class Repository(Protocol):
+        def add(self, txn: 'Txn') -> None: ...
+        def list_month(self, year: int, month: int) -> list['Txn']: ...
+
+    class InMemoryRepo:                    # không kế thừa Repository
+        def __init__(self): self._rows = []
+        def add(self, txn): self._rows.append(txn)
+        def list_month(self, year, month): ...
+    ```
+
+    mypy chấp nhận `InMemoryRepo` ở mọi chỗ cần `Repository` vì cấu trúc khớp. `@runtime_checkable` cho phép `isinstance`, nhưng lúc chạy chỉ kiểm **tên** method có tồn tại, không kiểm chữ ký. Đây là cách P2 (Cosmic Python) tách domain khỏi database.
+
+    **Kế thừa (ch.14).**
+    - `super()` gọi method của lớp **kế tiếp trong MRO** của object hiện tại, không phải lớp cha trực tiếp. Với đa kế thừa hình kim cương, mỗi lớp được gọi đúng một lần nếu mọi lớp đều gọi `super()`.
+    - MRO tính bằng thuật toán tuyến tính hoá C3: giữ thứ tự khai báo các lớp cha và đảm bảo lớp con luôn đứng trước lớp cha. Xem bằng `Cls.__mro__`.
+    - Kế thừa từ `dict`, `list`, `str` có bẫy: method viết bằng C (`dict.update`, `dict.get`, `__init__`) không gọi các method bạn ghi đè. Kế thừa `collections.UserDict`/`UserList` thay thế.
+    - Mixin: lớp nhỏ cung cấp một khả năng, không dùng một mình, đặt trước lớp cơ sở chính trong danh sách cha. Ưu tiên composition hơn kế thừa khi không cần quan hệ "là một".
+
+    **Tự kiểm (Hiểu)**
+    1. Duck typing, goose typing và static duck typing khác nhau ở thời điểm kiểm tra nào? Cho một lỗi mà chỉ cách thứ ba bắt được trước khi chạy.
+    2. Vì sao `super()` trong đa kế thừa gọi lớp kế tiếp trong MRO? Vẽ MRO của một hình kim cương và thứ tự in khi mọi `__init__` gọi `super().__init__()`.
+    3. Vì sao lớp con của `dict` ghi đè `__setitem__` lại không có tác dụng với `d.update(...)`?
+  patterns:
+    - id: D1
+      name: Tách interface khỏi cài đặt
+      signs: 'Hai cài đặt (thật và giả để test) cho cùng một vai trò.'
+      approach: '`Protocol` cho kiểm tĩnh; ABC khi cần mixin hoặc `isinstance` có nghĩa.'
+  problems:
+    - {name: 'Tự cài: Protocol Repository với 2 cài đặt (bộ nhớ, SQLite), mypy --strict pass, test chung chạy trên cả hai', src: 'Tự cài', url: 'https://typing.python.org/en/latest/spec/protocol.html', stars: 3, pattern: D1, core: true}
+    - {name: 'Tự cài: MutableMapping tự viết (kế thừa collections.abc), so với lớp con của dict', src: 'Tự cài', url: 'https://docs.python.org/3/library/collections.abc.html', stars: 3, core: true}
+    - {name: 'Tự cài: MRO hình kim cương, dự đoán thứ tự in trước khi chạy', src: 'Tự cài', url: 'https://docs.python.org/3/howto/mro.html', stars: 2, core: false}
+  implement:
+    - '`Repository` Protocol + `InMemoryRepo` + `SqliteRepo`; một bộ test `pytest.mark.parametrize` chạy trên cả hai cài đặt; mypy --strict pass (checklist P1.4).'
+    - '`LowerDict`: mapping chuẩn hoá khoá về chữ thường, viết hai lần (kế thừa `dict` và kế thừa `MutableMapping`); test `update`, `get`, `setdefault` cho thấy bản kế thừa `dict` sai.'
+    - 'Bốn lớp A, B(A), C(A), D(B, C), mỗi `__init__` in tên rồi gọi `super().__init__()`; dự đoán thứ tự rồi kiểm với `D.__mro__`.'
+  lang:
+    py: |
+      - `abc.ABC` chỉ là lớp có metaclass `ABCMeta`; `@abstractmethod` phải là decorator **trong cùng** khi kết hợp với `@classmethod`/`@property`.
+      - `typing.Protocol` + `@runtime_checkable` cho phép `isinstance`, nhưng chậm hơn và chỉ kiểm tên method.
+  checkpoints:
+    - {id: CP1, text: 'Interface `typing.Protocol` với hai cài đặt, kiểm bằng mypy (checklist P1.4).', evidence: 'Output mypy + pytest'}
+    - {id: CP2, text: 'Ví dụ đa kế thừa: in `__mro__`, giải thích thứ tự `super()`.', evidence: 'File + ghi chú'}
+    - {id: CP3, text: 'Ví dụ cho thấy bẫy kế thừa `dict` và cách sửa bằng `MutableMapping`.', evidence: 'File test + output'}
+  tips:
+    - 'Chương 13 dài; đọc kỹ bản đồ bốn cách định kiểu và phần Protocol, đọc lướt phần lịch sử ABC.'
+  insights:
+    - 'Protocol ở đây chính là "port" trong kiến trúc ports-and-adapters của P2: domain phụ thuộc vào Protocol, hạ tầng cài đặt nó.'
+    - 'Nguyên lý thay thế Liskov nối kế thừa với variance của `py-type-hints`: lớp con không được đòi tham số hẹp hơn hay trả kết quả rộng hơn lớp cha.'
+  refs:
+    - {title: 'Fluent Python 2e, ch.13 Interfaces, Protocols, and ABCs', url: 'https://github.com/fluentpython/example-code-2e/tree/master/13-protocol-abc'}
+    - {title: 'Fluent Python 2e, ch.14 Inheritance: For Better or For Worse', url: 'https://github.com/fluentpython/example-code-2e/tree/master/14-inheritance'}
+    - {title: 'Python docs — The Python 2.3 Method Resolution Order', url: 'https://docs.python.org/3/howto/mro.html'}

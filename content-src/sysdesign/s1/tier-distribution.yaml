@@ -1,0 +1,301 @@
+# S1 · Tầng C — Phân tán dữ liệu: replication, sharding, cache (DDIA 2e, Xu tập 1, bài báo Dynamo, Memcache at Facebook)
+- id: sd-replication
+  title: 'Replication: single-leader, multi-leader, leaderless; replication lag và quorum'
+  title_en: Replication, replication lag and quorums
+  stars: 3
+  hours: 7
+  prereq: [sd-storage-engines]
+  goals:
+    - 'So sánh ba kiểu replication (single-leader, multi-leader, leaderless) về độ trễ ghi, khả năng chịu lỗi, xung đột.'
+    - 'Nhận ra ba hiện tượng của replication lag và bảo đảm tương ứng (read-your-writes, monotonic reads, consistent prefix).'
+    - 'Dùng quorum $w + r > n$ đúng chỗ và biết các trường hợp nó vẫn đọc ra giá trị cũ.'
+  knowledge: |
+    **Mục đích của replication**: giữ bản sao trên nhiều máy để (1) chịu được mất máy, (2) tăng thông lượng đọc, (3) đặt dữ liệu gần người dùng. Mọi khó khăn đến từ việc dữ liệu **thay đổi**.
+
+    **Single-leader** (PostgreSQL, MySQL, Kafka mỗi partition): mọi ghi vào leader; leader gửi log thay đổi tới follower.
+    - *Đồng bộ*: leader chờ follower xác nhận rồi mới báo thành công. Không mất dữ liệu nếu leader chết, nhưng một follower chậm làm treo mọi lần ghi. Thực tế thường *bán đồng bộ*: một follower đồng bộ, còn lại bất đồng bộ.
+    - *Bất đồng bộ*: ghi nhanh, nhưng leader chết thì các ghi chưa kịp gửi bị mất.
+
+    **Failover** khi leader chết: phát hiện (timeout), chọn leader mới (follower có dữ liệu mới nhất), cấu hình lại client. Các cách hỏng:
+    - Leader cũ quay lại và vẫn tưởng mình là leader → **split brain**, hai bên cùng nhận ghi.
+    - Leader mới thiếu vài ghi cuối của leader cũ; các ghi đó bị bỏ, nhưng có thể đã được hệ thống khác dùng (ví dụ ID tự tăng đã cấp lại).
+    - Timeout quá ngắn → failover không cần thiết khi chỉ là mạng chậm; quá dài → thời gian chết dài.
+
+    **Replication lag** (follower bất đồng bộ trễ vài ms đến vài phút) gây ba hiện tượng:
+
+    | Hiện tượng | Ví dụ | Bảo đảm cần có | Cách làm |
+    |---|---|---|---|
+    | Không thấy cái mình vừa ghi | Đăng bình luận, tải lại trang, bình luận biến mất | **Read-your-writes** | Đọc dữ liệu của chính mình từ leader, hoặc nhớ timestamp lần ghi và chỉ đọc từ replica đã bắt kịp |
+    | Thời gian chạy lùi | Tải lại hai lần, lần hai thấy ít bình luận hơn | **Monotonic reads** | Mỗi người dùng luôn đọc từ cùng một replica (hash theo user) |
+    | Thấy trả lời trước câu hỏi | Ở hai partition khác nhau, câu trả lời đến replica trước | **Consistent prefix** | Ghi có quan hệ nhân quả vào cùng partition |
+
+    **Multi-leader**: mỗi data center một leader; ghi cục bộ nhanh, chịu được mất cả DC. Cái giá: **xung đột ghi** khi hai DC sửa cùng một bản ghi. Cách giải: tránh xung đột (định tuyến mọi ghi của một bản ghi về một DC), last write wins (mất dữ liệu), gộp giá trị, CRDT.
+
+    **Leaderless** (Dynamo, Cassandra): client ghi gửi tới cả $n$ replica, thành công khi $w$ replica xác nhận; đọc hỏi $r$ replica, lấy bản mới nhất theo version. Nếu $w + r > n$, tập ghi và tập đọc giao nhau ít nhất một node, nên *thường* đọc được giá trị mới. Ví dụ phổ biến $n = 3, w = 2, r = 2$. Replica cũ được sửa bằng *read repair* (khi đọc thấy lệch) và *anti-entropy* (tiến trình nền so dữ liệu).
+
+    **Quorum vẫn có thể đọc ra giá trị cũ khi:**
+    - *Sloppy quorum*: khi thiếu node, ghi vào node "dự phòng" ngoài $n$ node chính (hinted handoff), nên tập ghi và tập đọc có thể không giao nhau.
+    - *Hai ghi đồng thời*: không rõ ghi nào "sau"; last write wins theo đồng hồ có thể bỏ một ghi.
+    - *Ghi và đọc đồng thời*: ghi mới tới một phần replica.
+    - *Ghi thất bại một phần*: thành công trên ít hơn $w$ node nhưng không bị rollback ở các node đã ghi.
+    - *Node mang giá trị mới chết, được khôi phục từ replica cũ*: số node có giá trị mới tụt dưới $w$.
+
+    Vì vậy quorum Dynamo-style **không** cho linearizability (xem `sd-consistency-models`).
+
+    **Tự kiểm (Hiểu)**
+    1. Ba bảo đảm read-your-writes, monotonic reads, consistent prefix chặn ba hiện tượng nào của replication lag? Cho cách làm cụ thể cho từng cái.
+    2. Failover tự động sai theo những cách nào (split brain, mất ghi, timeout)?
+    3. Với $n = 3, w = 2, r = 2$, dựng một kịch bản đọc ra giá trị cũ dù $w + r > n$.
+  patterns:
+    - id: RP1
+      name: Chọn kiểu replication
+      signs: 'Cần chịu lỗi, đọc nhiều, hoặc người dùng ở nhiều vùng.'
+      approach: 'Một vùng, cần nhất quán → single-leader; nhiều vùng, ghi cục bộ → multi-leader và chiến lược xung đột; availability ghi tối đa → leaderless với quorum.'
+  problems:
+    - {name: 'Tự cài: mô phỏng 3 replica leaderless với n, w, r tuỳ chỉnh, node trễ, ghi đồng thời; liệt kê kịch bản đọc ra giá trị cũ khi w + r > n', src: 'Tự cài', url: 'https://www.allthingsdistributed.com/files/amazon-dynamo-sosp2007.pdf', stars: 3, pattern: RP1, core: true}
+    - {name: 'Tự cài: PostgreSQL primary + replica bất đồng bộ trong Docker, đo replication lag và tái hiện lỗi read-your-writes', src: 'Tự cài', url: 'https://www.postgresql.org/docs/current/warm-standby.html', stars: 3, pattern: RP1, core: false}
+  implement:
+    - 'Mô phỏng sự kiện rời rạc bằng Python: mỗi replica là dict `key -> (version, value)`, mạng có độ trễ ngẫu nhiên; client ghi với w, đọc với r, có read repair; chạy 10.000 thao tác và đếm tỉ lệ đọc ra giá trị cũ theo (w, r) và theo xác suất node chậm (checklist S1.3).'
+  checkpoints:
+    - {id: CP1, text: 'Mô phỏng quorum chạy được, có bảng tỉ lệ đọc cũ theo (w, r), và ít nhất 2 kịch bản đọc cũ dù w + r > n.', evidence: 'Notebook'}
+    - {id: CP2, text: 'Trả lời bằng văn bản 3 câu Tự kiểm.', evidence: 'Ghi chú'}
+  tips:
+    - 'Vẽ sơ đồ thời gian (trục ngang là thời gian, mỗi replica một dòng) cho mỗi kịch bản; đó cũng là cách vẽ tốt nhất trong design doc.'
+  insights:
+    - 'Replica đọc ở bước 4 của `sd-scaling-basics` là single-leader bất đồng bộ: rẻ, nhưng kéo theo cả ba hiện tượng lag ở trên.'
+  refs:
+    - {title: 'DeCandia et al., Dynamo (SOSP 2007), mục 4.5–4.7', url: 'https://www.allthingsdistributed.com/files/amazon-dynamo-sosp2007.pdf'}
+    - {title: 'PostgreSQL docs — Log-Shipping Standby Servers', url: 'https://www.postgresql.org/docs/current/warm-standby.html'}
+    - {title: 'Kleppmann & Riccomini, DDIA 2e — phần replication (sách trả phí)', url: ''}
+
+- id: sd-sharding
+  title: 'Sharding theo hash và theo range; rebalancing và định tuyến request'
+  title_en: Sharding, rebalancing and request routing
+  stars: 3
+  hours: 6
+  prereq: [sd-replication]
+  goals:
+    - 'So sánh sharding theo range và theo hash về truy vấn khoảng, hot spot, rebalancing (câu 4 đề S1, mức L2).'
+    - 'Chọn khoá phân vùng có lý do cho một đề thiết kế (3 điểm tiêu chí 3).'
+    - 'Giải thích secondary index cục bộ và toàn cục, các chiến lược rebalancing và định tuyến.'
+  knowledge: |
+    **Mục đích**: khi dữ liệu hoặc lượng ghi vượt một máy, chia dữ liệu thành nhiều **shard** (partition), mỗi shard trên một máy (và thường được replicate). Mục tiêu là phân **đều**; shard nhận tải lệch gọi là **hot spot**.
+
+    **Theo range** (HBase, Bigtable, nhiều NewSQL): mỗi shard giữ một khoảng khoá liên tục (A–C, D–F…).
+    - Ưu: truy vấn khoảng hiệu quả (mọi khoá trong khoảng ở một hoặc vài shard).
+    - Nhược: hot spot khi khoá tăng đơn điệu, ví dụ khoá là timestamp → mọi ghi hôm nay vào cùng một shard. Cách vá: đặt tiền tố (`sensor_id` rồi timestamp).
+
+    **Theo hash** (Cassandra, DynamoDB, MongoDB hashed): shard theo `hash(key)`.
+    - Ưu: phân đều kể cả khi khoá tuần tự.
+    - Nhược: mất truy vấn khoảng (khoá liền kề nằm rải rác). Cassandra cho khoá kép: phần đầu hash để chọn shard, phần sau sắp xếp trong shard (`(user_id, timestamp)` → mọi bài của một người ở một shard, sắp theo thời gian).
+
+    **Vì sao không dùng `hash(key) mod N`.** Khi N đổi từ 10 sang 11, khoá giữ nguyên shard chỉ khi `h mod 10 = h mod 11`, tức khoảng 1/11 số khoá; gần như mọi khoá phải di chuyển. Đó là lý do cần consistent hashing hoặc số shard cố định (xem `sd-consistent-hashing`).
+
+    **Rebalancing.**
+    - *Số partition cố định*: tạo trước nhiều partition hơn số node (ví dụ 1.000 partition cho 10 node); thêm node thì chuyển nguyên vài partition sang. Khoá → partition không đổi, chỉ partition → node đổi. Đơn giản, nhưng phải chọn số partition từ đầu.
+    - *Partition động*: tách partition khi quá lớn, gộp khi quá nhỏ (hợp với range).
+    - *Tỉ lệ với số node*: mỗi node giữ số partition cố định (consistent hashing có virtual node).
+
+    Rebalancing tự động hoàn toàn nguy hiểm: một node chậm bị coi là chết, rebalancing đổ thêm tải lên các node khác, làm chúng chậm theo. Nhiều hệ để người vận hành xác nhận.
+
+    **Secondary index.**
+    - *Cục bộ (theo document)*: mỗi shard tự index dữ liệu của nó. Ghi rẻ; đọc theo index phải hỏi **mọi** shard (scatter/gather), độ trễ theo shard chậm nhất.
+    - *Toàn cục (theo term)*: index tự được phân vùng theo giá trị được index. Đọc theo index hỏi một shard; ghi một bản ghi có thể phải cập nhật index ở shard khác, thường bất đồng bộ.
+
+    **Định tuyến request**: client tự biết bảng partition, hoặc qua một tầng định tuyến, hoặc gửi tới bất kỳ node nào rồi chuyển tiếp. Bảng partition → node thường giữ trong dịch vụ điều phối (ZooKeeper, etcd) hoặc lan truyền bằng gossip.
+
+    **Khoá nóng.** Hash không cứu được một khoá duy nhất rất nóng (tài khoản người nổi tiếng): mọi request về cùng shard. Cách vá: tách khoá thành `key#0 … key#9` (ghi rải 10 shard, đọc phải gộp 10), cache khoá nóng, hoặc xử lý riêng (như fan-out lai ở `sd-news-feed`).
+
+    **Áp vào đề S1.** Bảng URL: truy cập theo `short_code`, không cần truy vấn khoảng → hash theo `short_code`. Bảng click: truy vấn "click của URL X theo ngày" → khoá kép `(short_code, date)`, hash phần đầu, sắp phần sau.
+
+    **Tự kiểm (Hiểu)**
+    1. Vì sao `hash(key) mod N` làm gần như mọi khoá đổi chỗ khi thêm một node? Tính tỉ lệ khoá giữ nguyên khi N từ 10 lên 11.
+    2. Một khoá "nóng" phá cả hash sharding thế nào và vá ra sao?
+    3. Secondary index cục bộ và toàn cục đánh đổi ghi lấy đọc như thế nào?
+  patterns:
+    - id: SH1
+      name: Chọn khoá phân vùng
+      signs: 'Bảng vượt một máy, hoặc đề yêu cầu tiêu chí 3 mức 3.'
+      approach: 'Lấy truy vấn chính; nếu theo khoá → hash; nếu theo khoảng trong một thực thể → khoá kép (hash thực thể, sắp theo thời gian); kiểm tra hot spot bằng phân phối khoá.'
+  problems:
+    - {name: 'Thiết kế: chọn khoá phân vùng cho bảng URL và bảng click của đề S1, bảng so sánh hash và range (câu 4 đề S1, mức L2)', src: 'Tự cài', url: 'https://github.com/donnemartin/system-design-primer#sharding', stars: 2, pattern: SH1, core: true}
+    - {name: 'Design a key-value cache to save the results of the most recent web server queries', src: 'system-design-primer', url: 'https://github.com/donnemartin/system-design-primer/blob/master/solutions/system_design/query_cache/README.md', stars: 2, pattern: SH1, core: false}
+    - {name: 'Tự cài: đo tỉ lệ khoá phải di chuyển khi N từ 10 lên 11 với hash mod N và với số partition cố định 1.000', src: 'Tự cài', url: 'https://github.com/donnemartin/system-design-primer#sharding', stars: 2, pattern: SH1, core: true}
+  implement:
+    - 'Script: 1 triệu khoá, so tỉ lệ khoá đổi node khi thêm node với (a) `hash mod N`, (b) 1.000 partition cố định gán cho node; thêm phân phối Zipf để thấy hot spot.'
+  checkpoints:
+    - {id: CP1, text: 'Bảng hash vs range và khoá phân vùng cho hai bảng của đề S1 có lý do (câu 4 đề S1 mức L2; checklist S1.3).', evidence: 'Đoạn design doc'}
+    - {id: CP2, text: 'Số đo tỉ lệ khoá di chuyển của hai cách.', evidence: 'Notebook'}
+    - {id: CP3, text: 'Trả lời bằng văn bản 3 câu Tự kiểm.', evidence: 'Ghi chú'}
+  tips:
+    - 'Viết truy vấn chính bằng SQL trước khi chọn khoá phân vùng; khoá phân vùng là cột xuất hiện trong mọi `WHERE` chính.'
+  insights:
+    - 'Sharding và replication độc lập: mỗi shard thường được replicate, nên một node giữ leader của vài shard và follower của vài shard khác.'
+  refs:
+    - {title: 'system-design-primer — Sharding, Federation, Denormalization', url: 'https://github.com/donnemartin/system-design-primer#sharding'}
+    - {title: 'Kleppmann & Riccomini, DDIA 2e — phần sharding (sách trả phí)', url: ''}
+
+- id: sd-consistent-hashing
+  title: 'Consistent hashing và virtual node'
+  title_en: Consistent hashing and virtual nodes
+  stars: 3
+  hours: 5
+  prereq: [sd-sharding]
+  goals:
+    - 'Cài consistent hashing có virtual node (thêm, xoá node, tra khoá) kèm test (checklist S1.3).'
+    - 'Giải thích hai vấn đề của ring trần mà virtual node giải quyết (câu 4 đề S1, mức L3).'
+    - 'Chứng minh số khoá phải di chuyển kỳ vọng là $K/N$ khi thêm node.'
+  knowledge: |
+    **Ring.** Băm cả node và khoá vào cùng một không gian $[0, 2^{m})$ xếp thành vòng. Khoá thuộc về **node đầu tiên gặp được khi đi theo chiều kim đồng hồ** từ vị trí của khoá.
+
+    **Thêm node** X vào giữa A và B (theo chiều kim đồng hồ): chỉ các khoá nằm giữa A và X đổi chủ, từ B sang X. Mọi khoá khác giữ nguyên.
+
+    **Số khoá di chuyển kỳ vọng.** Với $K$ khoá và node mới là node thứ $N$ (các vị trí băm đều, ngẫu nhiên), do tính đối xứng mỗi node trong $N$ node sau khi thêm sở hữu trung bình $1/N$ vòng; các khoá đổi chủ chính là các khoá node mới sở hữu, nên kỳ vọng $K/N$. So với `mod N`: gần như $K$ khoá.
+
+    **Hai vấn đề của ring trần** (mỗi node một điểm):
+    1. *Phân bố lệch*: với ít node, các cung có độ dài rất khác nhau. Độ dài cung của một node có phân phối xấp xỉ mũ với trung bình $1/N$; node lớn nhất có cung cỡ $\frac{\ln N}{N}$, tức gấp $\ln N$ lần trung bình.
+    2. *Tải dồn sang một hàng xóm*: node chết thì toàn bộ khoá của nó chuyển sang **một** node kế tiếp, node đó có thể gấp đôi tải. Thêm node cũng chỉ lấy tải từ một hàng xóm.
+
+    **Virtual node.** Mỗi node vật lý đặt $v$ điểm trên ring (`hash("A#0")`, `hash("A#1")`, …). Hệ quả:
+    - Phần của mỗi node là tổng $v$ cung nhỏ độc lập → độ lệch giảm như $1/\sqrt{v}$ (luật số lớn). Với $v$ cỡ 100–200, độ lệch còn vài phần trăm.
+    - Node chết → các cung nhỏ của nó rải sang **nhiều** node khác nhau; node mới lấy tải đều từ nhiều node.
+    - Máy mạnh hơn nhận nhiều virtual node hơn (trọng số).
+
+    Cái giá: bảng định tuyến lớn hơn ($N \cdot v$ điểm), tra cứu $O(\log(Nv))$ bằng tìm kiếm nhị phân.
+
+    **Cài đặt.**
+
+    ```python
+    import bisect, hashlib
+
+    def h(s: str) -> int:
+        return int.from_bytes(hashlib.md5(s.encode()).digest()[:8], 'big')
+
+    class Ring:
+        def __init__(self, vnodes=100):
+            self.v, self.points, self.owner = vnodes, [], {}
+        def add(self, node):
+            for i in range(self.v):
+                p = h(f'{node}#{i}')
+                bisect.insort(self.points, p)
+                self.owner[p] = node
+        def remove(self, node):
+            for i in range(self.v):
+                p = h(f'{node}#{i}')
+                self.points.pop(bisect.bisect_left(self.points, p))
+                del self.owner[p]
+        def get(self, key):
+            i = bisect.bisect_right(self.points, h(key)) % len(self.points)  # quay vòng
+            return self.owner[self.points[i]]
+    ```
+
+    Để replicate trên $n$ node, đi tiếp theo chiều kim đồng hồ và lấy $n$ node **vật lý khác nhau** (bỏ qua virtual node trùng chủ): đây là *preference list* của Dynamo.
+
+    **Biến thể.** Dynamo cuối cùng dùng số partition cố định có kích thước bằng nhau thay vì điểm ngẫu nhiên (chiến lược 3 trong bài báo) để dễ chuyển dữ liệu và giữ metadata nhỏ. Rendezvous hashing (highest random weight) và jump consistent hash là các lựa chọn khác.
+
+    **Tự kiểm (Hiểu)**
+    1. Virtual node giải quyết hai vấn đề nào của ring trần? Vì sao độ lệch giảm như $1/\sqrt{v}$?
+    2. Vì sao số khoá phải di chuyển kỳ vọng là $K/N$?
+    3. Khi replicate trên 3 node bằng ring có virtual node, vì sao phải bỏ qua các điểm cùng chủ?
+  patterns:
+    - id: CH1
+      name: Phân khoá khi tập node thay đổi
+      signs: 'Cache phân tán, KV store, load balancer theo khoá; node được thêm/bớt thường xuyên.'
+      approach: 'Consistent hashing + virtual node; kiểm tra độ lệch tải và số khoá di chuyển bằng mô phỏng.'
+  problems:
+    - {name: 'Tự cài: consistent hashing có virtual node (add, remove, get, preference list n node vật lý khác nhau) kèm test pytest', src: 'Tự cài', url: 'https://www.allthingsdistributed.com/files/amazon-dynamo-sosp2007.pdf', stars: 3, pattern: CH1, core: true}
+    - {name: 'Tự cài: đo độ lệch tải theo số virtual node (1, 10, 100, 1000) và tỉ lệ khoá di chuyển khi thêm node, so với K/N', src: 'Tự cài', url: 'https://www.allthingsdistributed.com/files/amazon-dynamo-sosp2007.pdf', stars: 3, pattern: CH1, core: true}
+  implement:
+    - 'Lớp `Ring` như trên + test: khoá luôn có chủ; thêm node chỉ chuyển khoá sang node mới; xoá node chỉ chuyển khoá của node đó; preference list không trùng node vật lý.'
+    - 'Thí nghiệm: 10 node, 1 triệu khoá; vẽ hệ số biến thiên (độ lệch chuẩn / trung bình) của số khoá mỗi node theo $v$; so với $1/\sqrt{v}$.'
+  lang:
+    py: |
+      - `bisect.insort` là O(n) cho mỗi lần chèn (dịch mảng); với vài nghìn điểm không sao. Hệ lớn dùng cây cân bằng hoặc dựng lại mảng một lần.
+      - Không dùng `hash()` có sẵn của Python cho chuỗi: nó được ngẫu nhiên hoá theo tiến trình (`PYTHONHASHSEED`), nên hai tiến trình cho ring khác nhau.
+  checkpoints:
+    - {id: CP1, text: 'Consistent hashing có virtual node qua test (câu 4 đề S1 mức L3; checklist S1.3).', evidence: 'Repo + output test'}
+    - {id: CP2, text: 'Biểu đồ độ lệch tải theo số virtual node và số khoá di chuyển khớp K/N.', evidence: 'Notebook'}
+    - {id: CP3, text: 'Trả lời bằng văn bản 3 câu Tự kiểm.', evidence: 'Ghi chú'}
+  tips:
+    - 'Làm thí nghiệm trước khi đọc phần virtual node: tự thấy độ lệch với 10 node một điểm, rồi mới đọc lời giải.'
+  insights:
+    - 'Consistent hashing là "số partition cố định" ở dạng ngẫu nhiên: cả hai tách ánh xạ khoá → phần khỏi ánh xạ phần → máy.'
+  refs:
+    - {title: 'DeCandia et al., Dynamo (SOSP 2007), mục 4.2 Partitioning và 6.2 Ensuring Uniform Load distribution', url: 'https://www.allthingsdistributed.com/files/amazon-dynamo-sosp2007.pdf'}
+    - {title: 'Alex Xu, System Design Interview tập 1 — Design Consistent Hashing (sách trả phí)', url: ''}
+
+- id: sd-caching
+  title: 'Cache: cache-aside, write-through, write-back; invalidation và thundering herd'
+  title_en: Caching strategies, invalidation and thundering herd
+  stars: 3
+  hours: 6
+  prereq: [sd-scaling-basics, sd-replication]
+  goals:
+    - 'So sánh cache-aside, read-through, write-through, write-back, write-around về độ trễ, nhất quán, rủi ro mất dữ liệu (câu 3 đề S1).'
+    - 'Nêu chiến lược invalidation cụ thể và các race condition còn lại (câu 3 đề S1, mức L3).'
+    - 'Giải thích thundering herd và các cách xử lý: request coalescing, lease, TTL có jitter, làm mới sớm.'
+  knowledge: |
+    **Vì sao cache.** Bảng độ trễ: đọc RAM ~100 ns, đọc SSD ~150 µs, một vòng mạng tới DB ~0,5 ms cộng thời gian truy vấn. Cache trong RAM hấp thụ phần đọc lặp lại (dữ liệu thường theo luật lũy thừa: ít khoá chiếm phần lớn lượt đọc).
+
+    **Chiến lược đọc và ghi.**
+
+    | Chiến lược | Đọc | Ghi | Ưu | Nhược |
+    |---|---|---|---|---|
+    | **Cache-aside** (lazy loading) | App đọc cache; miss thì đọc DB rồi ghi vào cache | App ghi DB rồi **xoá** khoá trong cache | Đơn giản, cache chỉ chứa thứ được đọc, cache chết thì vẫn chạy (chậm hơn) | Lần đọc đầu chậm; có race (dưới đây) |
+    | Read-through | Cache tự đọc DB khi miss | (đi cùng một chiến lược ghi) | Logic tải ở một chỗ | Cache phải biết DB |
+    | **Write-through** | Đọc cache | Ghi cache và DB **đồng bộ** | Cache luôn mới | Ghi chậm hơn (hai nơi); cache đầy dữ liệu không ai đọc |
+    | **Write-back** (write-behind) | Đọc cache | Ghi cache, DB được ghi **sau** (bất đồng bộ, theo lô) | Ghi rất nhanh, gộp được ghi | **Mất dữ liệu** nếu cache chết trước khi flush; khó nhất quán |
+    | Write-around | Đọc cache | Ghi thẳng DB, không đụng cache | Không làm bẩn cache bằng dữ liệu ghi một lần | Đọc ngay sau ghi bị miss |
+
+    **Vì sao xoá chứ không cập nhật cache khi ghi.** Hai writer đồng thời: W1 ghi DB = 1, W2 ghi DB = 2, W2 set cache = 2, W1 set cache = 1 → cache = 1 mãi trong khi DB = 2. Xoá thì idempotent: thứ tự hai lần xoá không quan trọng.
+
+    **Thứ tự: ghi DB rồi xoá cache.** Ngược lại (xoá cache rồi ghi DB) thì giữa hai bước, một reader miss sẽ đọc giá trị cũ từ DB và đặt lại vào cache, nên cache cũ đến hết TTL. Nhưng "ghi DB rồi xoá" vẫn còn một race hiếm:
+    1. Reader R miss, đọc DB được giá trị cũ v1.
+    2. Writer W ghi DB = v2, xoá cache.
+    3. R đặt cache = v1 (cũ), sống tới hết TTL.
+
+    Cần R chậm hơn cả lần ghi của W, nên hiếm, nhưng xảy ra ở quy mô lớn.
+
+    **Chiến lược invalidation cụ thể** (mức L3 của câu 3), cho trang sản phẩm:
+    - Ghi DB trong transaction, commit xong mới xoá khoá `product:{id}`.
+    - Mọi khoá có **TTL** (ví dụ 10 phút) làm lưới an toàn: race hay lần xoá bị lỗi chỉ gây dữ liệu cũ tối đa 10 phút.
+    - TTL có **jitter** (10 phút ± 10%) để các khoá không hết hạn cùng lúc.
+    - Chặn race "đặt giá trị cũ" bằng **lease** (bên dưới) hoặc bằng version: chỉ `SET` nếu version mới hơn bản đang có.
+    - Nếu nhiều dịch vụ ghi: lấy luồng thay đổi từ DB (CDC) để xoá cache, khỏi phụ thuộc mọi chỗ ghi đều nhớ xoá.
+
+    **Thundering herd** (cache stampede): một khoá rất nóng hết hạn hoặc bị xoá, hàng nghìn request cùng miss và cùng đánh vào DB cho cùng một truy vấn, DB quá tải, request chậm, càng nhiều request dồn lại. Cách xử lý:
+    - **Request coalescing** (single flight): trong một tiến trình, chỉ một request đi tải, các request khác chờ kết quả đó.
+    - **Lease** (Memcache at Facebook): khi miss, memcache trao cho một client một *lease token*; chỉ client có token được đặt giá trị; các client khác được bảo đợi một chút rồi đọc lại. Memcache giới hạn tần suất cấp token cho mỗi khoá. Lease đồng thời chặn **stale set**: nếu khoá bị xoá sau khi lease được cấp, token mất hiệu lực và lần `SET` cũ bị từ chối.
+    - **Làm mới sớm** (refresh ahead): làm mới khoá nóng trước khi hết hạn, có thể theo xác suất tăng dần khi gần hết hạn.
+    - **Phục vụ giá trị cũ trong lúc tải lại** (stale-while-revalidate).
+
+    **Các vấn đề khác.** *Cache penetration*: truy vấn khoá không tồn tại luôn miss và rơi xuống DB → cache cả kết quả "không có" (TTL ngắn) hoặc dùng Bloom filter. *Eviction*: LRU, LFU (P1 có bài LRU/LFU cache). *Cache lạnh* sau khi khởi động lại: làm ấm dần.
+
+    **Tự kiểm (Hiểu)**
+    1. Vì sao "xoá cache rồi ghi DB" sai còn "ghi DB rồi xoá cache" ít sai hơn, và vẫn còn race nào?
+    2. Lease trong bài Memcache của Facebook chặn đồng thời hai vấn đề gì?
+    3. Write-back nhanh nhất nhưng hợp với loại dữ liệu nào và tuyệt đối không hợp với loại nào?
+  patterns:
+    - id: CA1
+      name: Cache cho đường đọc nóng
+      signs: 'Đọc ≫ ghi, dữ liệu theo luật lũy thừa, chấp nhận cũ vài giây đến vài phút.'
+      approach: 'Cache-aside + xoá khi ghi + TTL có jitter; chống stampede bằng single flight hoặc lease; ghi rõ thời gian cũ tối đa trong phần đánh đổi.'
+  problems:
+    - {name: 'Tự cài: mô phỏng thundering herd khi khoá nóng hết hạn, đo số truy vấn DB trước và sau request coalescing', src: 'Tự cài', url: 'https://pdos.csail.mit.edu/6.824/papers/memcache-fb.pdf', stars: 3, pattern: CA1, core: true}
+    - {name: 'Thiết kế: chiến lược invalidation cho trang sản phẩm (câu 3 đề S1, mức L3)', src: 'Tự cài', url: 'https://github.com/donnemartin/system-design-primer#cache', stars: 3, pattern: CA1, core: true}
+    - {name: 'Design Authentication Manager', src: LeetCode, url: 'https://leetcode.com/problems/design-authentication-manager/', stars: 1, pattern: CA1, core: false}
+    - {name: 'LRU Cache', src: LeetCode, url: 'https://leetcode.com/problems/lru-cache/', stars: 2, pattern: CA1, core: false}
+  implement:
+    - 'asyncio: một "DB" giả có độ trễ 50 ms và giới hạn 20 truy vấn đồng thời; 1.000 client đọc cùng khoá nóng ngay khi khoá hết hạn. Đo số truy vấn DB và p99 trước và sau khi thêm single flight (một `asyncio.Future` chung cho mỗi khoá đang tải).'
+    - 'Tái hiện race "đặt giá trị cũ" của cache-aside bằng cách chèn `sleep` giữa đọc DB và set cache; sửa bằng version (chỉ set nếu version mới hơn).'
+  checkpoints:
+    - {id: CP1, text: 'So sánh ba chiến lược ghi và chiến lược invalidation cụ thể cho trang sản phẩm (câu 3 đề S1 mức L3).', evidence: 'Ghi chú'}
+    - {id: CP2, text: 'Mô phỏng thundering herd có số liệu trước và sau single flight.', evidence: 'Notebook'}
+    - {id: CP3, text: 'Trả lời bằng văn bản 3 câu Tự kiểm.', evidence: 'Ghi chú'}
+  tips:
+    - 'Đọc mục 3.2 (Reducing Load: Leases) của bài Memcache at Facebook; đây là phần ngắn và trả lời đúng mức L3 của câu 3.'
+  insights:
+    - 'Mọi cache là một bản replica bất đồng bộ không có giao thức replication; invalidation là cố gắng thay thế giao thức đó, nên luôn có cửa sổ dữ liệu cũ.'
+  refs:
+    - {title: 'Nishtala et al., Scaling Memcache at Facebook (NSDI 2013), mục 3.2 Leases', url: 'https://pdos.csail.mit.edu/6.824/papers/memcache-fb.pdf'}
+    - {title: 'system-design-primer — Cache', url: 'https://github.com/donnemartin/system-design-primer#cache'}

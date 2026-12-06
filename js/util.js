@@ -150,5 +150,12 @@
     container.addEventListener('dragend', () => { if (dragEl) dragEl.classList.remove('dragging'); dragEl = null; clear(); });
   }
 
-  Object.assign(LT, { svg, icon, ring, sortable, confirmButton, esc, h, dayKey, parseDay, addDays, daysBetween, fmtMin, fmtClock, stars, pct, clamp, bar, asciiBar, toast, debounce, safeUrl, WEEKDAYS });
+  // Ngôn ngữ cài đặt: `languages` của chủ đề (nếu có) ghi đè `languages` của môn; mặc định C++ và Python.
+  const LANGS = { cpp: 'C++', py: 'Python', go: 'Go' };
+  const langsOf = (sub, t) => {
+    const ls = t?.languages?.length ? t.languages : sub?.languages?.length ? sub.languages : ['cpp', 'py'];
+    return ls.filter((l) => LANGS[l]);
+  };
+
+  Object.assign(LT, { LANGS, langsOf, svg, icon, ring, sortable, confirmButton, esc, h, dayKey, parseDay, addDays, daysBetween, fmtMin, fmtClock, stars, pct, clamp, bar, asciiBar, toast, debounce, safeUrl, WEEKDAYS });
 })();
