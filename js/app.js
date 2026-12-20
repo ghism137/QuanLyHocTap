@@ -3,13 +3,14 @@
   const LT = window.LT; const { h } = LT;
   // Hash chỉ dùng tên đơn giản (#forest, #topic-greedy, #module-algo) vì claude.ai chỉ truyền #tên giữa URL và trang.
   // Tham số tạm (ví dụ khối/thời lượng cho Focus) đi qua LT.app.go(), không nằm trong hash.
-  const ROUTES = ['forest', 'roadmap', 'module', 'topic', 'focus', 'schedule', 'stats', 'tests', 'library', 'profile'];
+  const ROUTES = ['forest', 'roadmap', 'groups', 'module', 'topic', 'focus', 'schedule', 'stats', 'tests', 'library', 'profile'];
   // Tên cũ vẫn mở được (bookmark, link trong ghi chú)
-  const ALIASES = { today: 'forest', home: 'forest', config: 'schedule', settings: 'schedule', lich: 'schedule', hoso: 'profile' };
+  const ALIASES = { today: 'forest', home: 'forest', config: 'schedule', settings: 'schedule', lich: 'schedule', hoso: 'profile', nhom: 'groups' };
   const NAV = [
     { sec: 'Học' },
     { r: 'forest', label: 'Rừng', icon: 'forest' },
     { r: 'roadmap', label: 'Roadmap', icon: 'map' },
+    { r: 'groups', label: 'Nhóm môn', icon: 'layers', secondary: true },
     { r: 'focus', label: 'Focus', icon: 'timer' },
     { r: 'schedule', label: 'Lịch', icon: 'calendar' },
     { sec: 'Theo dõi' },
@@ -18,7 +19,7 @@
     { r: 'library', label: 'Tài liệu', icon: 'book', secondary: true },
     { r: 'profile', label: 'Hồ sơ', icon: 'user', secondary: true, bottom: true },
   ];
-  const KEYS = NAV.filter((x) => x.r).map((x) => x.r); // phím 1..8
+  const KEYS = NAV.filter((x) => x.r).map((x) => x.r); // phím 1..9
   let current = null;
   let pending = null;
 

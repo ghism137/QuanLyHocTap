@@ -105,6 +105,7 @@
     up: 'M6 15l6-6 6 6', down: 'M6 9l6 6 6-6',
     plus: 'M12 5v14M5 12h14', trash: 'M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13',
     lock: 'M6 11h12v9H6zM8 11V8a4 4 0 0 1 8 0v3',
+    layers: 'M12 3 2 8l10 5 10-5-10-5zM2 13l10 5 10-5M2 18l10 5 10-5',
   };
   function icon(name, cls = '') {
     return svg('svg', { class: 'ico' + (cls ? ' ' + cls : ''), viewBox: '0 0 24 24', 'aria-hidden': 'true' }, svg('path', { d: ICONS[name] || '' }));

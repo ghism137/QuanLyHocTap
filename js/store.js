@@ -30,6 +30,7 @@
       phases: null,      // [{id, name, weeks}] giai đoạn lộ trình đã sửa; null = theo nội dung (schedule.yaml)
       // Thêm ở bản đề cương có trang chủ đề (thiếu = như cũ):
       currentPhase: null, // id giai đoạn chọn tay ở Lịch (lịch học không đều); null = tính theo ngày bắt đầu
+      customGroups: [],  // [{id, name, desc, color, subjectIds, note, createdAt}] nhóm môn học tự tạo
     },
     topics: {},      // topicId -> {status, startedAt, doneAt}
     problems: {},    // pid -> {status, wa, link, note, updatedAt, review:{stage, due}}

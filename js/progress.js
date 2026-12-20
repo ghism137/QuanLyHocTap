@@ -263,5 +263,14 @@
     return ts.length ? ts[ts.length - 1] : null;
   }
 
-  LT.progress = { allTopics, outlineTopics, studyTopics, prereqId: pid, topicById, subjectOfTopic, topicProgress, tierProgress, subjectProgress, isUnlocked, canMarkDone, timeline, phases, distribute, blockMins, dayStart, minutesBySubject, topicCounts, learningTopics, freshTopics, targetMinutes, weekTargetMinutes, todayBlocks, dayBlocks, planFor, dayOverride, dueReviews, priority, latestTest, DEPENDS };
+  /** Nhịp độ (giữ lại cho Roadmap/Thống kê bản fa09672): P tiến độ, E kỳ vọng theo tuần đã học, ρ = P/E */
+  function pace(subjectId = 'algo') {
+    const tl = timeline();
+    const planned = S().state.settings.plannedWeeks?.[subjectId] || 40;
+    const E = LT.clamp((tl.studyWeeks || 0) / planned, 0, 1);
+    const P = subjectProgress(subjectId);
+    return { P, E, rho: E > 0.005 ? P / E : null };
+  }
+
+  LT.progress = { allTopics, outlineTopics, studyTopics, prereqId: pid, topicById, subjectOfTopic, topicProgress, tierProgress, subjectProgress, isUnlocked, canMarkDone, timeline, phases, distribute, blockMins, dayStart, minutesBySubject, topicCounts, learningTopics, freshTopics, targetMinutes, weekTargetMinutes, todayBlocks, dayBlocks, planFor, dayOverride, dueReviews, priority, latestTest, pace, DEPENDS };
 })();

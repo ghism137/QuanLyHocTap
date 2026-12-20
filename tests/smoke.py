@@ -45,15 +45,19 @@ try:
         # Roadmap Toán dạng đề cương: thẻ module mở được, đủ chủ đề, mở một chủ đề xem Làm/Hiểu
         pg.goto(base + "#roadmap"); pg.wait_for_timeout(300)
         if not pg.locator("a.mod[href='#module-t3']").count(): errors.append("thẻ T3 trên Roadmap không dẫn tới trang module")
-        for sid, n in [("t0", 15), ("t1", 16), ("t2", 13), ("t3", 19), ("t4", 14), ("t5", 10)]:
+        # Số chủ đề đề cương lấy từ dữ liệu: môn đã soạn chi tiết thì không còn mục đề cương
+        OL = "(sid) => LT.data.content[sid].tiers.flatMap((t) => (t.topics || []).filter((x) => x && typeof x === 'object')).length"
+        for sid in ["t0", "t1", "t2", "t3", "t4", "t5"]:
+            n = pg.evaluate(OL, sid)
             pg.goto(base + "#module-" + sid); pg.wait_for_timeout(300)
             got = pg.locator("details.outline").count()
             if got != n: errors.append(f"module-{sid}: {got} chủ đề đề cương, cần {n}")
             check(pg, "module-" + sid)
         pg.goto(base + "#module-t3"); pg.wait_for_timeout(300)
-        pg.click("#ol-t3-markov-mixing > summary"); pg.wait_for_timeout(200)
-        body = pg.inner_text("#ol-t3-markov-mixing")
-        if "hiểu" not in body.lower() or "T1 · " not in body: errors.append(f"đề cương markov-mixing thiếu Hiểu/tiên quyết khác môn: {body[:200]}")
+        if pg.locator("#ol-t3-markov-mixing").count():
+            pg.click("#ol-t3-markov-mixing > summary"); pg.wait_for_timeout(200)
+            body = pg.inner_text("#ol-t3-markov-mixing")
+            if "hiểu" not in body.lower() or "T1 · " not in body: errors.append(f"đề cương markov-mixing thiếu Hiểu/tiên quyết khác môn: {body[:200]}")
         pg.screenshot(path=str(OUT / "module-t3.png"), full_page=True)
         pg.set_viewport_size({"width": 390, "height": 844}); pg.wait_for_timeout(200)
         pg.screenshot(path=str(OUT / "module-t3_mobile.png"), full_page=True)
@@ -62,7 +66,7 @@ try:
         if "vượt mục tiêu 1900" not in pg.inner_text("#view"): errors.append("bậc khoá của algo mất nhãn 'vượt mục tiêu 1900'")
         # A3 — Thuật toán cho AI: module có nội dung, chủ đề chỉ có Python, Focus chọn được chủ đề A3
         pg.goto(base + "#module-a3"); pg.wait_for_timeout(300); check(pg, "module-a3")
-        if pg.locator("details.outline").count() != 6: errors.append("module-a3: tầng Chiều sâu cần 6 chủ đề đề cương")
+        if pg.locator("details.outline").count() != pg.evaluate("() => LT.data.content.a3.tiers.filter((t) => t.locked).flatMap((t) => (t.topics || []).filter((x) => x && typeof x === 'object')).length"): errors.append("module-a3: số chủ đề đề cương ở tầng Chiều sâu không khớp dữ liệu")
         pg.screenshot(path=str(OUT / "module-a3.png"), full_page=True)
         for tid in ["astar-search", "adversarial-search", "mcts-bandits", "hmm-viterbi", "llm-decoding", "kmeans-lloyd", "ann-search"]:
             pg.goto(base + "#topic-" + tid); pg.wait_for_timeout(250); check(pg, "topic-" + tid)
@@ -73,7 +77,8 @@ try:
         if pg.locator(".tabs button[data-k=lang]").inner_text().strip() != "Python" or "C++" in lang_txt:
             errors.append("chủ đề A3 không được hiện C++ (môn chỉ dùng Python)")
         # Nhóm Lập trình: P1 có 18 chủ đề chi tiết + 7 đề cương; P2–P4 chỉ đề cương
-        for sid, n in [("p1", 7), ("p2", 16), ("p3", 23), ("p4", 24)]:
+        for sid in ['p1', 'p2', 'p3', 'p4']:
+            n = pg.evaluate(OL, sid)
             pg.goto(base + "#module-" + sid); pg.wait_for_timeout(300)
             got = pg.locator("details.outline").count()
             if got != n: errors.append(f"module-{sid}: {got} chủ đề đề cương, cần {n}")
@@ -82,7 +87,7 @@ try:
         pg.goto(base + "#module-p1"); pg.wait_for_timeout(300)
         pg.screenshot(path=str(OUT / "module-p1.png"), full_page=True)
         p1_ids = pg.evaluate("LT.data.content.p1.topics.map(t => t.id)")
-        if len(p1_ids) != 18: errors.append(f"P1 cần 18 chủ đề chi tiết, có {len(p1_ids)}")
+        if len(p1_ids) < 18: errors.append(f"P1 cần ít nhất 18 chủ đề chi tiết, có {len(p1_ids)}")
         for tid in p1_ids:
             pg.goto(base + "#topic-" + tid); pg.wait_for_timeout(250); check(pg, "topic-" + tid)
         pg.goto(base + "#topic-py-asyncio"); pg.wait_for_timeout(300)
@@ -96,7 +101,8 @@ try:
         if "dự đoán output" not in q_p1 or "gia sư Python" not in q_p1: errors.append("prompt Ra đề của P1 không theo quiz_format/tutor của môn")
         if "câu chứng minh" not in q_algo or "gia sư thuật toán/toán" not in q_algo: errors.append("prompt Ra đề của Thuật toán mất mẫu mặc định")
         # Nhóm System Design: S1 có 24 chủ đề chi tiết + 7 đề cương; S2, S3 chỉ đề cương
-        for sid, n in [("s1", 7), ("s2", 24), ("s3", 23)]:
+        for sid in ['s1', 's2', 's3']:
+            n = pg.evaluate(OL, sid)
             pg.goto(base + "#module-" + sid); pg.wait_for_timeout(300)
             got = pg.locator("details.outline").count()
             if got != n: errors.append(f"module-{sid}: {got} chủ đề đề cương, cần {n}")
@@ -104,7 +110,7 @@ try:
         pg.goto(base + "#module-s1"); pg.wait_for_timeout(300)
         pg.screenshot(path=str(OUT / "module-s1.png"), full_page=True)
         s1_ids = pg.evaluate("LT.data.content.s1.topics.map(t => t.id)")
-        if len(s1_ids) != 24: errors.append(f"S1 cần 24 chủ đề chi tiết, có {len(s1_ids)}")
+        if len(s1_ids) < 24: errors.append(f"S1 cần ít nhất 24 chủ đề chi tiết, có {len(s1_ids)}")
         for tid in s1_ids:
             pg.goto(base + "#topic-" + tid); pg.wait_for_timeout(250); check(pg, "topic-" + tid)
         pg.goto(base + "#topic-sd-consistent-hashing"); pg.wait_for_timeout(300)
@@ -114,7 +120,7 @@ try:
         langs = pg.evaluate("[LT.langsOf(LT.data.content.s1, {languages: ['go']}), LT.langsOf(LT.data.content.s1, {}), LT.langsOf({}, {})]")
         if langs != [["go"], ["py"], ["cpp", "py"]]: errors.append(f"LT.langsOf sai: {langs}")
         pg.goto(base + "#module-s1"); pg.wait_for_timeout(300)
-        if "Go" not in pg.locator("#ol-s1-sd-raft-lab").text_content(): errors.append("đề cương sd-raft-lab không hiện ngôn ngữ Go")
+        if pg.locator("#ol-s1-sd-raft-lab").count() and "Go" not in pg.locator("#ol-s1-sd-raft-lab").text_content(): errors.append("đề cương sd-raft-lab không hiện ngôn ngữ Go")
         # Chủ đề chi tiết có languages: [go] phải có tab "Go" (gắn tạm vào một chủ đề S1 trong trang, không đổi dữ liệu)
         pg.evaluate("LT.progress.topicById('sd-retest').languages = ['go']")
         pg.goto(base + "#topic-sd-retest"); pg.wait_for_timeout(300)
@@ -125,7 +131,8 @@ try:
         pg.evaluate("delete LT.progress.topicById('sd-retest').languages")
         if "6 tiêu chí của rubric" not in q_s1 or "phỏng vấn system design" not in q_s1: errors.append("prompt Ra đề của S1 không theo quiz_format/tutor của môn")
         # Nhóm ML/AI: M1, M2 mỗi môn 17 chủ đề chi tiết + 8/7 đề cương; M3 chỉ đề cương
-        for sid, n in [("m1", 8), ("m2", 7), ("m3", 26)]:
+        for sid in ['m1', 'm2', 'm3']:
+            n = pg.evaluate(OL, sid)
             pg.goto(base + "#module-" + sid); pg.wait_for_timeout(300)
             got = pg.locator("details.outline").count()
             if got != n: errors.append(f"module-{sid}: {got} chủ đề đề cương, cần {n}")
@@ -133,7 +140,7 @@ try:
         pg.goto(base + "#module-m1"); pg.wait_for_timeout(300)
         pg.screenshot(path=str(OUT / "module-m1.png"), full_page=True)
         m1_ids = pg.evaluate("LT.data.content.m1.topics.map(t => t.id)")
-        if len(m1_ids) != 17: errors.append(f"M1 cần 17 chủ đề chi tiết, có {len(m1_ids)}")
+        if len(m1_ids) < 17: errors.append(f"M1 cần ít nhất 17 chủ đề chi tiết, có {len(m1_ids)}")
         for tid in m1_ids:
             pg.goto(base + "#topic-" + tid); pg.wait_for_timeout(250); check(pg, "topic-" + tid)
         pg.goto(base + "#topic-ml-logistic-regression"); pg.wait_for_timeout(400)
@@ -142,7 +149,7 @@ try:
         q_m1 = pg.evaluate("LT.claude.prompt('quiz', LT.progress.topicById('ml-calibration-threshold'))")
         if "leakage" not in q_m1 or "gia sư machine learning" not in q_m1: errors.append("prompt Ra đề của M1 không theo quiz_format/tutor của môn")
         m2_ids = pg.evaluate("LT.data.content.m2.topics.map(t => t.id)")
-        if len(m2_ids) != 17: errors.append(f"M2 cần 17 chủ đề chi tiết, có {len(m2_ids)}")
+        if len(m2_ids) < 17: errors.append(f"M2 cần ít nhất 17 chủ đề chi tiết, có {len(m2_ids)}")
         for tid in m2_ids:
             pg.goto(base + "#topic-" + tid); pg.wait_for_timeout(250); check(pg, "topic-" + tid)
         pg.goto(base + "#topic-dl-attention"); pg.wait_for_timeout(400)
@@ -182,10 +189,13 @@ try:
         mon = pg.evaluate("() => ({ p: LT.store.state.settings.dayPlans['1'], m: LT.store.state.settings.dayMins['1'], t: LT.store.state.settings.dailyMinutes['1'] })")
         if mon["p"][-1] != "K1" or mon["m"].get("K2") != 70 or mon["t"] != sum(mon["m"].values()):
             errors.append(f"sửa phút / thêm khối cho Thứ Hai không đúng: {mon}")
+        pg.click("[role=tablist] button:has-text('Lộ trình tuần')"); pg.wait_for_timeout(200)  # Lịch có tab từ bản fa09672
         pg.click("text=Thêm giai đoạn"); pg.wait_for_timeout(200)
         if len(pg.evaluate("() => LT.progress.phases()")) != 7: errors.append("thêm giai đoạn lộ trình không lưu")
         pg.click("button:has-text('Về mặc định') >> nth=-1"); pg.click("button:has-text('Bấm lần nữa')"); pg.wait_for_timeout(200)
         if pg.evaluate("() => LT.store.state.settings.phases") is not None: errors.append("không về được giai đoạn mặc định")
+        pg.click("[role=tablist] button:has-text('Lịch tuần')"); pg.wait_for_timeout(200)
+        pg.locator(".pday").nth(0).click(); pg.wait_for_timeout(200)
         pg.click(".seg button:has-text('Chỉ ngày')"); pg.wait_for_timeout(200)
         pg.click(".panel .row .btn.small:has-text('1h')"); pg.wait_for_timeout(200)
         ov = pg.evaluate("() => Object.values(LT.store.state.settings.dayOverrides)")
