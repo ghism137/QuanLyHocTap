@@ -79,5 +79,31 @@
     return out;
   }
 
-  LT.analytics = { sessionsBetween, lastDays, metrics, minutesByDay, groupFocus, bucketOf, durationBucket, suggestions };
+  function previousDays(n, now = new Date()) {
+    const end = LT.addDays(LT.parseDay(LT.dayKey(now)), 1);
+    const prevEnd = LT.addDays(end, -n);
+    return sessionsBetween(LT.addDays(prevEnd, -n), prevEnd);
+  }
+
+  function streaks(byDay = minutesByDay(), now = new Date()) {
+    const today = LT.parseDay(LT.dayKey(now));
+    const keys = Object.keys(byDay).filter((k) => (byDay[k] || 0) > 0).sort();
+    let best = 0, run = 0, prev = null;
+    for (const k of keys) {
+      const d = LT.parseDay(k);
+      if (prev && LT.daysBetween(prev, d) === 1) run += 1;
+      else run = 1;
+      if (run > best) best = run;
+      prev = d;
+    }
+    let current = 0;
+    let cursor = (byDay[LT.dayKey(today)] || 0) > 0 ? today : LT.addDays(today, -1);
+    while ((byDay[LT.dayKey(cursor)] || 0) > 0) {
+      current += 1;
+      cursor = LT.addDays(cursor, -1);
+    }
+    return { current, best, activeDays: keys.length };
+  }
+
+  LT.analytics = { sessionsBetween, lastDays, previousDays, metrics, minutesByDay, streaks, groupFocus, bucketOf, durationBucket, suggestions };
 })();

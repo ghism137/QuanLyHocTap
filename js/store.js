@@ -28,6 +28,7 @@
       dayMins: {},       // '0'..'6' -> {id khối: phút} (phút từng khối đặt riêng cho thứ đó; thiếu = co giãn theo blocks[].minutes)
       dayStart: {},      // '0'..'6' -> 'HH:MM' (giờ bắt đầu học, để hiện khung giờ từng khối)
       phases: null,      // [{id, name, weeks}] giai đoạn lộ trình đã sửa; null = theo nội dung (schedule.yaml)
+      customGroups: [],  // [{id, name, desc, color, subjectIds, note, createdAt}] nhóm môn học tự tạo
     },
     topics: {},      // topicId -> {status, startedAt, doneAt}
     problems: {},    // pid -> {status, wa, link, note, updatedAt, review:{stage, due}}
