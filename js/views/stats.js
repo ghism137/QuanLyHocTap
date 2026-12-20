@@ -3,6 +3,7 @@
   const NS = 'http://www.w3.org/2000/svg';
   const svg = (tag, attrs = {}, ...kids) => { const e = document.createElementNS(NS, tag); for (const [k, v] of Object.entries(attrs)) e.setAttribute(k, v); kids.forEach((k) => e.append(k)); return e; };
   let windowDays = 30;
+  let statSubject = null; // môn đang xem ở bảng tiến độ; null = môn có chủ đề đang học gần nhất
 
   function dailyChart(days) {
     const A = LT.analytics, P = LT.progress;
@@ -57,6 +58,45 @@
       !keys.some((k) => groups[k]) ? h('div.dim', 'Chưa có dữ liệu.') : null);
   }
 
+  function progressPanel() {
+    const P = LT.progress;
+    const subs = LT.data.subjects.filter((x) => P.studyTopics(x.id).length);
+    const recent = P.learningTopics()[0];
+    const sid = subs.some((x) => x.id === statSubject) ? statSubject : (recent ? P.subjectOfTopic(recent.id) : 'algo');
+    const subject = subs.find((x) => x.id === sid) || subs[0];
+    const content = LT.data.content[subject.id];
+    const sel = h('select', { 'aria-label': 'Môn', onchange: (e) => { statSubject = e.target.value; LT.app.render(); } },
+      subs.map((x) => h('option', { value: x.id, selected: x.id === subject.id }, `${x.code} · ${x.name}`)));
+    const c = P.topicCounts(subject.id);
+    const detailed = P.allTopics(subject.id).length > 0;
+    const act = P.minutesBySubject()[subject.id] || { min: 0 };
+    const rows = content.tiers.map((t) => {
+      const topics = P.studyTopics(subject.id).filter((x) => x.tier === t.key);
+      if (!topics.length) return null;
+      const tp = P.tierProgress(subject.id, t.key);
+      const done = topics.filter((x) => ['done', 'skip'].includes(LT.store.topic(x.id).status)).length;
+      return h('tr', h('td', h('span.rank.' + t.color, t.rank)), h('td', t.name, t.locked ? h('span.faint', ' · đề cương') : null), h('td.num.dim', `${done}/${topics.length}`),
+        h('td', { style: { width: '36%' } }, LT.bar(tp)), h('td.num', LT.pct(tp)));
+    });
+    return h('div.panel', h('div.panel-head', h('h2', 'Tiến độ theo môn'), sel),
+      h('p.dim', { style: { marginTop: 0 } }, detailed ? `P = ${LT.pct(P.subjectProgress(subject.id))} (chủ đề chi tiết) · ` : '', `xong ${c.done + c.skip}/${c.total} chủ đề · đang học ${c.learning} · đã học ${(act.min / 60).toFixed(1)}h`),
+      h('div.table-wrap', h('table', h('thead', h('tr', h('th', 'Bậc'), h('th', 'Tên'), h('th.num', 'Xong'), h('th', 'Tiến độ'), h('th.num', 'p'))), h('tbody', rows))),
+      h('p.faint', { style: { fontSize: '12px' } }, 'Tiến độ bậc đề cương tính theo checkpoint Làm/Hiểu đã tick (hoặc trạng thái Xong/Miễn).'));
+  }
+
+  function subjectTimePanel(list) {
+    const P = LT.progress;
+    const by = P.minutesBySubject(list);
+    const untagged = list.filter((x) => !x.topic || !P.subjectOfTopic(x.topic)).reduce((a, x) => a + (x.actual || 0), 0);
+    const rows = LT.data.subjects.filter((x) => by[x.id]).sort((a, b) => by[b.id].min - by[a.id].min);
+    const max = Math.max(1, ...rows.map((x) => by[x.id].min), untagged);
+    return h('div.panel', h('div.panel-head', h('h2', 'Giờ học theo môn'), h('span.dim', `${windowDays} ngày · theo chủ đề gắn ở phiên Focus`)),
+      rows.length || untagged ? h('table', h('tbody',
+        rows.map((x) => h('tr', h('td', h('b', x.code)), h('td', x.name), h('td', { style: { width: '36%' } }, LT.bar(by[x.id].min / max, 'thin')), h('td.num', LT.fmtMin(by[x.id].min)), h('td.num.dim', `gần nhất ${by[x.id].last.slice(5).split('-').reverse().join('/')}`))),
+        untagged ? h('tr', h('td', '—'), h('td.dim', 'Không gắn chủ đề'), h('td', LT.bar(untagged / max, 'thin')), h('td.num', LT.fmtMin(untagged)), h('td')) : null))
+        : h('div.dim', 'Chưa có phiên nào trong khoảng này.'));
+  }
+
   LT.views.stats = {
     title: 'Thống kê',
     render(root) {
@@ -84,15 +124,8 @@
             focusTable('Khối', A.groupFocus(list, (s) => s.block || '—')))),
         h('div', { style: { height: '12px' } }));
 
-      // Tiến độ nội dung
-      const content = LT.data.content.algo;
-      const pace = P.pace('algo');
-      root.append(h('div.panel', h('div.panel-head', h('h2', 'Tiến độ Thuật toán'),
-        h('span.dim', `P = ${LT.pct(pace.P)} · kỳ vọng E = ${LT.pct(pace.E)} · ρ = ${pace.rho == null ? '—' : pace.rho.toFixed(2)}`)),
-        h('table', h('tbody', content.tiers.filter((t) => !t.locked).map((t) => {
-          const tp = P.tierProgress('algo', t.key);
-          return h('tr', h('td', h('span.rank.' + t.color, t.rank)), h('td', t.name), h('td', { style: { width: '40%' } }, LT.bar(tp)), h('td.num', LT.pct(tp)));
-        })))));
+      // Tiến độ nội dung theo môn (chọn được), và giờ học theo môn trong khoảng đang xem
+      root.append(progressPanel(), h('div', { style: { height: '12px' } }), subjectTimePanel(list));
 
       // Nhật ký phiên
       const recent = [...S.state.sessions].reverse().slice(0, 40);

@@ -32,20 +32,31 @@
   function eachDay(r, fn) { for (let d = new Date(r.from); d < r.to; d = LT.addDays(d, 1)) fn(new Date(d)); }
 
   // ---------- việc cần làm hôm nay ----------
+  // Khối nào gợi ý nhóm môn nào: đoán theo tên khối (khối sửa được ở Lịch). Khối không khớp nhận các nhóm còn lại.
+  const OWN_BLOCK_GROUPS = ['Toán', 'Thuật toán'];
+  function groupOfBlock(b) {
+    const n = (b.name || '').toLowerCase();
+    if (n.includes('thuật toán') || /(^|[^a-z])cp([^a-z]|$)/.test(n)) return 'Thuật toán';
+    if (n.includes('toán')) return 'Toán';
+    return null;
+  }
+
   function todayPlan(now) {
-    const P = LT.progress, A = LT.analytics, S = LT.store;
+    const P = LT.progress, A = LT.analytics;
     const list = A.lastDays(1, now);
     const blocks = P.dayBlocks(now);
     const done = {};
     for (const s of list) done[s.block] = (done[s.block] || 0) + (s.actual || 0);
-    const topics = P.allTopics('algo');
-    const learning = topics.filter((t) => S.topic(t.id).status === 'learning');
-    const fresh = topics.filter((t) => S.topic(t.id).status === 'none' && P.isUnlocked(t)).slice(0, 3);
+    // Gợi ý theo mọi môn (chủ đề chi tiết lẫn đề cương), không theo ngày: lịch học không đều nên lấy theo việc đang làm.
+    const learning = P.learningTopics();
+    const fresh = P.freshTopics(3);
     const focusTopic = learning[0] || fresh[0] || null;
     const suggestFor = (b) => {
       if (b.kind === 'review') return { text: 'Ôn bài đến hạn + nhật ký lỗi' };
-      if (b.id === 'K1') return { text: 'Toán — theo checklist (nội dung web đang soạn)' };
-      return focusTopic ? { topic: focusTopic } : { text: '—' };
+      const g = groupOfBlock(b);
+      const inG = (s) => (g ? s.group === g : !OWN_BLOCK_GROUPS.includes(s.group));
+      const t = P.learningTopics(inG)[0] || P.freshTopics(1, inG)[0] || focusTopic;
+      return t ? { topic: t } : { text: '—' };
     };
     const next = blocks.find((b) => (done[b.id] || 0) < b.minutes) || null;
     return { list, blocks, done, learning, fresh, focusTopic, suggestFor, next, doneMin: list.reduce((a, s) => a + (s.actual || 0), 0), target: P.targetMinutes(now) };
@@ -61,7 +72,7 @@
 
   function nextCard(plan, tl) {
     const head = h('div.row', h('h2', { style: { margin: 0 } }, 'Tiếp theo'), h('span.spacer'),
-      tl.week > 0 ? h('span.tag', `Tuần ${tl.week}${tl.phase ? ' · ' + tl.phase.id : ''}`) : h('span.tag', `Bắt đầu sau ${-tl.days} ngày`),
+      tl.phase?.manual ? h('span.tag', `${tl.phase.id} · ${tl.phase.name}`) : tl.week > 0 ? h('span.tag', `Tuần ${tl.week}${tl.phase ? ' · ' + tl.phase.id : ''}`) : h('span.tag', `Bắt đầu sau ${-tl.days} ngày`),
       tl.isLight ? h('span.tag.amber', 'Tuần nhẹ') : null);
     let body;
     if (!plan.blocks.length) {
@@ -110,10 +121,13 @@
 
   function learningPanel(plan) {
     const P = LT.progress;
-    const items = plan.learning.length ? plan.learning : plan.fresh;
-    return h('div.panel', h('div.panel-head', h('h2', plan.learning.length ? 'Đang học' : 'Đề xuất bắt đầu'), h('a.dim', { href: '#module-algo' }, 'roadmap')),
+    const items = plan.learning.length ? plan.learning.slice(0, 6) : plan.fresh;
+    const code = (t) => LT.data.subjects.find((s) => s.id === P.subjectOfTopic(t.id))?.code || '';
+    return h('div.panel', h('div.panel-head', h('h2', plan.learning.length ? `Đang học (${plan.learning.length})` : 'Đề xuất bắt đầu'), h('a.dim', { href: '#roadmap' }, 'roadmap')),
       items.length ? items.map((t) => h('div.mini-item',
-        h('div.row', h('a', { href: `#topic-${t.id}` }, t.title), h('span.spacer'), h('span.mono.dim', LT.pct(P.topicProgress(t)))),
+        h('div.row', { style: { flexWrap: 'nowrap', alignItems: 'baseline' } },
+          h('span', { style: { flex: '1', minWidth: '0' } }, h('span.tag', { style: { marginRight: '6px' } }, code(t)), h('a', { href: `#topic-${t.id}` }, t.title), t.outline ? h('span.faint', ' · đề cương') : null),
+          h('span.mono.dim', LT.pct(P.topicProgress(t)))),
         h('div', { style: { marginTop: '5px' } }, LT.bar(P.topicProgress(t), 'thin'))))
         : h('div.dim', 'Không còn chủ đề nào mở khoá.'));
   }

@@ -115,11 +115,19 @@
       return other ? h('a.tag', { href: `#module-${other.id}`, title: pid }, `${code} · ${title}`) : h('span.tag', { title: pid }, title);
     });
     const row = (label, ...v) => h('div.ol-row', h('span.label', label), h('div', ...v));
+    // Checkpoint Làm/Hiểu và ghi chú nằm ở trang chủ đề (#topic-<id>), dùng chung khoá với bản chi tiết sau này
+    const lt = LT.progress.topicById(t.id);
+    const cps = lt?.checkpoints || [];
+    const cpDone = cps.filter((c) => S.checkpoint(t.id, c.id).done).length;
+    const hasNote = !!S.note(t.id);
     return h('details.outline', { id: `ol-${sid}-${t.id}` },
-      h('summary', h('span.mono.dim', String(idx)), h('span.t', t.title), h('span.spacer'), chip,
+      h('summary', h('span.mono.dim', String(idx)), h('span.t', t.title), h('span.spacer'),
+        cpDone ? h('span.mono.st-done', { title: 'Checkpoint đã tick' }, `✓${cpDone}/${cps.length}`) : null,
+        hasNote ? h('span.faint', { title: 'Có ghi chú' }, '✎') : null, chip,
         h('span.stars', { title: `Độ khó ${t.stars}/5` }, LT.stars(t.stars)), h('code.dim', t.id)),
       h('div.ol-body',
         row('Trạng thái', btns),
+        row('Theo dõi', h('a', { href: `#topic-${t.id}` }, 'Mở trang chủ đề'), h('span.dim', ' · checkpoint Làm/Hiểu, ghi chú, Focus, Hỏi Claude')),
         t.src ? row('Nguồn', t.src) : null,
         row('Tiên quyết', pre.length ? pre : h('span.dim', 'không')),
         t.languages?.length ? row('Ngôn ngữ', t.languages.map((l) => LT.LANGS[l] || l).join(', ')) : null,
@@ -139,8 +147,9 @@
       this.title = subject?.name || content.title;
 
       const st = moduleStats(id);
-      const pace = P.pace(id);
       const mstat = (l, v, cls = '') => h('div', h('div.label', l), h('div.mono' + (cls ? '.' + cls : ''), { style: { fontSize: '15px', fontWeight: 700 } }, v));
+      const act = P.minutesBySubject()[id] || { min: 0, last: null };
+      const actStats = [mstat('Đã học', `${(act.min / 60).toFixed(1)}h`), mstat('Phiên gần nhất', act.last ? act.last.slice(5).split('-').reverse().join('/') : '—')];
       const outline = outlineTopics(content);
       const outlineOnly = !st.topics.length && outline.length > 0;
       // id → chủ đề (đề cương) của mọi môn, để hiện tên tiên quyết khác môn
@@ -162,15 +171,15 @@
             olStats,
             h('div.mod-stats', { style: { marginTop: '12px' } },
               mstat('Chủ đề', `${outline.length}`), mstat('Tầng', `${content.tiers.length}`),
-              mstat('Mức đích', LEVEL[subject?.target] || '—'), mstat('Tiên quyết khác môn', `${outline.reduce((a, t) => a + (t.prereq || []).filter((p) => p.includes('·')).length, 0)}`)),
-            h('p.dim', { style: { fontSize: '12.5px', margin: '12px 0 0' } }, 'Bấm từng chủ đề để xem nguồn, tiên quyết, dòng Làm (đầu ra kiểm chứng được) và Hiểu (câu hỏi tự kiểm), và đổi trạng thái. Tiến độ P của môn chỉ tính khi chủ đề đã có nội dung chi tiết.'))
+              mstat('Mức đích', LEVEL[subject?.target] || '—'), mstat('Tiên quyết khác môn', `${outline.reduce((a, t) => a + (t.prereq || []).filter((p) => p.includes('·')).length, 0)}`), ...actStats),
+            h('p.dim', { style: { fontSize: '12.5px', margin: '12px 0 0' } }, 'Bấm từng chủ đề để xem nguồn, tiên quyết, dòng Làm (đầu ra kiểm chứng được) và Hiểu (câu hỏi tự kiểm), và đổi trạng thái; "Mở trang chủ đề" để tick checkpoint, viết ghi chú, gắn phiên Focus. Tiến độ P của môn chỉ tính khi chủ đề đã có nội dung chi tiết.'))
           : h('div',
             h('div.row', h('span.label', { style: { margin: 0 } }, 'Tiến độ P'), h('span.spacer'), h('span.stat', LT.pct(st.P))),
             h('div', { style: { margin: '6px 0 12px' } }, LT.bar(st.P)),
             h('div.mod-stats',
               mstat('Chủ đề', `${st.topics.length}`), mstat('Giờ ước tính', `${st.hours}h`),
               mstat('Đang học', `${st.counts.learning}`, 'st-learning'), mstat('Xong / miễn', `${st.counts.done} / ${st.counts.skip}`, 'st-done'),
-              mstat('Kỳ vọng E', LT.pct(pace.E)), mstat('Nhịp (rho)', pace.rho == null ? '—' : pace.rho.toFixed(2)))))));
+              ...actStats)))));
 
       const draw = h('div');
       // Khi nhiều bậc chung một nhãn rank (Toán: "Tầng A"…), nút nhảy dùng tên bậc cho khỏi trùng

@@ -27,10 +27,11 @@
   }
 
   function topicOptions(selected) {
-    // Mọi môn có chủ đề chi tiết, nhóm theo môn (optgroup)
-    const groups = LT.data.subjects.filter((s) => LT.progress.allTopics(s.id).length).map((s) =>
+    // Mọi môn, nhóm theo môn (optgroup); chủ đề đề cương ghi "(đề cương)"
+    const P = LT.progress;
+    const groups = LT.data.subjects.filter((s) => P.studyTopics(s.id).length).map((s) =>
       h('optgroup', { label: `${s.code} · ${s.name}` },
-        LT.progress.allTopics(s.id).map((t) => h('option', { value: t.id, selected: t.id === selected }, t.title))));
+        P.studyTopics(s.id).map((t) => h('option', { value: t.id, selected: t.id === selected }, t.outline ? `${t.title} (đề cương)` : t.title))));
     return [h('option', { value: '' }, '— không gắn chủ đề —'), ...groups];
   }
 

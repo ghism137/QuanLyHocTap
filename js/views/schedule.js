@@ -325,7 +325,7 @@
     }, 'Đã thêm giai đoạn');
 
     return h('div.panel',
-      h('div.panel-head', h('h2', 'Lộ trình'), h('span.dim', tl.week > 0 ? `tuần ${tl.week}/${totalW}${tl.phase ? ' · ' + tl.phase.name : ''}` : `bắt đầu sau ${-tl.days} ngày`)),
+      h('div.panel-head', h('h2', 'Lộ trình'), h('span.dim', tl.phase?.manual ? `đang ở ${tl.phase.id} · ${tl.phase.name} (chọn tay)` : tl.week > 0 ? `tuần ${tl.week}/${totalW}${tl.phase ? ' · ' + tl.phase.name : ''}` : `bắt đầu sau ${-tl.days} ngày`)),
       h('div.phase-bar', segs, nowPct != null ? h('div.now', { style: { left: `${nowPct}%` } }) : null),
       h('div.weeks', weeks),
       h('div.legend', { style: { marginTop: '6px' } }, h('span', '■ đã qua'), h('span.amber', '■ tuần nhẹ (50%)'), h('span', '□ khung = tuần này')),
@@ -333,7 +333,11 @@
       h('div.row', { style: { alignItems: 'flex-end' } },
         h('label.field', h('span.label', 'Ngày bắt đầu'), h('input', { type: 'date', value: st().startDate, onchange: (e) => { if (e.target.value) { S.setSetting('startDate', e.target.value); LT.app.render(); } } })),
         h('label.field', h('span.label', 'Tuần nhẹ mỗi … tuần (0 = không)'), h('input', { type: 'number', min: 0, max: 12, value: st().lightWeekEvery, style: { width: '80px' }, onchange: (e) => { S.setSetting('lightWeekEvery', LT.clamp(Number(e.target.value) || 0, 0, 12)); LT.app.render(); } })),
-        h('label.field', h('span.label', 'Số tuần dự kiến cho Thuật toán'), h('input', { type: 'number', min: 4, max: 200, value: st().plannedWeeks?.algo || 40, style: { width: '80px' }, onchange: (e) => S.setSetting('plannedWeeks', { ...st().plannedWeeks, algo: Number(e.target.value) || 40 }) }))),
+        // Lịch học không đều: chọn tay giai đoạn đang ở thay vì suy từ ngày bắt đầu + số tuần
+        h('label.field', h('span.label', 'Giai đoạn hiện tại'), h('select', { 'aria-label': 'Giai đoạn hiện tại', onchange: (e) => { S.setSetting('currentPhase', e.target.value || null); LT.app.render(); } },
+          h('option', { value: '', selected: !tl.phase?.manual }, 'Tự tính theo ngày'),
+          phases.map((p) => h('option', { value: p.id, selected: tl.phase?.manual && tl.phase.id === p.id }, `${p.id} · ${p.name}`))))),
+      h('p.faint', { style: { fontSize: '12px', margin: '6px 0 0' } }, 'Số tuần chỉ là ước lượng. Khi lịch học thất thường, chọn tay giai đoạn đang học: Rừng, ticker và Roadmap theo giai đoạn đó, không theo ngày.'),
       h('div.gap-m'),
       h('div.row', h('div.label', { style: { flex: '1' } }, `Giai đoạn — ${phases.length} giai đoạn, ${totalW} tuần`),
         own ? LT.confirmButton('Về mặc định', 'Bấm lần nữa để về mặc định', () => { S.setSetting('phases', null); LT.toast('Đã về các giai đoạn mặc định'); LT.app.render(); }, 'btn.small.ghost') : null,

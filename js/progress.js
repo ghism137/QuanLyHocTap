@@ -1,7 +1,8 @@
 /* Tính tiến độ.
  *  p_t = α·(checkpoint đạt / tổng) + (1−α)·(Σ s_q trên bài cốt lõi / số bài cốt lõi),  s_q = 1 (AC), 0.5 (AC nhờ gợi ý)
- *  P   = Σ h_t p_t / Σ h_t                      (trung bình theo giờ ước tính)
- *  ρ   = P / E,  E = tuần đã học / tuần dự kiến   (bỏ tuần nhẹ)
+ *        (chủ đề không có bài cốt lõi, như chủ đề đề cương, thì p_t = checkpoint đạt / tổng)
+ *  P   = Σ h_t p_t / Σ h_t                      (trung bình theo giờ ước tính, chỉ chủ đề chi tiết)
+ *  Không có chỉ số nhịp theo lịch: lịch học không đều nên tiến độ đo bằng chủ đề xong và giờ đã học.
  */
 (function () {
   const LT = window.LT;
@@ -9,15 +10,53 @@
 
   function subjectContent(id) { return LT.data.content[id] || null; }
   function allTopics(subjectId = 'algo') { return subjectContent(subjectId)?.topics || []; }
+
+  /** 'T1·la-eigen' → 'la-eigen' (id chủ đề là duy nhất giữa các môn nên bỏ mã môn vẫn tra được) */
+  const pid = (p) => (p.includes('·') ? p.split('·')[1] : p);
+
+  /** Chủ đề đề cương (bậc `locked`, phần tử `topics` là object) ở dạng chủ đề rút gọn: có tier, 2 checkpoint
+   *  sinh từ dòng Làm/Hiểu (id cố định `lam`, `hieu` — bản chi tiết sau này giữ hai id này), không có bài tập. */
+  function outlineCheckpoints(x) {
+    const cps = [];
+    if (x.practice || !x.understand) cps.push({ id: 'lam', text: x.practice || 'Hoàn thành phần thực hành của chủ đề', evidence: 'đầu ra của dòng Làm: link code/notebook, ảnh lời giải, hoặc mô tả trong Ghi chú' });
+    if (x.understand) cps.push({ id: 'hieu', text: `Trả lời được các câu Hiểu: ${x.understand}`, evidence: 'câu trả lời tự viết trong Ghi chú, không nhìn tài liệu' });
+    return cps;
+  }
+  let olCache = null;
+  function outlineIndex() {
+    if (olCache) return olCache;
+    olCache = {};
+    for (const [sid, c] of Object.entries(LT.data.content)) {
+      olCache[sid] = [];
+      for (const tier of c.tiers || []) {
+        if (!tier.locked) continue;
+        for (const x of tier.topics || []) {
+          if (!x || typeof x !== 'object') continue;
+          olCache[sid].push({ ...x, outline: true, tier: tier.key, title_en: x.title_en || '', hours: x.hours || 1,
+            prereqRaw: x.prereq || [], prereq: (x.prereq || []).map(pid), problems: [], checkpoints: outlineCheckpoints(x) });
+        }
+      }
+    }
+    return olCache;
+  }
+  const outlineTopics = (subjectId) => outlineIndex()[subjectId] || [];
+  /** Mọi chủ đề học được của một môn: chi tiết trước, rồi đề cương */
+  const studyTopics = (subjectId) => [...allTopics(subjectId), ...outlineTopics(subjectId)];
+
   function topicById(id) {
     for (const sub of Object.values(LT.data.content)) {
       const t = sub.topics.find((x) => x.id === id);
+      if (t) return t;
+    }
+    for (const list of Object.values(outlineIndex())) {
+      const t = list.find((x) => x.id === id);
       if (t) return t;
     }
     return null;
   }
   function subjectOfTopic(id) {
     for (const [sid, sub] of Object.entries(LT.data.content)) if (sub.topics.some((x) => x.id === id)) return sid;
+    for (const [sid, list] of Object.entries(outlineIndex())) if (list.some((x) => x.id === id)) return sid;
     return null;
   }
 
@@ -33,6 +72,8 @@
     const coreScore = core.reduce((a, p) => a + probScore(S().problem(p.pid).status), 0);
     const a = cps.length ? cpDone / cps.length : 0;
     const b = core.length ? coreScore / core.length : 0;
+    if (!core.length) return a;
+    if (!cps.length) return b;
     return alpha * a + (1 - alpha) * b;
   }
 
@@ -41,11 +82,11 @@
     if (!H) return 0;
     return topics.reduce((a, t) => a + (t.hours || 1) * topicProgress(t), 0) / H;
   }
-  const tierProgress = (subjectId, tierKey) => weighted(allTopics(subjectId).filter((t) => t.tier === tierKey));
+  const tierProgress = (subjectId, tierKey) => weighted(studyTopics(subjectId).filter((t) => t.tier === tierKey));
   const subjectProgress = (subjectId) => weighted(allTopics(subjectId));
 
   function isUnlocked(t) {
-    return (t.prereq || []).every((p) => ['done', 'skip'].includes(S().topic(p).status));
+    return (t.prereq || []).every((p) => ['done', 'skip'].includes(S().topic(pid(p)).status));
   }
   function canMarkDone(t) {
     return (t.checkpoints || []).every((c) => S().checkpoint(t.id, c.id).done);
@@ -57,7 +98,7 @@
     return Array.isArray(own) && own.length ? own : LT.data.schedule.phases;
   }
 
-  /** Thông tin tuần theo ngày bắt đầu lộ trình */
+  /** Thông tin tuần theo ngày bắt đầu lộ trình. Giai đoạn chọn tay ở Lịch (settings.currentPhase) thắng giai đoạn tính theo ngày. */
   function timeline(now = new Date()) {
     const st = S().state.settings;
     const start = LT.parseDay(st.startDate);
@@ -71,15 +112,50 @@
       if (week > acc && week <= acc + p.weeks) { phase = { ...p, weekInPhase: week - acc }; break; }
       acc += p.weeks;
     }
+    const fixed = st.currentPhase && phases().find((p) => p.id === st.currentPhase);
+    if (fixed) phase = { ...fixed, manual: true };
     return { start, days, week, isLight, studyWeeks, phase };
   }
 
-  function pace(subjectId = 'algo') {
-    const tl = timeline();
-    const planned = S().state.settings.plannedWeeks?.[subjectId] || 40;
-    const E = LT.clamp(tl.studyWeeks / planned, 0, 1);
-    const P = subjectProgress(subjectId);
-    return { P, E, rho: E > 0.005 ? P / E : null };
+  // ---------- hoạt động học (không phụ thuộc lịch) ----------
+  const STARTED = ['learning', 'done', 'skip'];
+  /** Phút đã học theo môn từ các phiên có gắn chủ đề: {sid: {min, last}} (last = dayKey phiên gần nhất) */
+  function minutesBySubject(list = S().state.sessions) {
+    const out = {};
+    for (const s of list) {
+      if (!s.topic) continue;
+      const sid = subjectOfTopic(s.topic); if (!sid) continue;
+      const o = out[sid] || (out[sid] = { min: 0, last: null });
+      o.min += s.actual || 0;
+      const d = LT.dayKey(new Date(s.start)); if (!o.last || d > o.last) o.last = d;
+    }
+    return out;
+  }
+  /** Đếm trạng thái chủ đề (chi tiết + đề cương) của một môn hoặc mọi môn */
+  function topicCounts(subjectId) {
+    const ids = subjectId ? [subjectId] : LT.data.subjects.map((s) => s.id);
+    const c = { total: 0, none: 0, learning: 0, done: 0, skip: 0 };
+    for (const sid of ids) for (const t of studyTopics(sid)) { c.total++; c[S().topic(t.id).status || 'none']++; }
+    return c;
+  }
+  /** Chủ đề đang học ở mọi môn, mới đụng tới gần nhất trước */
+  function learningTopics(filter = () => true) {
+    const out = [];
+    for (const s of LT.data.subjects) if (filter(s)) for (const t of studyTopics(s.id)) if (S().topic(t.id).status === 'learning') out.push(t);
+    return out.sort((a, b) => (S().topic(b.id).at || 0) - (S().topic(a.id).at || 0));
+  }
+  /** Đề xuất bắt đầu: chủ đề đầu tiên chưa học, đủ tiên quyết của từng môn. Ưu tiên môn đã bắt đầu học;
+   *  chưa môn nào bắt đầu thì theo thứ tự môn trong subjects.yaml. */
+  function freshTopics(n = 3, filter = () => true) {
+    const subs = LT.data.subjects.filter((s) => filter(s) && studyTopics(s.id).length);
+    const begun = subs.filter((s) => studyTopics(s.id).some((t) => STARTED.includes(S().topic(t.id).status)));
+    const out = [];
+    for (const s of begun.length ? begun : subs) {
+      const t = studyTopics(s.id).find((x) => (S().topic(x.id).status || 'none') === 'none' && isUnlocked(x));
+      if (t) out.push(t);
+      if (out.length >= n) break;
+    }
+    return out;
   }
 
   /** Ngoại lệ cho riêng một ngày (màn Lịch): {minutes, plan} hoặc null */
@@ -187,5 +263,5 @@
     return ts.length ? ts[ts.length - 1] : null;
   }
 
-  LT.progress = { allTopics, topicById, subjectOfTopic, topicProgress, tierProgress, subjectProgress, isUnlocked, canMarkDone, timeline, phases, distribute, blockMins, dayStart, pace, targetMinutes, weekTargetMinutes, todayBlocks, dayBlocks, planFor, dayOverride, dueReviews, priority, latestTest, DEPENDS };
+  LT.progress = { allTopics, outlineTopics, studyTopics, prereqId: pid, topicById, subjectOfTopic, topicProgress, tierProgress, subjectProgress, isUnlocked, canMarkDone, timeline, phases, distribute, blockMins, dayStart, minutesBySubject, topicCounts, learningTopics, freshTopics, targetMinutes, weekTargetMinutes, todayBlocks, dayBlocks, planFor, dayOverride, dueReviews, priority, latestTest, DEPENDS };
 })();

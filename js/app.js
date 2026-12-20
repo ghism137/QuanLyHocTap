@@ -68,15 +68,15 @@
     const tl = P.timeline();
     const wk = A.metrics(A.lastDays(7));
     const today = A.lastDays(1).reduce((a, s) => a + (s.actual || 0), 0);
-    const pace = P.pace('algo');
+    const tc = P.topicCounts();
     const active = LT.store.getActive();
     const items = [
-      tl.week > 0 ? ['Tuần', String(tl.week).padStart(2, '0') + (tl.phase ? ' · ' + tl.phase.id : '')] : ['Bắt đầu sau', `${-tl.days} ngày`],
+      tl.phase?.manual ? ['Giai đoạn', tl.phase.id] : tl.week > 0 ? ['Tuần', String(tl.week).padStart(2, '0') + (tl.phase ? ' · ' + tl.phase.id : '')] : ['Bắt đầu sau', `${-tl.days} ngày`],
       ['Hôm nay', `${LT.fmtMin(today)}/${LT.fmtMin(P.targetMinutes())}`],
       ['7 ngày', `${wk.H.toFixed(1)}h`],
       ['Hiệu dụng', `${wk.Heff.toFixed(1)}h`],
-      ['Thuật toán', LT.pct(pace.P)],
-      ['Nhịp', pace.rho == null ? '—' : pace.rho.toFixed(2)],
+      ['Đang học', `${tc.learning} chủ đề`],
+      ['Xong', `${tc.done + tc.skip}/${tc.total}`],
     ];
     el.replaceChildren(...items.map(([k, v]) => h('span.tk', k + ' ', h('b', v))));
     if (active && !active.phase) {

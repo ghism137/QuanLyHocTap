@@ -7,9 +7,36 @@
   const PCLASS = { todo: 'st-none', doing: 'st-learning', ac: 'st-done', hint: 'amber', redo: 'red', skip: 'st-skip' };
   let lastTab = {};
 
-  function overview(t) {
+  /** Tiên quyết thành link; chủ đề ở môn khác ghi kèm mã môn */
+  function prereqLinks(t) {
     const P = LT.progress;
-    const prereq = (t.prereq || []).map((id) => { const x = P.topicById(id); return x ? h('a', { href: `#topic-${id}` }, x.title) : id; });
+    const own = P.subjectOfTopic(t.id);
+    return (t.prereq || []).map((raw) => {
+      const id = P.prereqId(raw); const x = P.topicById(id);
+      if (!x) return raw;
+      const sid = P.subjectOfTopic(id);
+      const code = sid !== own ? LT.data.subjects.find((s) => s.id === sid)?.code : null;
+      return h('a', { href: `#topic-${id}` }, code ? `${code} · ${x.title}` : x.title);
+    });
+  }
+
+  /** Tổng quan của chủ đề đề cương: nguồn, tiên quyết, dòng Làm và Hiểu */
+  function outlineOverview(t, sub) {
+    const prereq = prereqLinks(t);
+    const row = (label, ...v) => h('div.ol-row', h('span.label', label), h('div', ...v));
+    return h('div',
+      h('div.panel', { style: { marginBottom: '12px' } }, h('p', { style: { margin: 0 } }, 'Chủ đề này mới có ', h('b', 'đề cương'),
+        ': chưa có phần kiến thức, dạng bài và bài tập chi tiết. Vẫn theo dõi được: tick hai checkpoint (Làm, Hiểu) kèm bằng chứng, viết ghi chú, gắn phiên Focus và hỏi Claude. Khi chủ đề có nội dung chi tiết, trạng thái, checkpoint và ghi chú vẫn giữ nguyên.')),
+      h('div.ol-body',
+        t.src ? row('Nguồn', t.src) : null,
+        row('Tiên quyết', prereq.length ? prereq.flatMap((x, i) => (i ? [', ', x] : [x])) : h('span.dim', 'không')),
+        t.languages?.length ? row('Ngôn ngữ', langLabel(sub, t)) : null,
+        t.practice ? row('Làm', LT.mdEl(t.practice)) : null,
+        t.understand ? row('Hiểu', LT.mdEl(t.understand)) : null));
+  }
+
+  function overview(t) {
+    const prereq = prereqLinks(t);
     return h('div',
       prereq.length ? h('p.dim', 'Tiên quyết: ', prereq.flatMap((x, i) => (i ? [', ', x] : [x]))) : null,
       h('h2', 'Mục tiêu'), h('ol.md', (t.goals || []).map((g) => h('li', LT.mdInlineEl(g)))),
@@ -118,8 +145,10 @@
         h('button.btn', { onclick: () => run('explain', input.value.trim()) }, 'Giải thích lại'),
         h('button.btn', { onclick: () => run('quiz') }, 'Ra đề kiểm tra'),
         h('button.btn', { onclick: () => { if (!input.value.trim()) return LT.toast('Dán lời giải vào ô trước'); run('grade', input.value.trim()); } }, 'Chấm lời giải (L0–L3)')),
-      h('div.row', { style: { margin: '8px 0' } }, h('span.dim', 'Gợi ý cho bài'), probSel,
-        [1, 2, 3].map((lv) => h('button.btn.small', { onclick: () => run('hint', input.value.trim() || probSel.value, lv) }, `cấp ${lv}`))),
+      t.problems.length ? h('div.row', { style: { margin: '8px 0' } }, h('span.dim', 'Gợi ý cho bài'), probSel,
+        [1, 2, 3].map((lv) => h('button.btn.small', { onclick: () => run('hint', input.value.trim() || probSel.value, lv) }, `cấp ${lv}`)))
+        : h('div.row', { style: { margin: '8px 0' } }, h('span.dim', 'Gợi ý cho phần Làm (hoặc đoạn trong ô)'),
+          [1, 2, 3].map((lv) => h('button.btn.small', { onclick: () => run('hint', input.value.trim() || t.practice || t.title, lv) }, `cấp ${lv}`))),
       input, out, h('div.row', { style: { marginTop: '8px' } }, saveBtn));
   }
 
@@ -156,24 +185,25 @@
           h('span.sep', '/'), h('a', { href: `#module-${sid}`, onclick: () => setTimeout(() => document.getElementById(`tier-${tier.key}`)?.scrollIntoView(), 50) }, tier.name)),
         h('div.topic-head',
           h('div.title', h('div.row', h('span.rank.' + tier.color, tier.rank), h('span.stars', { title: `Độ khó ${t.stars}/5` }, LT.stars(t.stars))),
-            h('h1', t.title), h('div.dim', t.title_en, ` · ${t.hours} giờ ước tính · ${t.problems.length} bài · ${t.checkpoints.length} checkpoint`)),
+            h('h1', t.title), h('div.dim', t.outline ? `Đề cương · chưa soạn nội dung chi tiết · ${t.checkpoints.length} checkpoint` : [t.title_en, ` · ${t.hours} giờ ước tính · ${t.problems.length} bài · ${t.checkpoints.length} checkpoint`])),
           h('div.topic-actions', prog, statusSel, h('button.btn.cta', { onclick: () => LT.app.go('focus', { topic: t.id, block: 'K2' }) }, LT.icon('play'), 'Focus chủ đề này'))),
         progBar);
       if (st === 'none' && !P.isUnlocked(t)) root.append(h('p.amber', 'Chưa đủ tiên quyết — vẫn xem và học được, nhưng nên học các chủ đề tiên quyết trước.'));
 
-      const TABS = [['overview', 'Tổng quan'], ['patterns', 'Dạng bài'], ['problems', 'Bài tập'], ['checkpoints', 'Checkpoint'], ['lang', langLabel(sub, t)], ['notes', 'Ghi chú'], ['ask', 'Hỏi Claude']];
+      const TABS = t.outline ? [['overview', 'Tổng quan'], ['checkpoints', 'Checkpoint'], ['notes', 'Ghi chú'], ['ask', 'Hỏi Claude']]
+        : [['overview', 'Tổng quan'], ['patterns', 'Dạng bài'], ['problems', 'Bài tập'], ['checkpoints', 'Checkpoint'], ['lang', langLabel(sub, t)], ['notes', 'Ghi chú'], ['ask', 'Hỏi Claude']];
       const body = h('div');
       const tabBar = h('div.tabs');
       const show = (key) => {
         lastTab[t.id] = key;
         [...tabBar.children].forEach((b) => b.classList.toggle('active', b.dataset.k === key));
         const refresh = () => { refreshHead(); show(key); };
-        const builders = { overview: () => overview(t), patterns: () => patternsTab(t), problems: () => problemsTab(t, refresh, sub), checkpoints: () => checkpointsTab(t, refresh), lang: () => langTab(t, sub), notes: () => notesTab(t), ask: () => askTab(t) };
+        const builders = { overview: () => (t.outline ? outlineOverview(t, sub) : overview(t)), patterns: () => patternsTab(t), problems: () => problemsTab(t, refresh, sub), checkpoints: () => checkpointsTab(t, refresh), lang: () => langTab(t, sub), notes: () => notesTab(t), ask: () => askTab(t) };
         body.replaceChildren(builders[key]());
       };
       TABS.forEach(([k, l]) => tabBar.append(h('button', { 'data-k': k, onclick: () => show(k) }, l)));
       root.append(tabBar, body);
-      show(lastTab[t.id] || 'overview');
+      show(TABS.some(([k]) => k === lastTab[t.id]) ? lastTab[t.id] : 'overview');
     },
   };
 })();
