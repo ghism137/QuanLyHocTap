@@ -117,10 +117,13 @@
     b.textContent = TXT[m] || 'LOCAL';
     b.classList.toggle('sync', m === 'sync');
     b.classList.toggle('warn', m === 'connecting' || m === 'error');
-    b.title = m === 'sync' ? 'Đồng bộ theo tài khoản claude.ai'
-      : m === 'connecting' ? 'Đang kết nối kho dữ liệu claude.ai; thay đổi vẫn được giữ và sẽ gửi khi kết nối xong' + (err ? ` (${err})` : '')
-      : m === 'error' ? 'Chưa gửi được lên claude.ai, sẽ thử lại: ' + err
-      : 'Lưu trong trình duyệt này';
+    const where = LT.store.backend === 'firebase' ? `Firebase (${LT.cloud?.user?.email || 'Google'})` : 'tài khoản claude.ai';
+    b.title = m === 'sync' ? 'Đồng bộ theo ' + where
+      : m === 'connecting' ? `Đang kết nối ${where}; thay đổi vẫn được giữ và sẽ gửi khi kết nối xong` + (err ? ` (${err})` : '')
+      : m === 'error' ? `Chưa gửi được lên ${where}, sẽ thử lại: ` + err
+      : LT.cloud?.configured ? 'Chỉ lưu trên trình duyệt này: vào Hồ sơ → Đồng bộ để đăng nhập Google' : 'Chỉ lưu trên trình duyệt này';
+    b.style.cursor = m === 'local' && LT.cloud?.configured ? 'pointer' : '';
+    b.onclick = m === 'local' && LT.cloud?.configured ? () => { location.hash = '#profile'; } : null;
   }
 
   // Dữ liệu đổi từ nơi khác (tab/app khác): vẽ lại, nhưng không cắt ngang khi đang gõ
@@ -132,7 +135,8 @@
     if (typing()) redrawLater = true; else render();
   });
   document.addEventListener('focusout', () => { if (redrawLater) { redrawLater = false; setTimeout(() => { if (!typing()) render(); else redrawLater = true; }, 0); } });
-  LT.store.onStatus(() => setBadge());
+  // Trang Hồ sơ hiện trạng thái đồng bộ: vẽ lại khi trạng thái đổi
+  LT.store.onStatus(() => { setBadge(); if (/^#profile\b/.test(location.hash) && !typing()) render(); });
 
   LT.app = { render, applyTheme, go, ticker };
 

@@ -1,0 +1,7 @@
+{
+  "firestore": { "rules": "firestore.rules" },
+  "hosting": {
+    "public": ".",
+    "ignore": ["firebase.json", "firestore.rules", "**/.*", "**/node_modules/**", "content-src/**", "scripts/**", "tests/**", "docs/**", "server.js", "package.json", "package-lock.json", "metadata.json", "*.md", "content/data.json", "content/links.txt"]
+  }
+}

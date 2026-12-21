@@ -183,18 +183,40 @@
   }
   const stripTs = (b) => { const { _ts, ...rest } = b || {}; return rest; };
 
-  async function connect() {
-    if (!window.claude || typeof window.claude.use !== 'function') return false;
-    try {
-      const [db, user] = await Promise.all([window.claude.use('db'), window.claude.use('user')]);
-      if (!db || !user) return false;
-      const uid = await user.id();
-      if (!uid) return false;
-      remoteCol = db.collection('data/users/' + uid);
-    } catch (e) {
-      console.warn('Không dùng được db, chạy chế độ local:', e && (e.code || e.message));
-      return false;
+  let backend = 'local';   // 'claude' | 'firebase' | 'local'
+  let connecting = null;
+
+  /** Kho dữ liệu dùng được: kho của claude.ai nếu đang chạy trên claude.ai, Firebase nếu đã cấu hình và đăng nhập */
+  async function openRemote() {
+    if (window.claude && typeof window.claude.use === 'function') {
+      try {
+        const [db, user] = await Promise.all([window.claude.use('db'), window.claude.use('user')]);
+        if (!db || !user) return null;
+        const uid = await user.id();
+        if (!uid) return null;
+        backend = 'claude';
+        return db.collection('data/users/' + uid);
+      } catch (e) {
+        console.warn('Không dùng được db, chạy chế độ local:', e && (e.code || e.message));
+        return null;
+      }
     }
+    if (LT.cloud && LT.cloud.configured && (await LT.cloud.init())) {
+      const col = LT.cloud.collection();
+      if (col) { backend = 'firebase'; return col; }
+    }
+    return null;
+  }
+
+  function connect() {
+    if (!connecting) connecting = connectOnce().finally(() => { connecting = null; });
+    return connecting;
+  }
+
+  async function connectOnce() {
+    remoteCol = await openRemote();
+    if (!remoteCol) { backend = 'local'; synced = false; setMode('local'); return false; }
+    const col = remoteCol;
     setMode('connecting');
     // db có thể chậm: không bỏ cuộc sau một lần chờ, thử lại với khoảng chờ tăng dần
     for (let i = 0; ; i++) {
@@ -205,6 +227,7 @@
         if (changed.length) listeners.forEach((fn) => fn(changed, { remote: true }));
         return true;
       } catch (e) {
+        if (remoteCol !== col) return false; // đã đăng xuất / đổi tài khoản trong lúc chờ
         console.warn('đọc db lỗi, thử lại', e);
         setMode('connecting', String(e && (e.message || e.code) || e));
         await sleep(Math.min(30000, 2000 * 2 ** i));
@@ -248,6 +271,9 @@
       if (dirty.size) flush();
     } catch (e) { console.warn('đọc db lỗi', e); }
   }
+  // Đăng nhập / đăng xuất Firebase: kết nối lại (đăng xuất thì về LOCAL, dữ liệu trên máy giữ nguyên)
+  if (LT.cloud && LT.cloud.configured) LT.cloud.onUser(() => { remoteCol = null; synced = false; connect(); });
+
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') refresh(); });
   window.addEventListener('focus', refresh);
   setInterval(refresh, 60000);
@@ -341,6 +367,7 @@
     state,
     get mode() { return mode; },
     get lastError() { return lastError; },
+    get backend() { return backend; },
     onStatus: (fn) => { statusFns.add(fn); return () => statusFns.delete(fn); },
     refresh,
     onChange: (fn) => { listeners.add(fn); return () => listeners.delete(fn); },

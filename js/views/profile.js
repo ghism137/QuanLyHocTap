@@ -80,8 +80,31 @@
             h('input', { type: 'number', min: 0, max: 1, step: 0.05, value: st.alpha ?? 0.6, style: { width: '90px' }, onchange: (e) => S.setSetting('alpha', LT.clamp(Number(e.target.value), 0, 1)) }))),
         h('p.faint', { style: { fontSize: '12px', marginBottom: 0 } }, 'Tiến độ chủ đề p = α × (checkpoint đạt) + (1 − α) × (điểm bài cốt lõi).'));
 
+      // ---------- đồng bộ: claude.ai hoặc Firebase ----------
+      const C = LT.cloud;
+      const syncPanel = h('div.panel', h('div.panel-head', h('h2', 'Đồng bộ'), h('span.mono.dim', S.backend === 'claude' ? 'claude.ai' : S.backend === 'firebase' ? 'Firebase' : 'chỉ trên máy')),
+        S.backend === 'claude'
+          ? h('p.dim', 'Đang chạy trên claude.ai: dữ liệu tự đồng bộ theo tài khoản claude.ai.')
+          : !C || !C.configured
+            ? h('div', h('p.dim', 'Bản này chỉ lưu trong trình duyệt. Để đồng bộ khi chạy ngoài claude.ai (localhost, AI Studio, trang web riêng), điền cấu hình Firebase vào js/firebase-config.js (xem docs/firebase.md).'))
+            : C.user
+              ? h('div.row', { style: { gap: '10px', flexWrap: 'wrap', alignItems: 'center' } },
+                  h('span', 'Đăng nhập: ', h('b', C.user.email || C.user.uid)),
+                  h('span.mono.' + (S.mode === 'sync' ? 'st-done' : 'dim'), S.mode === 'sync' ? 'đã đồng bộ' : S.mode === 'connecting' ? 'đang kết nối…' : S.mode === 'error' ? 'lỗi: ' + S.lastError : S.mode),
+                  h('span.spacer'),
+                  LT.confirmButton('Đăng xuất', 'Bấm lần nữa để đăng xuất', async () => { await C.signOut(); LT.toast('Đã đăng xuất: dữ liệu trên máy vẫn giữ'); LT.app.render(); }, 'btn.small.ghost'))
+              : h('div',
+                  h('p.dim', 'Đăng nhập Google để lưu dữ liệu lên Firebase và dùng chung trên mọi máy. Dữ liệu đang có trên máy này sẽ được gộp lên.'),
+                  C.lastError ? h('p.red', { style: { fontSize: '12px' } }, 'Lần trước lỗi: ' + C.lastError) : null,
+                  h('button.btn.cta', { type: 'button', onclick: async (e) => {
+                    e.target.disabled = true;
+                    try { await C.signIn(); LT.toast('Đã đăng nhập, đang đồng bộ…'); LT.app.render(); }
+                    catch (err) { LT.toast('Không đăng nhập được: ' + (err.code || err.message)); e.target.disabled = false; }
+                  } }, 'Đăng nhập Google')));
+
       // ---------- dữ liệu: xuất, gộp, sao lưu ----------
       const sync = S.mode === 'sync';
+      const where = S.backend === 'firebase' ? 'Firebase' : 'claude.ai';
       // Tải file bị chặn trong khung artifact của claude.ai → luôn có thêm nút sao chép và ô hiển thị JSON.
       const exportBox = h('textarea', { readonly: true, style: { display: 'none', minHeight: '100px', marginTop: '8px' } });
       const exportBtn = h('button.btn', { type: 'button', onclick: () => {
@@ -105,10 +128,10 @@
         try {
           const r = S.mergeJSON(mergeIn.value);
           LT.app.applyTheme(); LT.app.render();
-          LT.toast(`Đã gộp: ${r.summary}` + (sync ? ' — đang gửi lên claude.ai…' : ''));
+          LT.toast(`Đã gộp: ${r.summary}` + (sync ? ` — đang gửi lên ${where}…` : ''));
           if (sync) waitSynced();
         } catch (err) { LT.toast('Không gộp được: ' + err.message); }
-      } }, sync ? 'Gộp và gửi lên claude.ai' : 'Gộp vào dữ liệu trên máy');
+      } }, sync ? `Gộp và gửi lên ${where}` : 'Gộp vào dữ liệu trên máy');
       const overwriteBtn = LT.confirmButton('Ghi đè toàn bộ bằng JSON này', 'Bấm lần nữa: thay hết dữ liệu hiện tại', () => {
         try { S.importJSON(mergeIn.value); LT.toast('Đã ghi đè dữ liệu (có bản sao lưu để khôi phục)'); LT.app.applyTheme(); LT.app.render(); if (sync) waitSynced(); }
         catch (err) { LT.toast('Không nhập được: ' + err.message); }
@@ -132,8 +155,8 @@
         mergeIn.value = await f.text(); doPreview(); e.target.value = '';
       } });
       function waitSynced(t0 = Date.now()) {
-        if (!S.syncPending) return LT.toast('Đã gửi lên claude.ai ✓');
-        if (Date.now() - t0 > 20000) return LT.toast('Chưa gửi xong lên claude.ai — dữ liệu vẫn ở trên máy, sẽ thử lại khi có thay đổi tiếp');
+        if (!S.syncPending) return LT.toast(`Đã gửi lên ${where} ✓`);
+        if (Date.now() - t0 > 20000) return LT.toast(`Chưa gửi xong lên ${where} — dữ liệu vẫn ở trên máy, sẽ thử lại khi có thay đổi tiếp`);
         setTimeout(() => waitSynced(t0), 500);
       }
 
@@ -145,7 +168,7 @@
         }, 'btn.small')) : null;
 
       const data = h('div.panel', h('h2', 'Dữ liệu'),
-        h('p', { style: { marginTop: 0 } }, 'Đang lưu: ', sync ? h('b.green', 'đồng bộ theo tài khoản claude.ai') : h('b.amber', 'chỉ trong trình duyệt này (localStorage)')),
+        h('p', { style: { marginTop: 0 } }, 'Đang lưu: ', sync ? h('b.green', S.backend === 'firebase' ? `đồng bộ qua Firebase (${LT.cloud?.user?.email || 'Google'})` : 'đồng bộ theo tài khoản claude.ai') : h('b.amber', 'chỉ trong trình duyệt này (localStorage)')),
         h('div.label', 'Xuất'),
         h('div.row', exportBtn, copyBtn), exportBox,
         h('div.gap-m'),
@@ -178,7 +201,7 @@
         appBody.className = 'app-body';
         if (state === 'app') return appBody.replaceChildren(p(h('b.green', 'Đang chạy như ứng dụng trên máy tính.'), ' Dữ liệu dùng chung với bản trên claude.ai.'));
         if (state === 'none') return appBody.replaceChildren(
-          p('Bản này đang chạy ', sync ? 'trên claude.ai nhưng chưa được cấp quyền cài app.' : 'trên máy (localStorage), không cài thành app được.'),
+          p('Bản này đang chạy ', S.backend === 'claude' ? 'trên claude.ai nhưng chưa được cấp quyền cài app.' : S.backend === 'firebase' ? 'ngoài claude.ai (đồng bộ qua Firebase). Nút cài app chỉ có ở bản claude.ai; ở trình duyệt có thể dùng "Cài đặt trang" của Chrome.' : 'trên máy (localStorage), không cài thành app được.'),
           p(h('span.dim', 'Mở bản trên claude.ai trong ứng dụng Claude trên máy tính rồi bấm "Cài thành ứng dụng" ở đây: '), h('a', { href: D.ARTIFACT_URL, target: '_blank', rel: 'noopener' }, 'mở bản claude.ai')));
         if (state === 'available') return appBody.replaceChildren(
           p('Cài trang này thành app riêng (cửa sổ và biểu tượng riêng). App dùng chung dữ liệu với bản trên claude.ai nên không cần gộp JSON.'),
@@ -202,6 +225,7 @@
         h('div.panel', h('div.panel-head', h('h2', 'Hướng nghề'), h('a.dim', { href: '#tests' }, 'xem độ ưu tiên')),
           h('p.dim', { style: { marginTop: 0, fontSize: '13px' } }, 'Ảnh hưởng tới trọng số w_m khi tính độ ưu tiên học tiếp ở màn Kiểm tra.'), roleCards),
         h('div.gap-m'), collection,
+        h('div.gap-m'), syncPanel,
         h('div.gap-m'),
         h('div.grid.g2', { style: { alignItems: 'start' } }, h('div.stack', prefs, appPanel, danger), data),
         h('div.gap-m'), logPanel);
