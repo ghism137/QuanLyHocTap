@@ -46,14 +46,19 @@ Mở trang → **Hồ sơ → Đồng bộ → Đăng nhập Google**. Dữ li�
 
 ## Đưa lên Firebase Hosting (khuyến nghị thay cho bản xem trước của AI Studio)
 
+Project đang dùng: `time-manager-added` (dùng chung với QuanLyThoiGian), ghi trong `.firebaserc`.
+Trang lên một **site Hosting riêng** `quanlyhoctap-ghism` (khai báo trong `firebase.json`) để không đè trang của QuanLyThoiGian.
+
 ```bash
 npm install -g firebase-tools
 firebase login
-firebase use --add            # chọn project vừa tạo
-firebase deploy               # đẩy trang và firestore.rules
+firebase hosting:sites:create quanlyhoctap-ghism   # một lần; tên đã có người dùng thì đổi tên khác và sửa "site" trong firebase.json
+firebase deploy --only hosting
 ```
 
-`firebase.json` đã loại các file không cần (content-src, scripts, tests…).
+Luôn dùng `--only hosting`. `firebase.json` cố ý **không** khai báo Firestore để lệnh deploy không ghi đè rules của QuanLyThoiGian;
+rules của QuanLyHocTap (`firestore.rules`) được dán tay vào console.
+Site mới cần được thêm vào Authentication → Settings → Authorized domains (`quanlyhoctap-ghism.web.app`).
 
 ## Lưu ý về Google AI Studio
 
