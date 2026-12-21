@@ -9,10 +9,16 @@ Hai kho này **tách biệt**: dữ liệu trên claude.ai không tự sang Fire
 
 - **Firestore**: cơ sở dữ liệu dạng document của Google, gọi thẳng từ trình duyệt, không cần tự viết máy chủ.
 - **Authentication**: đăng nhập bằng tài khoản Google; mỗi người có một `uid`.
-- **Security Rules** (`firestore.rules`): luật chạy trên máy chủ của Google, chỉ cho `uid` đọc/ghi `users/{uid}/...`. Đây là thứ bảo vệ dữ liệu, nên cấu hình web (`apiKey`…) để công khai trong code là bình thường.
+- **Security Rules** (`firestore.rules`): luật chạy trên máy chủ của Google, chỉ cho `uid` đọc/ghi `quanlyhoctap/{uid}/...`. Đây là thứ bảo vệ dữ liệu, nên cấu hình web (`apiKey`…) để công khai trong code là bình thường.
 - **Hosting** (tuỳ chọn): đưa trang lên địa chỉ `https://<project>.web.app`, miễn phí.
 
 Gói miễn phí (Spark) đủ cho một người: khoảng 50k lượt đọc và 20k lượt ghi mỗi ngày. Trang đọc toàn bộ vài document khi mở, mỗi 60 giây và trước mỗi lần ghi, nên dùng thường ngày chỉ vài nghìn lượt.
+
+## Dùng lại project Firebase đã có
+
+Được. Dữ liệu nằm ở nhánh riêng `quanlyhoctap/{uid}/docs/...` nên không đụng dữ liệu app khác. Chỉ cần:
+Firestore đã có thì **thêm** khối `match /quanlyhoctap/...` vào rules sẵn có (không xoá khối khác);
+Authentication đã bật Google thì giữ nguyên; thêm một web app mới (hoặc dùng lại cấu hình web app có sẵn).
 
 ## Tạo project (một lần, ~5 phút)
 

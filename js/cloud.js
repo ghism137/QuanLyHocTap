@@ -1,10 +1,12 @@
 /* Đồng bộ qua Firebase (Firestore + đăng nhập Google) khi trang chạy ngoài claude.ai.
- * Dữ liệu: users/{uid}/docs/{core | notes | sessions-YYYY-MM}, cùng dạng document như kho của claude.ai,
+ * Dữ liệu: quanlyhoctap/{uid}/docs/{core | notes | sessions-YYYY-MM}, cùng dạng document như kho của claude.ai,
  * nên store.js dùng chung logic gộp. SDK chỉ được tải khi đã điền js/firebase-config.js. */
 (function () {
   const LT = window.LT;
   const cfg = window.LT_FIREBASE_CONFIG;
   const onClaude = !!(window.claude && typeof window.claude.use === 'function');
+  // Nhánh riêng trong Firestore để dùng chung project với app khác mà không đụng dữ liệu của nó
+  const ROOT = 'quanlyhoctap';
   const SDK = 'https://www.gstatic.com/firebasejs/10.14.1/';
   let auth = null, fs = null, user = null, ready = null, lastError = '';
   const fns = new Set();
@@ -44,7 +46,7 @@
   /** Bộ chuyển đổi có cùng giao diện với db của claude.ai mà store.js đang dùng: get() và doc(n).set(body) */
   function collection() {
     if (!fs || !user) return null;
-    const col = fs.collection('users').doc(user.uid).collection('docs');
+    const col = fs.collection(ROOT).doc(user.uid).collection('docs');
     return {
       async get() {
         const snap = await col.get();

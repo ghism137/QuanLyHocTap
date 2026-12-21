@@ -1,8 +1,9 @@
 rules_version = '2';
-// Mỗi người chỉ đọc/ghi được dữ liệu của chính mình: users/{uid}/docs/{tên}
+// QuanLyHocTap: mỗi người chỉ đọc/ghi được dữ liệu của chính mình ở quanlyhoctap/{uid}/docs/{tên}.
+// Nếu project dùng chung với app khác: chỉ THÊM khối match quanlyhoctap vào rules sẵn có, không xoá các khối khác.
 service cloud.firestore {
   match /databases/{database}/documents {
-    match /users/{uid}/docs/{doc} {
+    match /quanlyhoctap/{uid}/docs/{doc} {
       allow read, write: if request.auth != null && request.auth.uid == uid;
     }
   }
