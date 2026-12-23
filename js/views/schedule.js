@@ -351,7 +351,7 @@
           const topic = s.topic ? LT.progress.topicById(s.topic)?.title : '';
           return h('div.sess',
             h('span.time', hm),
-            LT.forest.miniTree(s.tree || LT.forest.blockTree(s.block), !s.completed, 20),
+            h('span.sess-tree', LT.forest.miniSession(s, 22)),
             h('span.what', `${s.block || ''} ${topic || blockOf(s.block)?.name || ''}`),
             h('span.mono.dim', LT.fmtMin(s.actual || 0)));
         }))

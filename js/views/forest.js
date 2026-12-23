@@ -143,7 +143,7 @@
     const axis = h('div.timeline-axis', ['00', '06', '12', '18', '24'].map((x) => h('span', x + 'h')));
     const rows = list.map((s) => h('div.sess',
       h('span.time', hhmm(s.start)),
-      LT.forest.miniTree(LT.forest.treeOf(s), !s.completed, 18),
+      h('span.sess-tree', { title: s.completed ? LT.forest.groveLabel(LT.forest.groveOf(s.actual)) : 'bỏ ngang' }, LT.forest.miniSession(s, 22)),
       h('span.what', h('b', s.block || '—'), s.topic ? [' · ', h('a', { href: `#topic-${s.topic}` }, P.topicById(s.topic)?.title || s.topic)] : null,
         s.result || s.intent ? h('span.dim', ' · ' + (s.result || s.intent)) : null),
       h('span.mono', { style: { fontSize: '12px' } }, LT.fmtMin(s.actual || 0), ' ',
@@ -154,7 +154,7 @@
   function weekDetail(r, byDay) {
     const days = []; eachDay(r, (d) => days.push(d));
     const todayK = LT.dayKey();
-    const data = days.map((d) => { const k = LT.dayKey(d); return { d, k, m: (byDay[k] || []).reduce((a, s) => a + (s.actual || 0), 0), t: LT.progress.targetMinutes(d), n: (byDay[k] || []).filter((s) => s.completed).length }; });
+    const data = days.map((d) => { const k = LT.dayKey(d); return { d, k, m: (byDay[k] || []).reduce((a, s) => a + (s.actual || 0), 0), t: LT.progress.targetMinutes(d), n: (byDay[k] || []).reduce((a, s) => a + LT.forest.treeCount(s), 0) }; });
     const maxV = Math.max(60, ...data.map((x) => Math.max(x.m, x.t)));
     return h('div', h('h2', 'Theo ngày'), h('div.weekbars', data.map((x) => h('button.wb' + (x.k === todayK ? '.today' : ''), {
       type: 'button', title: `${x.k}: ${LT.fmtMin(x.m)} / mục tiêu ${LT.fmtMin(x.t)} · ${x.n} cây`, onclick: () => { ui.period = 'day'; ui.anchor = x.k; LT.app.render(); } },
@@ -179,7 +179,7 @@
         style: { background: m ? `color-mix(in srgb, var(--green) ${Math.round(6 + 26 * ratio)}%, var(--panel))` : null },
         onclick: () => { ui.period = 'day'; ui.anchor = k; LT.app.render(); } },
         h('span.n', String(d.getDate())),
-        h('span.minis', list.slice(0, 6).map((s) => LT.forest.miniTree(LT.forest.treeOf(s), !s.completed, 13)), list.length > 6 ? h('span.dim', { style: { fontSize: '10px', lineHeight: '13px' } }, `+${list.length - 6}`) : null),
+        h('span.minis', list.slice(0, 6).map((s) => LT.forest.miniSession(s, 15, true)), list.length > 6 ? h('span.dim', { style: { fontSize: '10px', lineHeight: '13px' } }, `+${list.length - 6}`) : null),
         h('span.m', m ? LT.fmtMin(m) : '')));
     });
     return h('div', h('h2', 'Lịch tháng'), h('div.month', ['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN'].map((x) => h('div.wd', x)), cells));
@@ -195,6 +195,7 @@
     let target = 0; eachDay(r, (d) => { target += LT.progress.targetMinutes(d); });
     const totalMin = list.reduce((a, s) => a + (s.actual || 0), 0);
     const alive = list.filter((s) => s.completed).length;
+    const trees = list.reduce((a, s) => a + F.treeCount(s), 0);
     const isCurrent = range(ui.period, todayK).from.getTime() === r.from.getTime();
     const canNext = r.to <= LT.parseDay(todayK);
 
@@ -208,13 +209,13 @@
       h('span.spacer'),
       !isCurrent ? h('button.btn.small.ghost', { type: 'button', onclick: () => set({ anchor: todayK }) }, 'Về hôm nay') : null);
 
-    const plotEl = F.plot(list, { min: { day: 4, week: 5, month: 6 }[ui.period], label: `Khu rừng ${periodLabel(ui.period, r)}: ${alive} cây sống, ${list.length - alive} cây chết` });
+    const plotEl = F.plot(list, { min: { day: 4, week: 5, month: 6 }[ui.period], label: `Khu rừng ${periodLabel(ui.period, r)}: ${trees} cây sống, ${list.length - alive} cây chết` });
     const empty = list.length ? null : h('div.forest-empty', h('b', ui.period === 'day' ? 'Chưa có cây nào' : 'Khu rừng còn trống'),
       isCurrent ? 'Bắt đầu một phiên Focus để trồng cây đầu tiên.' : 'Không có phiên học nào trong khoảng này.');
 
     const kpi = (l, v, sub) => h('div.kpi', h('div.label', l), h('div.stat', v, sub ? h('small', ' ' + sub) : null));
     const stats = h('div.forest-stats',
-      kpi('Cây', String(alive), list.length - alive ? `· ${list.length - alive} chết` : ''),
+      kpi('Cây', String(trees), list.length - alive ? `· ${list.length - alive} chết` : ''),
       kpi('Thời gian', LT.fmtMin(totalMin), target ? `/ ${LT.fmtMin(target)}` : ''),
       kpi('Hiệu dụng', `${m.Heff.toFixed(1)}h`, m.eff != null ? LT.pct(m.eff) : ''),
       kpi('Hoàn thành', m.completion != null ? LT.pct(m.completion) : '—'),
@@ -222,7 +223,7 @@
 
     // Chú giải: các loài có trong khoảng đang xem, theo thứ tự bộ sưu tập
     const cnt = {};
-    for (const s of list) if (s.completed) cnt[F.treeOf(s)] = (cnt[F.treeOf(s)] || 0) + 1;
+    for (const s of list) if (s.completed) cnt[F.treeOf(s)] = (cnt[F.treeOf(s)] || 0) + F.treeCount(s);
     const legend = list.length ? h('div.legend', F.TREES.filter((t) => cnt[t.id]).map((t) => h('span', F.miniTree(t.id, false, 16), `${t.name} ×${cnt[t.id]}`)),
       list.length - alive ? h('span', F.miniTree('round', true, 16), `bỏ ngang ×${list.length - alive}`) : null) : null;
 
@@ -242,7 +243,7 @@
       const plan = todayPlan(now);
       const tl = LT.progress.timeline(now);
       root.append(
-        h('div.page-head', h('h1', 'Khu rừng'), h('span.dim', 'mỗi phiên học là một cây')),
+        h('div.page-head', h('h1', 'Khu rừng'), h('span.dim', 'học càng lâu, cây càng lớn')),
         h('div.home', nextCard(plan, tl), forestCard(),
           h('div.stack.home-rest', todayPanel(plan), reviewPanel(now), learningPanel(plan))));
     },

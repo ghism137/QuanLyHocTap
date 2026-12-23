@@ -411,17 +411,18 @@
       if (mode === 'rest') {
         caption.textContent = `Nghỉ ngơi ${m} phút để phục hồi tập trung — rời tab thoải mái, không phạt cây.`;
       } else if (mode === 'reading') {
-        caption.textContent = `Đọc tài liệu chủ động ${m} phút để trồng ${treeName(tree)}. Bỏ ngang thì cây chết.`;
+        caption.textContent = `Đọc tài liệu chủ động ${m} phút để trồng ${treeName(tree)} (${LT.forest.groveLabel(LT.forest.groveOf(m))}). Bỏ ngang thì cây chết.`;
       } else {
-        caption.textContent = `Giữ tập trung ${m} phút để trồng ${treeName(tree)}. Bỏ ngang thì cây chết.`;
+        caption.textContent = `Giữ tập trung ${m} phút để trồng ${treeName(tree)} (${LT.forest.groveLabel(LT.forest.groveOf(m))}). Bỏ ngang thì cây chết.`;
       }
     };
 
+    let formReady = false;
     const durRail = createDurationRail(cfg, minutes, presets, (m) => {
       minutes = m;
       lastDurByMode[mode] = m;
       startBtnText.textContent = `${cfg.ctaVerb} · ${m} phút`;
-      updateCaption(m);
+      if (mode === 'rest') updateCaption(m); else if (formReady) paintTree(); // thước gọi một lần ngay khi tạo
     });
 
     // Chế độ Nghỉ ngơi (Rest)
@@ -498,14 +499,25 @@
       h('div.row', { style: { gap: '8px', alignItems: 'baseline' } }, h('span.label', { style: { margin: 0 } }, 'Cây sẽ trồng'), pickName, pickKind),
       pickStrip, pickFull);
 
+    // Bậc lớn theo thời lượng: bấm một mốc để đặt số phút
+    const stageRow = h('div.stage-row', { role: 'group', 'aria-label': 'Mốc thời lượng và cây trồng được' });
+    let painted = '';
     function paintTree() {
-      treeBox.replaceChildren(LT.forest.treeSvg({ species: tree, growth: 1 }, 185));
+      const F = LT.forest; const idx = F.milestoneIndex(minutes);
+      if (painted !== tree + idx) { // chỉ vẽ lại khi đổi loài hoặc qua mốc (thước kéo gọi liên tục)
+        painted = tree + idx;
+        treeBox.replaceChildren(F.treeSvg({ species: tree, trees: F.groveOf(minutes) }, 220));
+        stageRow.replaceChildren(...F.MILESTONES.map((ms, i) => h('button.stage-item' + (i === idx ? '.on' : ''), { type: 'button', 'aria-pressed': String(i === idx),
+          title: `${i ? 'Từ ' + ms.min : 'Dưới 30'} phút: ${F.groveLabel(ms.trees)}`, onclick: () => durRail.set(ms.min || 25) },
+          F.miniSession({ completed: true, actual: ms.min, tree }, 34), h('span.mono', i ? `${ms.min}'` : "<30'"))));
+      }
       pickName.textContent = treeName(tree);
       const info = LT.forest.TREES.find((x) => x.id === tree);
       const col = LT.forest.COLORS.find((c) => c.id === info?.color);
       pickKind.textContent = info ? `· ${info.kind === 'flower' ? 'hoa' : 'cây'} ${col ? col.name.toLowerCase() : ''}${picked ? '' : ' · mặc định của khối'}` : '';
       updateCaption(minutes);
     }
+    formReady = true;
     paintTree();
 
     const start = () => {
@@ -545,7 +557,7 @@
             mode === 'reading'
               ? h('div.fc-read-head', readingBadgeSvg(22), h('span.cyan.mono', { style: { fontSize: '12px', fontWeight: 700 } }, 'Phiên Reading · Đọc chủ động'))
               : null,
-            treeBox, caption,
+            treeBox, stageRow, caption,
             h('div.focus-form',
               durRail.el,
               targetRow,
@@ -613,13 +625,21 @@
         leaves: 0,
         manual: true,
       });
-      LT.toast(modeSel.value === 'reading' ? 'Đã ghi phiên Reading — thêm một cây vào rừng' : 'Đã ghi phiên học — thêm một cây vào rừng');
+      LT.toast(modeSel.value === 'reading' ? `Đã ghi phiên Reading — thêm ${LT.forest.groveLabel(LT.forest.groveOf(m))}` : `Đã ghi phiên học — thêm ${LT.forest.groveLabel(LT.forest.groveOf(m))}`);
       LT.app.render();
     };
     return h('details.panel',
       h('summary', { style: { cursor: 'pointer' } }, h('b', 'Ghi tay một phiên'), h('span.dim', ' — học hoặc đọc sách ngoài máy…')),
       h('div.row', { style: { marginTop: '12px' } }, modeSel, h('span.dim', 'Ngày'), date, h('span.dim', 'Giờ'), time, h('span.dim', 'Phút'), mins, block, topic),
       h('div.row', { style: { marginTop: '10px', alignItems: 'flex-end' } }, focus.el, h('span.spacer'), h('button.btn', { type: 'button', onclick: add }, LT.icon('plus'), 'Ghi phiên')));
+  }
+
+  /** 'Đang là cây thiếu niên · còn 12 phút tới cây trưởng thành' */
+  function nextStageText(elapsed, planned, grove) {
+    const F = LT.forest;
+    const next = grove[0] === 'sprout' ? { min: Math.min(10, planned / 3), trees: ['young'] } : F.MILESTONES[F.milestoneIndex(elapsed) + 1];
+    const now = 'Đang là ' + F.groveLabel(grove);
+    return h('div.dim.stage-next', next && next.min <= planned ? `${now} · còn ${Math.max(1, Math.ceil(next.min - elapsed))} phút tới ${F.groveLabel(next.trees)}` : now);
   }
 
   function runningView(root, a) {
@@ -650,15 +670,16 @@
       const left = plannedSec - el;
       const g = LT.clamp(el / plannedSec, 0, 1);
       clock.textContent = LT.fmtClock(left);
-      const step = Math.round(g * 100);
+      const step = `${Math.round(g * 100)}|${Math.floor(el / 60)}`; // vẽ lại mỗi 1% hoặc mỗi phút
       if (step !== lastStep) {
         lastStep = step;
+        const grove = mode === 'rest' ? null : LT.forest.liveGrove(el / 60, a.planned);
         if (mode === 'rest') {
           visualBox.replaceChildren(restVisualSvg(g, 190));
           progress.replaceChildren(LT.bar(g, 'amber'));
         } else {
-          visualBox.replaceChildren(LT.forest.treeSvg({ species, growth: g }, 250));
-          progress.replaceChildren(LT.bar(g, mode === 'reading' ? 'cyan' : ''));
+          visualBox.replaceChildren(LT.forest.treeSvg({ species, trees: grove }, 250));
+          progress.replaceChildren(LT.bar(g, mode === 'reading' ? 'cyan' : ''), nextStageText(el / 60, a.planned, grove));
         }
       }
       document.title = `${LT.fmtClock(left)} · ${MODE_META[mode]?.short || 'Focus'}`;
@@ -780,7 +801,7 @@
         S.setLibrary(ref.id, libStatusSel.value);
       }
       S.setActive(null);
-      LT.toast(completed ? 'Đã lưu phiên & trồng thêm một cây' : 'Đã ghi phiên bỏ ngang');
+      LT.toast(completed ? `Đã lưu phiên & trồng được ${LT.forest.groveLabel(LT.forest.groveOf(clampedActual))}` : 'Đã ghi phiên bỏ ngang');
       if (goRest) {
         uiMode = 'rest';
         LT.app.go('focus', { mode: 'rest', min: 10 });
@@ -793,7 +814,7 @@
       h('div.page-head', h('h1', completed ? (mode === 'reading' ? 'Xong phiên Reading!' : 'Xong! Đánh giá phiên') : 'Cây đã chết')),
       h('div.focus-wrap',
         h('div.panel.focus-main',
-          LT.forest.treeSvg({ species: activeTree(a), growth: 1, dead: !completed }, 210),
+          LT.forest.treeSvg({ species: activeTree(a), trees: LT.forest.groveOf(clampedActual), dead: !completed }, 230),
           h('p.focus-state', `${mode === 'reading' ? 'Reading · ' : ''}${LT.fmtMin(clampedActual)} / ${LT.fmtMin(a.planned)} · ${a.block}${ref ? ' · ' + ref.title : ''}${a.intent ? ' · ' + a.intent : ''}`),
           h('div.focus-form',
             h('div.grid.g2', focus.el, energy.el),

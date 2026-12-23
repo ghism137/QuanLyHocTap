@@ -43,13 +43,13 @@
       const hero = h('div.panel', h('div.profile-hero', avatar,
         h('div', { style: { flex: 1, minWidth: '220px' } }, nameInput,
           h('div.dim', { style: { marginTop: '4px' } }, `Bắt đầu lộ trình ${start.toLocaleDateString('vi-VN')}`, tl.week > 0 ? ` · tuần ${tl.week}` : ` · còn ${-tl.days} ngày`, ` · hướng ${role.name}`)),
-        h('span.storage-badge' + (S.mode === 'sync' ? '.sync' : ''), S.mode === 'sync' ? 'SYNC' : 'LOCAL')));
+        h('button.storage-badge' + (S.mode === 'sync' ? '.sync' : ''), { type: 'button', title: 'Bấm để đồng bộ', onclick: () => LT.app.openSync() }, S.mode === 'sync' ? 'SYNC' : S.mode === 'local' ? 'LOCAL' : 'SYNC…')));
 
       const kpi = (l, v, sub) => h('div.panel.kpi', h('div.label', l), h('div.stat', v, sub ? h('small', ' ' + sub) : null));
       const kpis = h('div.grid.g3',
         kpi('Tổng giờ học', `${m.H.toFixed(1)}h`, `${m.count} phiên`),
         kpi('Giờ hiệu dụng', `${m.Heff.toFixed(1)}h`, m.eff != null ? `hiệu suất ${LT.pct(m.eff)}` : ''),
-        kpi('Cây đã trồng', String(alive), all.length - alive ? `· ${all.length - alive} chết` : ''),
+        kpi('Cây đã trồng', String(all.reduce((a, s) => a + LT.forest.treeCount(s), 0)), all.length - alive ? `· ${all.length - alive} chết` : ''),
         kpi('Chuỗi ngày học', `${sk.cur}`, `ngày · dài nhất ${sk.best}`),
         kpi('Chủ đề xong', String(topicsDone), `/ ${topics.length}`),
         kpi('Bài đã AC', String(ac), `· ${S.state.tests.length} lần kiểm tra`));
@@ -62,7 +62,7 @@
       // ---------- bộ sưu tập cây ----------
       const F = LT.forest;
       const planted = {};
-      for (const s of all) if (s.completed) planted[F.treeOf(s)] = (planted[F.treeOf(s)] || 0) + 1;
+      for (const s of all) if (s.completed) planted[F.treeOf(s)] = (planted[F.treeOf(s)] || 0) + F.treeCount(s);
       const kinds = F.TREES.filter((t) => planted[t.id]).length;
       const collection = h('div.panel',
         h('div.panel-head', h('h2', 'Bộ sưu tập cây'), h('span.mono.dim', `${kinds}/${F.TREES.length} loài`)),

@@ -1,7 +1,7 @@
 /* Cây và khu rừng vẽ bằng SVG — dùng ở màn Rừng, Focus, Lịch, Hồ sơ.
  * Màu lấy từ biến CSS (--leaf, --trunk, --grass… và --c1/--c2/--c3 theo nhóm màu .tc-*) nên tự đổi theo theme.
  * Mỗi phiên học là một cây: loài do người học chọn khi bắt đầu Focus (mặc định theo khối học),
- * kích thước theo số phút, phiên bỏ ngang là cây chết.
+ * dạng cây (mầm → thiếu niên → trưởng thành → đại thụ) và số cây theo số phút trồng (groveOf), phiên bỏ ngang là cây chết.
  * Bộ sưu tập: 7 màu × 3 loài (cây hoặc hoa). Không đổi id loài đã có: phiên cũ lưu id này. */
 (function () {
   const LT = window.LT; const s = LT.svg;
@@ -89,7 +89,7 @@
     cypress: () => [trunk(16, 7),
       C('ellipse', 'tr-c2', { cx: 0, cy: -57, rx: 16, ry: 44 }), C('ellipse', 'tr-c1', { cx: -4, cy: -61, rx: 9, ry: 38 })],
     // ----- đỏ -----
-    maple: () => [trunk(34),
+    maple: () => [trunk(52),
       C('circle', 'tr-c2', { cx: -17, cy: -56, r: 16 }), C('circle', 'tr-c2', { cx: 17, cy: -56, r: 16 }), C('circle', 'tr-c2', { cx: 0, cy: -72, r: 22 }),
       C('circle', 'tr-c1', { cx: -12, cy: -66, r: 13 }), C('circle', 'tr-c1', { cx: 4, cy: -82, r: 12 }), C('circle', 'tr-c1', { cx: 11, cy: -62, r: 9 })],
     rose: () => [stem('M0 0 V-50'), leafE(-9, -22, 9, 4, -30), leafE(9, -33, 9, 4, 30, 'tr-leaf2'),
@@ -156,38 +156,169 @@
       ...[[-12, -40], [-18, -34], [-7, -46], [0, -52], [6, -58], [-5, -60], [14, -36], [20, -42], [11, -44]].flatMap(([x, y]) => blossom(x, y, 3.2))],
   };
 
-  function shapes(sp) {
-    const t = BY_ID[sp] || BY_ID.round;
-    return s('g', { class: 'tc-' + t.color }, (SHAPES[t.id] || SHAPES.round)());
-  }
+  // ---------- dạng thiếu niên: thân mảnh, tán thưa, hoa còn nụ; cao khoảng 45–60 đơn vị ----------
+  const twig = (d) => C('path', 'tr-twig', { d });
+  const tiers = (list) => list.flatMap(([w, y, top]) => [
+    C('polygon', 'tr-c1', { points: `${-w},${y} ${w},${y} 0,${top}` }), C('polygon', 'tr-c2', { points: `0,${y} ${w},${y} 0,${top}` })]);
+  const discs = (cls, list) => list.map(([cx, cy, r]) => C('circle', cls, { cx, cy, r }));
+  const bud = (x, y, rx = 5, ry = 8) => [C('ellipse', 'tr-c2', { cx: x, cy: y, rx, ry }), C('ellipse', 'tr-c1', { cx: x - rx * 0.25, cy: y - 1, rx: rx * 0.55, ry: ry * 0.8 }),
+    C('path', 'tr-leaf', { d: `M${x - rx} ${y + ry * 0.35} Q${x} ${y + ry * 1.5} ${x + rx} ${y + ry * 0.35} Q${x} ${y + ry * 0.75} ${x - rx} ${y + ry * 0.35}z` })];
+  const YOUNG = {
+    pine: () => [trunk(12, 4), ...tiers([[15, -10, -34], [10, -26, -52]])],
+    spruce: () => [trunk(9, 4), ...tiers([[13, -8, -26], [10, -19, -38], [7, -31, -52]])],
+    cypress: () => [trunk(10, 4), C('ellipse', 'tr-c2', { cx: 0, cy: -31, rx: 7, ry: 23 }), C('ellipse', 'tr-c1', { cx: -2, cy: -33, rx: 3.5, ry: 18 })],
+    round: () => [twig('M0 0 V-34 M0 -20 L-9 -30 M0 -24 L9 -33'), ...discs('tr-c2', [[-10, -34, 8], [10, -37, 8], [0, -46, 10]]), ...discs('tr-c1', [[-12, -36, 5], [-2, -49, 6]])],
+    maple: () => [twig('M0 0 V-34 M0 -18 L-10 -31 M0 -22 L11 -34'), ...discs('tr-c2', [[-12, -33, 7], [12, -36, 7], [0, -44, 8]]), ...discs('tr-c1', [[-13, -35, 4.5], [1, -48, 5]])],
+    sakura: () => [twig('M0 0 V-32 M0 -18 L-10 -31 M0 -21 L10 -33'), ...discs('tr-c2', [[-11, -34, 8], [11, -36, 8], [0, -45, 9]]), ...discs('tr-c1', [[-13, -36, 5], [-1, -48, 5.5]]), ...discs('tr-c3', [[-8, -31, 1.6], [9, -39, 1.6], [3, -46, 1.6]])],
+    birch: () => [C('rect', 'tr-bark', { x: -2, y: -28, width: 4, height: 28 }), ...[-8, -17].map((y) => C('rect', 'tr-bark-mark', { x: -2, y, width: 2.4, height: 1.3 })),
+      C('ellipse', 'tr-c2', { cx: 0, cy: -38, rx: 9, ry: 15 }), C('ellipse', 'tr-c1', { cx: -2.5, cy: -40, rx: 5, ry: 11 })],
+    bush: () => [...discs('tr-leaf2', [[-7, -8, 8], [8, -8, 8]]), ...discs('tr-leaf', [[0, -16, 9]]), ...discs('tr-c1', [[4, -15, 2.4]])],
+    ginkgo: () => [twig('M0 0 V-30 M0 -16 L-11 -28 M0 -20 L11 -31'),
+      ...[[-11, -26, 0.32], [11, -29, 0.32], [0, -28, 0.42]].map(([x, y, k]) => s('g', { transform: `translate(${x} ${y}) scale(${k}) translate(0 38)` },
+        C('path', 'tr-c1', { d: 'M0 -38 L-32 -76 A40 40 0 0 1 32 -76 Z' }), C('path', 'tr-c2', { d: 'M0 -38 L0 -96 A40 40 0 0 1 32 -76 Z' })))],
+    mai: () => [twig('M0 0 V-24 L-10 -40 M0 -24 L9 -42 M0 -26 L1 -50'), ...[[-10, -40], [9, -42], [1, -51]].flatMap(([x, y]) => blossom(x, y, 3.2))],
+    peach: () => [twig('M0 0 Q3 -14 0 -24 L-12 -38 M0 -24 L11 -36 M-6 -31 L-4 -48'), ...[[-13, -39], [12, -37], [-4, -49]].flatMap(([x, y]) => blossom(x, y, 3.4))],
+    jacaranda: () => [twig('M0 0 V-24 L-8 -36 M0 -24 L8 -36'), C('ellipse', 'tr-c2', { cx: 0, cy: -40, rx: 17, ry: 8 }), C('ellipse', 'tr-c1', { cx: -3, cy: -43, rx: 11, ry: 5 })],
+    wisteria: () => [twig('M0 0 V-34'), C('ellipse', 'tr-leaf2', { cx: 0, cy: -40, rx: 14, ry: 8 }), C('ellipse', 'tr-leaf', { cx: -3, cy: -42, rx: 9, ry: 5 }),
+      C('path', 'tr-c1', { d: 'M-11 -36 Q-8 -14 -5 -36z' }), C('path', 'tr-c2', { d: 'M5 -36 Q8 -18 11 -36z' })],
+    rose: () => [stem('M0 0 V-32'), leafE(-7, -13, 7, 3, -30), leafE(7, -21, 7, 3, 30, 'tr-leaf2'), ...bud(0, -39)],
+    tulip: () => [stem('M0 0 V-30'), C('path', 'tr-leaf', { d: 'M0 -1 Q-12 -12 -8 -28 Q-4 -13 0 -6z' }), C('path', 'tr-leaf2', { d: 'M0 -1 Q11 -10 9 -24 Q4 -12 0 -6z' }), ...bud(0, -38, 5, 10)],
+    marigold: () => [stem('M0 0 V-28'), leafE(-7, -11, 7, 3, -25), leafE(7, -18, 7, 3, 25, 'tr-leaf2'), ...bud(0, -34, 7, 6.5)],
+    sunflower: () => [stem('M0 0 V-38'), leafE(-9, -16, 9, 4, -25), leafE(9, -26, 9, 4, 25, 'tr-leaf2'),
+      C('circle', 'tr-leaf2', { cx: 0, cy: -44, r: 8 }), ...ring(0, -44, 7, 6.5, (x, y, a) => C('ellipse', 'tr-c1', { cx: x, cy: y, rx: 3, ry: 1.8, transform: `rotate(${a.toFixed(0)} ${x} ${y})` })), C('circle', 'tr-leaf', { cx: 0, cy: -44, r: 5 })],
+    lotus: () => [C('ellipse', 'tr-leaf2', { cx: 0, cy: -2, rx: 18, ry: 5 }), C('path', 'tr-leaf', { d: 'M-18 -2 A18 5 0 0 1 18 -2 L0 -2 Z' }), stem('M0 -2 V-20'), ...bud(0, -29, 6, 11)],
+    lavender: () => [C('path', 'tr-leaf2', { d: 'M-7 0 Q-5 -9 -2 -15 L0 0z M7 0 Q5 -9 2 -15 L0 0z' }),
+      ...[[-5, -30], [4, -36]].flatMap(([tx, ty]) => [stem(`M0 0 L${tx} ${ty + 10}`), ...[0, 1, 2].map((k) => C('ellipse', k % 2 ? 'tr-c2' : 'tr-c1', { cx: tx + (k % 2 ? 1.2 : -1.2), cy: ty + 10 - k * 4, rx: 2.3, ry: 3 }))])],
+    hydrangea: () => [...discs('tr-leaf2', [[-8, -8, 7], [8, -8, 7]]), ...discs('tr-leaf', [[0, -13, 8]]), ...discs('tr-c2', [[0, -25, 8]]), ...discs('tr-c1', [[-3, -27, 3], [3, -28, 2.6], [0, -22, 2.6]])],
+    forgetmenot: () => [C('path', 'tr-leaf2', { d: 'M0 0 Q-10 -4 -13 -10 Q-4 -8 0 0z M0 0 Q10 -4 13 -10 Q4 -8 0 0z' }), stem('M0 0 Q-2 -14 -6 -24'), stem('M0 0 Q3 -14 5 -30'),
+      ...[[-6, -26], [5, -32]].flatMap(([x, y]) => blossom(x, y, 2.6))],
+  };
+
+  // ---------- dạng đại thụ: gốc xoè rễ, thân to, tán nhiều tầng; hoa thành khóm lớn; cao khoảng 110–135 đơn vị ----------
+  const bigTrunk = (h, w, cls = 'tr-trunk') => C('path', cls, { d: `M${-w / 2} ${-h} Q${-w * 0.45} -16 ${-w * 1.35} 1 Q${-w * 0.6} -3 ${-w * 0.3} 2 Q0 -4 ${w * 0.35} 2 Q${w * 0.7} -3 ${w * 1.35} 1 Q${w * 0.45} -16 ${w / 2} ${-h}z` });
+  const bough = (d) => C('path', 'tr-bough', { d });
+  const at = (x, y, k, rot, kids) => s('g', { transform: `translate(${x} ${y}) rotate(${rot}) scale(${k})` }, kids);
+  const petals = (list) => discs('tr-c1', list.map(([x, y]) => [x, y, 1.7]));
+  /** Khóm hoa: hai cây nghiêng hai bên phía sau, một cây cao ở giữa */
+  const clump = (id, { side = 0.82, mid = 1.18, dx = 21, rot = 11 } = {}) => () => [at(-dx, 0, side, -rot, SHAPES[id]()), at(dx, 0, side, rot, SHAPES[id]()), at(0, 1, mid, 0, SHAPES[id]())];
+  const GIANT = {
+    pine: () => [bigTrunk(30, 15), ...tiers([[46, -20, -62], [40, -44, -84], [32, -66, -104], [24, -86, -120], [15, -104, -136]])],
+    spruce: () => [bigTrunk(20, 13), ...tiers([[42, -14, -46], [38, -32, -64], [32, -50, -82], [26, -68, -100], [19, -86, -118], [12, -104, -136]]),
+      ...discs('tr-c3', [[-24, -20, 2], [16, -38, 2], [-12, -56, 2], [10, -74, 2], [-5, -92, 2]])],
+    cypress: () => [bigTrunk(18, 14), C('ellipse', 'tr-c2', { cx: -19, cy: -52, rx: 14, ry: 40 }), C('ellipse', 'tr-c2', { cx: 19, cy: -50, rx: 14, ry: 38 }),
+      C('ellipse', 'tr-c1', { cx: -22, cy: -56, rx: 7, ry: 32 }), C('ellipse', 'tr-c2', { cx: 0, cy: -73, rx: 19, ry: 60 }), C('ellipse', 'tr-c1', { cx: -5, cy: -78, rx: 10, ry: 51 })],
+    round: () => [bigTrunk(50, 17), bough('M0 -40 L-24 -62 M0 -44 L25 -62'),
+      ...discs('tr-c2', [[-29, -66, 22], [29, -66, 22], [0, -70, 28], [-16, -92, 24], [17, -94, 24], [0, -106, 22]]),
+      ...discs('tr-c1', [[-33, -72, 14], [-19, -98, 16], [6, -110, 14], [22, -76, 13], [-4, -78, 15]])],
+    maple: () => [bigTrunk(48, 16), bough('M0 -38 L-26 -58 M0 -42 L27 -58'),
+      ...discs('tr-c2', [[-34, -58, 16], [34, -58, 16], [-22, -80, 20], [22, -80, 20], [0, -68, 20], [0, -102, 21]]),
+      ...discs('tr-c1', [[-38, -63, 9], [-26, -87, 13], [16, -87, 12], [35, -64, 8], [-3, -109, 13], [2, -74, 12]]), ...petals([[-34, 3], [-22, 6], [26, 5], [38, 2]])],
+    birch: () => [at(0, 0, 1, -7, [C('path', 'tr-bark', { d: 'M-14 0 L-10 -58 H-3 L-3 0z' }), ...[[-12, -10], [-11, -24], [-10, -40]].map(([x, y]) => C('rect', 'tr-bark-mark', { x, y, width: 5, height: 2 }))]),
+      C('path', 'tr-bark', { d: 'M-6 1 L-4 -72 H6 L10 1z' }), ...[[-5, -12, 6], [0, -26, 6], [-4, -42, 5], [0, -56, 5]].map(([x, y, w]) => C('rect', 'tr-bark-mark', { x, y, width: w, height: 2.2 })),
+      C('ellipse', 'tr-c2', { cx: -24, cy: -76, rx: 19, ry: 29 }), C('ellipse', 'tr-c2', { cx: 23, cy: -74, rx: 18, ry: 27 }), C('ellipse', 'tr-c2', { cx: 2, cy: -94, rx: 25, ry: 37 }),
+      C('ellipse', 'tr-c1', { cx: -28, cy: -81, rx: 11, ry: 21 }), C('ellipse', 'tr-c1', { cx: -4, cy: -101, rx: 15, ry: 28 }), C('ellipse', 'tr-c1', { cx: 21, cy: -79, rx: 10, ry: 18 })],
+    bush: () => [bigTrunk(34, 13), bough('M0 -24 L-19 -42 M0 -26 L20 -42'),
+      ...discs('tr-leaf2', [[-30, -48, 19], [30, -48, 19], [0, -46, 22], [-17, -70, 21], [18, -70, 21]]), ...discs('tr-leaf', [[0, -84, 21], [-24, -58, 14], [18, -56, 15]]),
+      ...discs('tr-c1', [[-34, -42, 4.4], [-22, -56, 4.4], [-8, -42, 4.4], [10, -50, 4.4], [27, -40, 4.4], [36, -54, 4.4], [-14, -76, 4.4], [4, -66, 4.4], [20, -74, 4.4], [-2, -92, 4.4], [12, -88, 4.4]]), ...discs('tr-c1', [[-24, 2, 3.6], [29, 3, 3.6]])],
+    ginkgo: () => [bigTrunk(54, 15), bough('M0 -40 L-25 -58 M0 -44 L25 -60'),
+      ...[[-25, -54, 0.66, -16], [25, -56, 0.66, 16], [0, -52, 1.05, 0]].map(([x, y, k, r]) => at(x, y, k, r, [C('path', 'tr-c1', { d: 'M0 0 L-32 -38 A40 40 0 0 1 32 -38 Z' }), C('path', 'tr-c2', { d: 'M0 0 L0 -58 A40 40 0 0 1 32 -38 Z' }), C('path', 'tr-vein', { d: 'M0 0 L-16 -52 M0 0 L18 -50' })])),
+      ...petals([[-30, 3], [-20, 6], [24, 5], [33, 2], [8, 7]])],
+    mai: () => [bigTrunk(38, 14), bough('M0 -32 Q-8 -50 -26 -58 L-40 -62 M-20 -55 L-28 -86 M0 -34 Q8 -52 26 -60 L41 -66 M22 -58 L28 -90 M0 -36 Q-3 -70 4 -112 M0 -72 L-13 -96'),
+      ...[[-41, -62], [-33, -73], [-28, -88], [-19, -62], [-22, -76], [-13, -98], [-10, -80], [-6, -58], [4, -114], [12, -100], [2, -88], [9, -72], [18, -66], [28, -92], [31, -78], [42, -67], [33, -58], [-2, -104], [20, -82]].flatMap(([x, y]) => blossom(x, y, 4.8)), ...petals([[-28, 4], [22, 5], [34, 2]])],
+    sakura: () => [bigTrunk(48, 16), bough('M0 -38 L-28 -58 M0 -42 L28 -60'),
+      ...discs('tr-c2', [[-34, -62, 19], [34, -62, 19], [0, -70, 27], [-19, -88, 23], [20, -88, 23], [0, -103, 20]]), ...discs('tr-c1', [[-38, -68, 12], [-23, -95, 14], [15, -95, 14], [35, -68, 10], [-4, -78, 15]]),
+      ...discs('tr-c3', [[-40, -56, 2.4], [-26, -72, 2.4], [-12, -62, 2.4], [-14, -98, 2.4], [4, -88, 2.4], [2, -112, 2.4], [14, -70, 2.4], [28, -84, 2.4], [38, -58, 2.4], [24, -102, 2.4]]), ...petals([[-38, 2], [-26, 6], [-14, 3], [18, 6], [29, 3], [40, 5]])],
+    peach: () => [bigTrunk(36, 14), bough('M0 -30 Q-6 -46 -22 -54 L-40 -60 M-20 -53 L-22 -88 M0 -32 Q10 -48 26 -58 L41 -66 M24 -57 L20 -92 M0 -34 Q4 -72 -3 -112 M1 -74 L12 -106'),
+      ...[[-42, -61], [-32, -70], [-22, -90], [-26, -78], [-15, -62], [-9, -76], [-3, -114], [-10, -100], [3, -92], [12, -108], [8, -80], [5, -58], [20, -94], [29, -80], [18, -68], [42, -68], [34, -56], [-28, -52], [14, -48]].flatMap(([x, y]) => blossom(x, y, 5.1)), ...petals([[-36, 3], [-20, 6], [26, 5], [37, 2]])],
+    jacaranda: () => [bigTrunk(48, 14), bough('M0 -38 L-30 -62 M0 -40 L30 -62 M0 -44 L-10 -76 M0 -44 L12 -76'),
+      C('ellipse', 'tr-c2', { cx: -26, cy: -68, rx: 25, ry: 14 }), C('ellipse', 'tr-c2', { cx: 27, cy: -68, rx: 25, ry: 14 }), C('ellipse', 'tr-c2', { cx: 0, cy: -86, rx: 38, ry: 20 }),
+      C('ellipse', 'tr-c1', { cx: -31, cy: -72, rx: 16, ry: 8 }), C('ellipse', 'tr-c1', { cx: 28, cy: -72, rx: 14, ry: 7 }), C('ellipse', 'tr-c1', { cx: -6, cy: -93, rx: 27, ry: 13 }),
+      ...discs('tr-c3', [[-34, -66, 2.3], [-16, -88, 2.3], [6, -99, 2.3], [18, -84, 2.3], [35, -68, 2.3]]), ...petals([[-40, 3], [-28, 6], [-17, 3], [20, 6], [31, 3], [42, 5]])],
+    wisteria: () => [bigTrunk(56, 14), bough('M0 -46 L-26 -72 M0 -48 L27 -72'),
+      C('ellipse', 'tr-leaf2', { cx: 0, cy: -84, rx: 47, ry: 21 }), C('ellipse', 'tr-leaf', { cx: -8, cy: -92, rx: 33, ry: 14 }),
+      ...[[-41, 20], [-32, 30], [-23, 24], [-13, 34], [-3, 20], [8, 32], [18, 24], [28, 33], [38, 22]].map(([x, len], i) => C('path', i % 2 ? 'tr-c2' : 'tr-c1', { d: `M${x - 5} -76 Q${x} ${-76 + len * 1.9} ${x + 5} -76z` }))],
+    rose: clump('rose', { mid: 1.35 }), tulip: clump('tulip', { mid: 1.35 }), marigold: clump('marigold', { mid: 1.45 }), sunflower: clump('sunflower', { side: 0.85, mid: 1.32, dx: 20 }),
+    lotus: clump('lotus', { side: 0.95, mid: 1.6, dx: 24, rot: 5 }), lavender: clump('lavender', { side: 1.05, mid: 1.5, dx: 20 }),
+    hydrangea: clump('hydrangea', { side: 1, mid: 1.45, dx: 21, rot: 8 }), forgetmenot: clump('forgetmenot', { side: 1.05, mid: 1.6, dx: 20 }),
+  };
   const sprout = () => [
     s('path', { class: 'tr-stem', d: 'M0 0 V-15' }),
-    s('ellipse', { class: 'tr-leaf', cx: -7, cy: -15, rx: 7, ry: 3.5, transform: 'rotate(-25 -7 -15)' }),
-    s('ellipse', { class: 'tr-leaf2', cx: 7, cy: -18, rx: 7, ry: 3.5, transform: 'rotate(25 7 -18)' }),
+    s('ellipse', { class: 'tr-leaf', cx: -7, cy: -15, rx: 7, ry: 3.5, transform: 'rotate(25 -7 -15)' }),
+    s('ellipse', { class: 'tr-leaf2', cx: 7, cy: -18, rx: 7, ry: 3.5, transform: 'rotate(-25 7 -18)' }),
+    s('circle', { class: 'tr-c1', cx: 0, cy: -19, r: 2.6 }),
   ];
   const deadTree = () => [s('path', { class: 'tr-dead', d: 'M0 0 V-48 M0 -24 L-14 -38 L-20 -40 M0 -33 L12 -48 L18 -50 M0 -44 L-8 -58' })];
 
-  /** <g> chứa một cây. growth 0..1 (Focus), scale để đặt vào ô đất. */
-  function treeG({ species = 'round', growth = 1, dead = false, scale = 1, animate = false, delay = 0 } = {}) {
-    const isSprout = !dead && growth < 0.12;
-    const k = dead ? scale : isSprout ? scale * 1.7 : scale * (0.32 + 0.68 * Math.min(1, growth));
+  // ---------- quy tắc lớn theo thời lượng ----------
+  const STAGES = { sprout: 'mầm', young: 'thiếu niên', mature: 'trưởng thành', giant: 'đại thụ' };
+  /** Mốc phút → các cây trong một phiên. Đủ mốc là tính (60 phút = đại thụ). */
+  const MILESTONES = [
+    { min: 0, trees: ['young'] },
+    { min: 30, trees: ['mature'] },
+    { min: 60, trees: ['giant'] },
+    { min: 90, trees: ['giant', 'mature'] },
+    { min: 120, trees: ['giant', 'giant'] },
+    { min: 150, trees: ['giant', 'giant', 'mature'] },
+    { min: 180, trees: ['giant', 'giant', 'giant'] },
+  ];
+  const milestoneIndex = (minutes) => { let i = 0; MILESTONES.forEach((m, k) => { if ((minutes || 0) >= m.min) i = k; }); return i; };
+  /** Các dạng cây của một phiên đã xong dài `minutes` phút */
+  const groveOf = (minutes) => MILESTONES[milestoneIndex(minutes)].trees;
+  /** Khi đồng hồ đang chạy: thêm dạng mầm lúc đầu (10 phút, hoặc 1/3 phiên nếu phiên ngắn) */
+  const liveGrove = (elapsed, planned) => (elapsed < Math.min(10, planned / 3) ? ['sprout'] : groveOf(elapsed));
+  /** 'cây trưởng thành' | '2 cây đại thụ + 1 cây trưởng thành' */
+  function groveLabel(trees) {
+    const n = {}; trees.forEach((t) => { n[t] = (n[t] || 0) + 1; });
+    const parts = Object.entries(n);
+    if (trees.length === 1) return trees[0] === 'sprout' ? 'mầm cây' : 'cây ' + STAGES[trees[0]];
+    return parts.map(([t, c]) => `${c} cây ${STAGES[t]}`).join(' + ');
+  }
+  /** Số cây một phiên trồng được (bỏ ngang: 0) */
+  const treeCount = (sess) => (sess.completed ? groveOf(sess.actual).length : 0);
+
+  function shapes(sp, stage = 'mature') {
+    const t = BY_ID[sp] || BY_ID.round;
+    const fn = stage === 'sprout' ? sprout : ({ young: YOUNG, mature: SHAPES, giant: GIANT }[stage] || SHAPES)[t.id] || SHAPES.round;
+    return s('g', { class: 'tc-' + t.color }, fn());
+  }
+  // Vị trí từng cây trong nhóm (đơn vị hình vẽ), cây phía sau vẽ trước
+  const LAYOUT = {
+    1: [[0, 0, 1]],
+    2: [[-31, -3, 0.8], [33, 4, 0.8]],
+    3: [[0, -13, 0.78], [-46, 3, 0.72], [46, 5, 0.72]],
+  };
+  const SHADOW = { sprout: 9, young: 15, mature: 24, giant: 36 };
+
+  /** <g> chứa các cây của một phiên. trees: danh sách dạng (groveOf / liveGrove). */
+  function treeG({ species = 'round', trees = ['mature'], dead = false, scale = 1, animate = false, delay = 0 } = {}) {
+    const list = dead ? ['mature'] : trees;
+    const spots = LAYOUT[list.length] || LAYOUT[3];
     return s('g', { class: animate ? 'tree-anim' : null, style: animate ? `animation-delay:${delay}ms` : null },
-      s('ellipse', { class: 'tr-shadow', cx: 0, cy: 0, rx: 24 * Math.max(k, scale * 0.6), ry: 7 * Math.max(k, scale * 0.6) }),
-      s('g', { transform: `scale(${k.toFixed(3)})` }, dead ? deadTree() : isSprout ? sprout() : shapes(species)));
+      list.map((stage, i) => { const [x, y, k] = spots[i]; const kk = stage === 'sprout' ? 1.6 : stage === 'young' ? 1.25 : 1;
+        return s('g', { class: 'tree-one', 'data-stage': dead ? 'dead' : stage, transform: `translate(${(x * scale).toFixed(1)} ${(y * scale).toFixed(1)}) scale(${(k * scale * kk).toFixed(3)})` },
+          s('ellipse', { class: 'tr-shadow', cx: 0, cy: 0, rx: SHADOW[stage] / kk, ry: SHADOW[stage] * 0.28 / kk }), dead ? deadTree() : shapes(species, stage)); }));
   }
 
-  /** Một cây đứng riêng trên ụ đất (màn Focus) */
-  function treeSvg(opts, width = 240) {
-    const label = opts.dead ? 'Cây đã chết' : `${SPECIES_NAME[opts.species] || 'Cây'} đang lớn ${Math.round((opts.growth ?? 1) * 100)}%`;
-    return s('svg', { class: 'tree-svg', viewBox: '-80 -122 160 140', width, height: Math.round(width * 140 / 160), role: 'img', 'aria-label': label },
-      s('ellipse', { class: 'soil-mound', cx: 0, cy: 2, rx: 66, ry: 13 }),
-      treeG({ ...opts, scale: 1 }));
+  /** Cây đứng trên ụ đất (màn Focus) */
+  function treeSvg({ species, trees = ['mature'], dead = false }, width = 240) {
+    const label = dead ? 'Cây đã chết' : `${SPECIES_NAME[species] || 'Cây'}: ${groveLabel(trees)}`;
+    return s('svg', { class: 'tree-svg', viewBox: '-100 -142 200 166', width, height: Math.round(width * 166 / 200), role: 'img', 'aria-label': label },
+      s('ellipse', { class: 'soil-mound', cx: 0, cy: 2, rx: trees.length > 1 && !dead ? 94 : 72, ry: 16 }),
+      treeG({ species, trees, dead }));
   }
 
-  /** Cây tí hon dùng làm biểu tượng (lịch tháng, chú giải, bộ sưu tập) */
+  /** Cây tí hon dùng làm biểu tượng loài (bộ sưu tập, chú giải) */
   function miniTree(species, dead = false, size = 14) {
     return s('svg', { viewBox: '-36 -104 72 108', width: size, height: size, 'aria-hidden': 'true' },
       dead ? s('g', null, deadTree()) : shapes(species));
+  }
+  /** Biểu tượng của một phiên: đúng dạng và số cây. compact: chỉ vẽ cây lớn nhất (ô lịch tháng). */
+  function miniSession(sess, size = 18, compact = false) {
+    if (!sess.completed) return miniTree('round', true, size);
+    const trees = compact ? [groveOf(sess.actual)[0]] : groveOf(sess.actual);
+    const w = { 1: 100, 2: 150, 3: 190 }[trees.length];
+    return s('svg', { viewBox: `${-w / 2} -138 ${w} 150`, width: Math.round(size * Math.max(1, w / 150)), height: size, role: 'img', 'aria-label': groveLabel(trees) },
+      treeG({ species: treeOf(sess), trees }));
   }
 
   /** Bảng chọn loài: 7 hàng màu × 3 loài. onPick(id). */
@@ -223,7 +354,7 @@
     const topic = sess.topic ? (LT.progress.topicById(sess.topic)?.title || sess.topic) : '';
     const parts = [
       `${LT.dayKey(t).slice(5).split('-').reverse().join('/')} ${t.toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' })}`,
-      sess.completed ? SPECIES_NAME[treeOf(sess)] : 'cây chết',
+      sess.completed ? `${SPECIES_NAME[treeOf(sess)]}: ${groveLabel(groveOf(sess.actual))}` : 'cây chết',
       sess.block, topic, `${LT.fmtMin(sess.actual || 0)}`,
       sess.completed ? (sess.focus ? `tập trung ${sess.focus}/5` : '') : 'bỏ ngang',
       sess.manual ? 'ghi tay' : '',
@@ -235,7 +366,7 @@
   function plot(sessions, { min = 4, label = '' } = {}) {
     const n = sessions.length;
     const N = Math.max(min, Math.ceil(Math.sqrt(n * 1.15)));
-    const tw = 64, th = 32, top = 76, depth = 16;
+    const tw = 64, th = 32, top = 82, depth = 16;
     const W = N * tw + 10, H = top + N * th + depth + 8;
     const x0 = W / 2, y0 = top;
     const center = (i, j) => [x0 + ((i - j) * tw) / 2, y0 + ((i + j + 1) * th) / 2];
@@ -260,14 +391,15 @@
     for (const it of placed) {
       const [cx, cy] = center(it.i, it.j);
       const sess = it.sess;
-      const scale = LT.clamp(0.4 + (sess.actual || 0) / 240, 0.42, 0.8);
+      const trees = groveOf(sess.actual);
+      const scale = trees.length > 1 ? 0.42 : 0.62; // kích thước đã nằm trong dạng cây; nhóm thì thu lại cho vừa ô
       const g = s('g', { class: 'tree-cell', transform: `translate(${cx.toFixed(1)} ${(cy + 2).toFixed(1)})` },
         s('title', null, sessionTitle(sess)),
-        treeG({ species: treeOf(sess), dead: !sess.completed, scale, animate: true, delay: Math.min(it.k * 40, 900) }));
+        treeG({ species: treeOf(sess), trees, dead: !sess.completed, scale, animate: true, delay: Math.min(it.k * 40, 900) }));
       root.append(g);
     }
     return root;
   }
 
-  LT.forest = { COLORS, TREES, SPECIES, SPECIES_NAME, speciesOf, blockTree, treeOf, treeSvg, miniTree, picker, strip, plot, sessionTitle };
+  LT.forest = { COLORS, TREES, SPECIES, SPECIES_NAME, speciesOf, blockTree, treeOf, STAGES, MILESTONES, milestoneIndex, groveOf, liveGrove, groveLabel, treeCount, treeSvg, miniTree, miniSession, picker, strip, plot, sessionTitle };
 })();

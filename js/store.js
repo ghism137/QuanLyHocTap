@@ -157,8 +157,17 @@
   let synced = false;           // đã đọc db ít nhất một lần: chỉ ghi lên db sau mốc này (tránh ghi đè bằng dữ liệu cũ)
   let lastError = '';
   const statusFns = new Set();
-  function setMode(m, err) { mode = m; if (err !== undefined) lastError = err; statusFns.forEach((fn) => fn(mode, lastError)); }
-  const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+  function setMode(m, err) {
+    const e = err === undefined ? lastError : err;
+    if (m === mode && e === lastError) return; // không đổi thì không báo (tránh vẽ lại trang định kỳ)
+    mode = m; lastError = e; statusFns.forEach((fn) => fn(mode, lastError));
+  }
+  const errText = (e) => String((e && (e.message || e.code)) || e);
+  let wake = null;              // đánh thức vòng thử lại đang chờ (khi người dùng bấm Đồng bộ)
+  const sleep = (ms) => new Promise((r) => { const t = setTimeout(r, ms); wake = () => { clearTimeout(t); r(); }; });
+  let lastSyncAt = 0;           // lần cuối trao đổi thành công với kho
+  let unsubscribe = null;       // ngừng nghe thay đổi trực tiếp từ kho
+  const emitRemote = (changed) => { if (changed.length) listeners.forEach((fn) => fn(changed, { remote: true })); };
 
   /** Đọc db và gộp vào dữ liệu đang có. Trả danh sách document thay đổi ở máy này. */
   async function pull() {
@@ -179,6 +188,7 @@
     }
     for (const n of allDocNames()) if (!remoteNames.has(n) && docTs[n]) dirty.add(n);
     state.sessions.sort((a, b) => a.start - b.start);
+    lastSyncAt = Date.now();
     return changed;
   }
   const stripTs = (b) => { const { _ts, ...rest } = b || {}; return rest; };
@@ -214,6 +224,7 @@
   }
 
   async function connectOnce() {
+    stopWatch();
     remoteCol = await openRemote();
     if (!remoteCol) { backend = 'local'; synced = false; setMode('local'); return false; }
     const col = remoteCol;
@@ -223,58 +234,90 @@
       try {
         const changed = await pull();
         synced = true; setMode('sync', '');
+        emitRemote(changed);
+        watch(col);
         if (dirty.size) flush();
-        if (changed.length) listeners.forEach((fn) => fn(changed, { remote: true }));
         return true;
       } catch (e) {
         if (remoteCol !== col) return false; // đã đăng xuất / đổi tài khoản trong lúc chờ
         console.warn('đọc db lỗi, thử lại', e);
-        setMode('connecting', String(e && (e.message || e.code) || e));
+        setMode('connecting', errText(e));
         await sleep(Math.min(30000, 2000 * 2 ** i));
       }
     }
   }
 
-  // ---------- ghi ----------
-  let flushing = false;
-  const flush = LT.debounce(async () => {
-    if (!remoteCol || !synced) return;           // chưa đọc được db: giữ nguyên hàng đợi, ghi khi kết nối xong
-    if (flushing) { flush(); return; }
-    flushing = true;
+  // ---------- trao đổi với kho ----------
+  /** Nghe thay đổi trực tiếp: nơi khác (tab, app máy tính) vừa ghi thì đọc lại ngay, không đợi tới lượt định kỳ. */
+  const onRemoteEvent = LT.debounce(() => { if (running) running.finally(onRemoteEvent); else refresh(); }, 300);
+  function watch(col) {
+    if (unsubscribe || typeof col.onSnapshot !== 'function') return;
     try {
-      // đọc lại db ngay trước khi ghi để không đè thay đổi từ nơi khác đang mở
-      try {
-        const changed = await pull();
-        if (changed.length) listeners.forEach((fn) => fn(changed, { remote: true }));
-      } catch (e) { console.warn('đọc db trước khi ghi lỗi', e); }
-      const names = [...dirty]; dirty.clear();
-      for (const n of names) {
-        try { await remoteCol.doc(n).set(docBody(n)); forced.delete(n); }
-        catch (e) {
-          console.warn('ghi db lỗi', n, e);
-          dirty.add(n);
-          setMode('error', 'ghi ' + n + ': ' + (e && (e.message || e.code) || e));
-          if (e && e.code === 'quota_exceeded') { LT.toast('Kho dữ liệu đã đầy: hãy xuất JSON và xoá bớt phiên học cũ.'); dirty.delete(n); }
-        }
-      }
-      if (!dirty.size && mode !== 'sync') setMode('sync', '');
-    } finally { flushing = false; }
-    if (dirty.size) setTimeout(flush, 5000);
-  }, 800);
+      unsubscribe = col.onSnapshot(
+        (snap) => { if (!snap?.metadata?.hasPendingWrites && !snap?.metadata?.fromCache) onRemoteEvent(); },
+        (e) => { console.warn('ngừng nghe thay đổi từ kho', e); unsubscribe = null; }); // refresh() định kỳ sẽ đăng ký lại
+    } catch (e) { console.warn('không nghe được thay đổi từ kho', e); unsubscribe = null; }
+  }
+  function stopWatch() { if (unsubscribe) { try { unsubscribe(); } catch { /* bỏ qua */ } } unsubscribe = null; }
 
-  // Lấy thay đổi từ nơi khác khi quay lại trang và định kỳ
-  async function refresh() {
-    if (!remoteCol || !synced || flushing) return;
+  /** Một lượt đồng bộ: đọc kho và gộp, rồi ghi những gì kho còn thiếu. Mỗi lúc chỉ chạy một lượt.
+   *  Đọc lỗi thì KHÔNG ghi (tránh đè thay đổi của nơi khác); hàng đợi giữ nguyên để thử lại. */
+  let running = null;
+  function cycle() {
+    if (running) return running.then(cycle, cycle);
+    running = cycleOnce().finally(() => { running = null; });
+    return running;
+  }
+  async function cycleOnce() {
+    const col = remoteCol;
+    let received = 0, sent = 0, error = '';
     try {
       const changed = await pull();
-      if (changed.length) listeners.forEach((fn) => fn(changed, { remote: true }));
-      if (dirty.size) flush();
-    } catch (e) { console.warn('đọc db lỗi', e); }
+      received = changed.length; emitRemote(changed);
+      const names = [...dirty]; dirty.clear();
+      for (const n of names) {
+        try { await col.doc(n).set(docBody(n)); forced.delete(n); sent++; lastSyncAt = Date.now(); }
+        catch (e) {
+          console.warn('ghi db lỗi', n, e);
+          error = 'ghi ' + n + ': ' + errText(e);
+          if (e && e.code === 'quota_exceeded') LT.toast('Kho dữ liệu đã đầy: hãy xuất JSON và xoá bớt phiên học cũ.');
+          else dirty.add(n);
+        }
+      }
+    } catch (e) { console.warn('đọc db lỗi', e); error = 'đọc kho: ' + errText(e); }
+    if (remoteCol === col) setMode(error ? 'error' : 'sync', error);
+    if (error && dirty.size) setTimeout(flush, 5000);
+    return { ok: !error, received, sent, error };
   }
-  // Đăng nhập / đăng xuất Firebase: kết nối lại (đăng xuất thì về LOCAL, dữ liệu trên máy giữ nguyên)
-  if (LT.cloud && LT.cloud.configured) LT.cloud.onUser(() => { remoteCol = null; synced = false; connect(); });
 
-  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') refresh(); });
+  const flush = LT.debounce(() => { if (remoteCol && synced) cycle(); }, 800); // chưa đọc được kho: giữ hàng đợi, ghi khi kết nối xong
+
+  // Lấy thay đổi từ nơi khác: khi quay lại trang, khi kho báo có thay đổi, và định kỳ
+  function refresh() {
+    if (!remoteCol) { if (window.claude) connect(); return; } // kho chưa sẵn sàng lúc mở trang: thử lại
+    if (!synced || running) return;
+    watch(remoteCol);
+    cycle();
+  }
+
+  /** Người dùng bấm Đồng bộ. Trả {ok, received, sent, error}. */
+  async function syncNow() {
+    if (!remoteCol || !synced) {
+      const p = connect();
+      if (wake) wake();
+      const ok = await Promise.race([p, new Promise((r) => setTimeout(() => r(null), 12000))]);
+      if (!ok) return { ok: false, received: 0, sent: 0, error: remoteCol ? lastError || 'kho dữ liệu chưa trả lời' : 'không có kho dữ liệu' };
+    }
+    return cycle();
+  }
+
+  // Đăng nhập / đăng xuất Firebase: kết nối lại (đăng xuất thì về LOCAL, dữ liệu trên máy giữ nguyên)
+  if (LT.cloud && LT.cloud.configured) LT.cloud.onUser(() => { stopWatch(); remoteCol = null; synced = false; connect(); });
+
+  document.addEventListener('visibilitychange', () => { 
+    if (document.visibilityState === 'visible') refresh();
+    else if (dirty.size && remoteCol && synced) cycle(); // sắp rời/đóng: gửi ngay, không đợi gộp
+  });
   window.addEventListener('focus', refresh);
   setInterval(refresh, 60000);
 
@@ -437,7 +480,10 @@
       if (log) { pushLog('export', `${state.sessions.length} phiên`); touch('core'); }
       return exportText();
     },
-    get syncPending() { return dirty.size > 0 || flushing; },
+    get syncPending() { return dirty.size > 0 || !!running; },
+    get pendingCount() { return dirty.size; },
+    get lastSyncAt() { return lastSyncAt; },
+    syncNow,
     /** Xem trước kết quả gộp, không đổi dữ liệu */
     previewMerge(text) { const inc = parseExport(text); const { stats } = planMerge(inc); return { stats, summary: summary(stats), exportedAt: inc.exportedAt, from: inc.from }; },
     /** Gộp gói JSON vào dữ liệu hiện tại; sao lưu trước; trên claude.ai thì tự gửi lên db. */

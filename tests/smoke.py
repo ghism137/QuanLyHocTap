@@ -217,6 +217,18 @@ try:
         pg.screenshot(path=str(OUT / "focus_rate.png"), full_page=True)
         pg.click("button:has-text('Lưu phiên')"); pg.wait_for_timeout(300)
         if not pg.evaluate("() => LT.store.state.sessions.some((s) => s.planned === 5 && s.tree === 'sakura')"): errors.append("phiên đã lưu thiếu loài cây")
+        # Dạng và số cây theo số phút trồng
+        got = pg.evaluate("() => [5, 29, 30, 59, 60, 89, 90, 120, 149, 150, 179, 180].map((m) => LT.forest.groveOf(m).map((t) => t[0]).join(''))")
+        if got != ["y", "y", "m", "m", "g", "g", "gm", "gg", "gg", "ggm", "ggm", "ggg"]: errors.append(f"mốc phút của cây sai: {got}")
+        bad = pg.evaluate("() => LT.forest.TREES.flatMap((t) => ['sprout','young','mature','giant'].filter((st) => LT.forest.treeSvg({ species: t.id, trees: [st] }).querySelectorAll('.tree-one *').length < 4).map((st) => t.id + ':' + st))")
+        if bad: errors.append(f"thiếu hình cây: {bad}")
+        pg.goto(base + "#focus"); pg.evaluate("LT.app.render()"); pg.wait_for_timeout(300)
+        for i, n_trees in [(0, 1), (2, 1), (3, 2), (6, 3)]:
+            pg.locator(".stage-item").nth(i).click(); pg.wait_for_timeout(100)
+            n_ = pg.locator(".fc-visual .tree-one").count()
+            if n_ != n_trees: errors.append(f"mốc {i}: vẽ {n_} cây, cần {n_trees}")
+        if pg.input_value(".fc-dur-input") != "180": errors.append("bấm mốc 180' không đặt thời lượng")
+        pg.screenshot(path=str(OUT / "focus_180.png"), full_page=True); check(pg, "focus 180")
         # Nút "Trồng cây" trên trang Rừng chuyển sang Focus kèm khối
         pg.goto(base + "#forest"); pg.evaluate("LT.app.render()"); pg.wait_for_timeout(300)
         pg.click(".next-card .btn.cta"); pg.wait_for_timeout(300)

@@ -122,9 +122,59 @@
       : m === 'connecting' ? `Đang kết nối ${where}; thay đổi vẫn được giữ và sẽ gửi khi kết nối xong` + (err ? ` (${err})` : '')
       : m === 'error' ? `Chưa gửi được lên ${where}, sẽ thử lại: ` + err
       : LT.cloud?.configured ? 'Chỉ lưu trên trình duyệt này: vào Hồ sơ → Đồng bộ để đăng nhập Google' : 'Chỉ lưu trên trình duyệt này';
-    b.style.cursor = m === 'local' && LT.cloud?.configured ? 'pointer' : '';
-    b.onclick = m === 'local' && LT.cloud?.configured ? () => { location.hash = '#profile'; } : null;
+    b.title += ' · bấm để đồng bộ';
+    b.setAttribute('aria-label', `Đồng bộ: ${b.textContent}`);
+    paintSync();
   }
+
+  // ---------- nút Đồng bộ: bấm là đồng bộ ngay và mở bảng trạng thái ----------
+  let syncPop = null, syncTimer = null, syncBusy = false, syncResult = '';
+  const canConnect = () => LT.store.backend !== 'local' || !!window.claude;
+  function paintSync() {
+    if (!syncPop) return;
+    const S = LT.store, { h } = LT;
+    const place = S.backend === 'firebase' ? `Firebase (${LT.cloud?.user?.email || 'Google'})`
+      : S.backend === 'claude' ? 'Tài khoản claude.ai' : window.claude ? 'claude.ai (chưa kết nối)' : 'Trình duyệt này';
+    const st = syncBusy ? ['Đang đồng bộ…', 'amber'] : { sync: ['Đã đồng bộ', 'green'], connecting: ['Đang kết nối…', 'amber'], error: ['Chưa gửi/nhận được', 'red'] }[S.mode] || ['Chỉ lưu trên máy này', 'amber'];
+    const rows = [h('span.k', 'Trạng thái'), h('b.' + st[1], st[0]), h('span.k', 'Nơi lưu'), h('span', place),
+      h('span.k', 'Lần cuối'), h('span.mono', S.lastSyncAt ? new Date(S.lastSyncAt).toLocaleTimeString('vi-VN') : 'chưa có'),
+      h('span.k', 'Chờ gửi'), h('span.mono', S.pendingCount ? `${S.pendingCount} phần` : 'không có')];
+    const note = S.backend === 'claude' ? 'Bản claude.ai và app máy tính dùng chung kho này; thay đổi ở nơi kia tự hiện sau vài giây.'
+      : S.backend === 'firebase' ? 'Mọi máy đăng nhập cùng tài khoản Google dùng chung dữ liệu.'
+        : window.claude ? 'Kho của claude.ai chưa trả lời. Bấm Đồng bộ ngay; nếu vẫn vậy, tải lại trang. Thay đổi vẫn được giữ trên máy.'
+          : LT.cloud?.configured ? 'Đăng nhập Google để đồng bộ bản này qua Firebase.' : 'Bản này chạy ngoài claude.ai nên không có kho chung.';
+    const hadFocus = syncPop.contains(document.activeElement);
+    const main = canConnect()
+      ? h('button.btn.cta.small', { type: 'button', disabled: syncBusy, onclick: runSync }, syncBusy ? 'Đang đồng bộ…' : 'Đồng bộ ngay')
+      : h('a.btn.cta.small', { href: '#profile', onclick: () => toggleSync(false) }, LT.cloud?.configured ? 'Đăng nhập Google' : 'Mở Hồ sơ');
+    syncPop.replaceChildren(...[h('div.kv', rows), S.lastError && !syncBusy ? h('p.red', 'Lỗi: ' + S.lastError) : null,
+      syncResult ? h('p', { role: 'status' }, syncResult) : null, h('p.dim', note),
+      h('div.row', main, canConnect() ? h('a.dim', { href: '#profile', onclick: () => toggleSync(false) }, 'Xuất / gộp dữ liệu') : null)].filter(Boolean));
+    if (hadFocus) syncPop.querySelector('button:not([disabled]), a')?.focus();
+  }
+  async function runSync() {
+    if (syncBusy) return;
+    syncBusy = true; syncResult = ''; paintSync();
+    let r;
+    try { r = await LT.store.syncNow(); } catch (e) { r = { ok: false, error: e.message || String(e) }; }
+    syncBusy = false;
+    syncResult = !r.ok ? 'Chưa đồng bộ được: ' + r.error
+      : r.received || r.sent ? `Xong: nhận ${r.received} phần, gửi ${r.sent} phần.` : 'Xong: hai bên đã giống nhau.';
+    setBadge();
+  }
+  function toggleSync(on) {
+    const b = document.getElementById('storage-badge');
+    if (on === !!syncPop) return;
+    b.setAttribute('aria-expanded', String(on));
+    if (!on) { syncPop.remove(); syncPop = null; clearInterval(syncTimer); return; }
+    syncResult = '';
+    syncPop = LT.h('div.sync-pop', { role: 'dialog', 'aria-label': 'Đồng bộ dữ liệu' });
+    b.after(syncPop); paintSync();
+    syncTimer = setInterval(() => { if (!syncBusy) paintSync(); }, 3000);
+    if (canConnect()) runSync();
+  }
+  document.getElementById('storage-badge').addEventListener('click', () => toggleSync(!syncPop));
+  document.addEventListener('click', (e) => { if (syncPop && e.target.isConnected && !e.target.closest('.sync-pop, .storage-badge')) toggleSync(false); });
 
   // Dữ liệu đổi từ nơi khác (tab/app khác): vẽ lại, nhưng không cắt ngang khi đang gõ
   let redrawLater = false;
@@ -138,7 +188,7 @@
   // Trang Hồ sơ hiện trạng thái đồng bộ: vẽ lại khi trạng thái đổi
   LT.store.onStatus(() => { setBadge(); if (/^#profile\b/.test(location.hash) && !typing()) render(); });
 
-  LT.app = { render, applyTheme, go, ticker };
+  LT.app = { render, applyTheme, go, ticker, openSync: () => { window.scrollTo(0, 0); toggleSync(true); } };
 
   buildNav();
   const themeBtn = document.getElementById('theme-toggle');
@@ -147,7 +197,7 @@
   });
   window.addEventListener('hashchange', () => { render(); document.getElementById('view').scrollTop = 0; });
   document.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape') toggleSheet(false);
+    if (e.key === 'Escape') { toggleSheet(false); if (syncPop) { toggleSync(false); document.getElementById('storage-badge').focus(); } }
     if (e.target.closest('input, textarea, select') || e.metaKey || e.ctrlKey || e.altKey) return;
     const r = KEYS[Number(e.key) - 1];
     if (r) location.hash = r;
