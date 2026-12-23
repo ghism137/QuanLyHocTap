@@ -534,7 +534,7 @@ math[display="block"] { display: block; margin: 10px auto; width: fit-content; m
 .soil-mound { fill: var(--grass2); stroke: var(--grass-line); }
 .tree-anim { transform-box: fill-box; transform-origin: 50% 100%; animation: grow .55s cubic-bezier(.3, 1.4, .5, 1) both; }
 .forest-plot .tree-cell { cursor: default; }
-.forest-plot .tree-cell:hover { filter: brightness(1.18); }
+.forest-plot .tree-cell:hover, .forest-plot .tree-cell.same { filter: brightness(1.18); }
 @keyframes grow { from { transform: scale(0); opacity: 0; } to { transform: scale(1); opacity: 1; } }
 .forest-plot { display: block; width: 100%; height: auto; max-height: 460px; }
 .tree-svg { display: block; margin: 0 auto; overflow: visible; }

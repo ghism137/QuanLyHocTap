@@ -220,6 +220,10 @@ try:
         # Dạng và số cây theo số phút trồng
         got = pg.evaluate("() => [5, 29, 30, 59, 60, 89, 90, 120, 149, 150, 179, 180].map((m) => LT.forest.groveOf(m).map((t) => t[0]).join(''))")
         if got != ["y", "y", "m", "m", "g", "g", "gm", "gg", "gg", "ggm", "ggm", "ggg"]: errors.append(f"mốc phút của cây sai: {got}")
+        cells = pg.evaluate("""() => { const mk = (id, m, c = true) => ({ id, start: Date.now(), actual: m, completed: c, block: 'K2', tree: 'round' });
+          const el = LT.forest.plot([mk('a', 180), mk('b', 90), mk('c', 20), mk('d', 180, false), ...Array.from({ length: 12 }, (_, i) => mk('x' + i, 180))]);
+          const all = [...el.querySelectorAll('.tree-cell')]; return [all.length, new Set(all.map((g) => g.getAttribute('transform'))).size, el.querySelectorAll('.tree-one').length]; }""")
+        if cells != [43, 43, 43]: errors.append(f"rừng phải có một cây mỗi ô (43 cây): {cells}")
         bad = pg.evaluate("() => LT.forest.TREES.flatMap((t) => ['sprout','young','mature','giant'].filter((st) => LT.forest.treeSvg({ species: t.id, trees: [st] }).querySelectorAll('.tree-one *').length < 4).map((st) => t.id + ':' + st))")
         if bad: errors.append(f"thiếu hình cây: {bad}")
         pg.goto(base + "#focus"); pg.evaluate("LT.app.render()"); pg.wait_for_timeout(300)

@@ -362,10 +362,12 @@
     return parts.filter(Boolean).join(' · ');
   }
 
-  /** Khu rừng isometric: mỗi phiên một cây, xếp từ giữa ra ngoài theo thứ tự thời gian. */
+  /** Khu rừng isometric: mỗi CÂY một ô (phiên dài có 2–3 cây thì chiếm 2–3 ô cạnh nhau),
+   *  xếp từ giữa ra ngoài theo thứ tự thời gian; số ô tự tăng theo số cây. */
   function plot(sessions, { min = 4, label = '' } = {}) {
-    const n = sessions.length;
-    const N = Math.max(min, Math.ceil(Math.sqrt(n * 1.15)));
+    const groves = sessions.map((sess) => (sess.completed ? groveOf(sess.actual) : ['dead']));
+    const n = groves.reduce((a, g) => a + g.length, 0);
+    const N = Math.max(min, Math.ceil(Math.sqrt(n * 1.4)));
     const tw = 64, th = 32, top = 82, depth = 16;
     const W = N * tw + 10, H = top + N * th + depth + 8;
     const x0 = W / 2, y0 = top;
@@ -387,15 +389,29 @@
     const cells = [];
     for (let i = 0; i < N; i++) for (let j = 0; j < N; j++) cells.push({ i, j, d: (i - mid) ** 2 + (j - mid) ** 2 + ((i * 7 + j * 13) % 5) * 0.07 });
     cells.sort((a, b) => a.d - b.d);
-    const placed = sessions.map((sess, k) => ({ sess, k, ...cells[k] })).sort((a, b) => a.i + a.j - (b.i + b.j) || a.i - b.i);
+    const placed = [];
+    sessions.forEach((sess, k) => {
+      const first = cells.shift(); // ô trống gần tâm nhất
+      groves[k].forEach((stage, t) => {
+        let c = first;
+        if (t) { // cây tiếp theo của cùng phiên: ô trống gần cây đầu nhất
+          let best = 0; const far = (x) => (x.i - first.i) ** 2 + (x.j - first.j) ** 2 + x.d * 0.01;
+          cells.forEach((x, q) => { if (far(x) < far(cells[best])) best = q; });
+          c = cells.splice(best, 1)[0];
+        }
+        placed.push({ sess, k, stage, i: c.i, j: c.j });
+      });
+    });
+    placed.sort((a, b) => a.i + a.j - (b.i + b.j) || a.i - b.i); // ô phía sau vẽ trước
     for (const it of placed) {
       const [cx, cy] = center(it.i, it.j);
-      const sess = it.sess;
-      const trees = groveOf(sess.actual);
-      const scale = trees.length > 1 ? 0.42 : 0.62; // kích thước đã nằm trong dạng cây; nhóm thì thu lại cho vừa ô
-      const g = s('g', { class: 'tree-cell', transform: `translate(${cx.toFixed(1)} ${(cy + 2).toFixed(1)})` },
-        s('title', null, sessionTitle(sess)),
-        treeG({ species: treeOf(sess), trees, dead: !sess.completed, scale, animate: true, delay: Math.min(it.k * 40, 900) }));
+      const dead = it.stage === 'dead';
+      const g = s('g', { class: 'tree-cell', 'data-session': it.sess.id, transform: `translate(${cx.toFixed(1)} ${(cy + 2).toFixed(1)})` },
+        s('title', null, sessionTitle(it.sess)),
+        treeG({ species: treeOf(it.sess), trees: [dead ? 'mature' : it.stage], dead, scale: 0.5, animate: true, delay: Math.min(it.k * 40, 900) }));
+      // rê chuột vào một cây: sáng cả nhóm cây của phiên đó
+      g.addEventListener('mouseenter', () => root.querySelectorAll('.tree-cell').forEach((x) => x.classList.toggle('same', x.dataset.session === g.dataset.session)));
+      g.addEventListener('mouseleave', () => root.querySelectorAll('.tree-cell.same').forEach((x) => x.classList.remove('same')));
       root.append(g);
     }
     return root;
