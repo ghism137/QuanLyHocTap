@@ -536,7 +536,7 @@ math[display="block"] { display: block; margin: 10px auto; width: fit-content; m
 .forest-plot .tree-cell { cursor: default; }
 .forest-plot .tree-cell:hover, .forest-plot .tree-cell.same { filter: brightness(1.18); }
 @keyframes grow { from { transform: scale(0); opacity: 0; } to { transform: scale(1); opacity: 1; } }
-.forest-plot { display: block; width: 100%; height: auto; max-height: 460px; }
+.forest-plot { display: block; width: 100%; height: auto; max-height: 560px; }
 .tree-svg { display: block; margin: 0 auto; overflow: visible; }
 
 /* ---------- Rừng (trang chủ) ---------- */

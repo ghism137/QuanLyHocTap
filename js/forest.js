@@ -368,7 +368,8 @@
     const groves = sessions.map((sess) => (sess.completed ? groveOf(sess.actual) : ['dead']));
     const n = groves.reduce((a, g) => a + g.length, 0);
     const N = Math.max(min, Math.ceil(Math.sqrt(n * 1.4)));
-    const tw = 64, th = 32, top = 82, depth = 16;
+    // Nhìn từ trên cao hơn (ô cao/rộng ≈ 0,63) và ô rộng so với cây: cây trước chỉ chạm gốc cây ngay sau nó
+    const tw = 98, th = 62, top = 58, depth = 18;
     const W = N * tw + 10, H = top + N * th + depth + 8;
     const x0 = W / 2, y0 = top;
     const center = (i, j) => [x0 + ((i - j) * tw) / 2, y0 + ((i + j + 1) * th) / 2];
@@ -408,7 +409,7 @@
       const dead = it.stage === 'dead';
       const g = s('g', { class: 'tree-cell', 'data-session': it.sess.id, transform: `translate(${cx.toFixed(1)} ${(cy + 2).toFixed(1)})` },
         s('title', null, sessionTitle(it.sess)),
-        treeG({ species: treeOf(it.sess), trees: [dead ? 'mature' : it.stage], dead, scale: 0.5, animate: true, delay: Math.min(it.k * 40, 900) }));
+        treeG({ species: treeOf(it.sess), trees: [dead ? 'mature' : it.stage], dead, scale: 0.48, animate: true, delay: Math.min(it.k * 40, 900) }));
       // rê chuột vào một cây: sáng cả nhóm cây của phiên đó
       g.addEventListener('mouseenter', () => root.querySelectorAll('.tree-cell').forEach((x) => x.classList.toggle('same', x.dataset.session === g.dataset.session)));
       g.addEventListener('mouseleave', () => root.querySelectorAll('.tree-cell.same').forEach((x) => x.classList.remove('same')));
